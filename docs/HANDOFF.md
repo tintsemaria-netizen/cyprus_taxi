@@ -3507,3 +3507,11 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
 - Not changed (sums need periods): «Заработок», the today card, admin per-driver trips.
 - Before deploy: full vitest 544 pass / 1 skipped; tsc clean. Live: health ready; driver chunk 3ibe9x-v_245c.js has
   trips-day. Not tested on a real phone. Dev DB: Andreas's trip times were shifted for screenshots (dev only).
+
+## 2026-11-28 — Deployed: driver trip details with order number + route map (merge 8ac1ea15)
+- driverTripDetail → `route` {pickup, stop, dropoff, path [lat,lng], driven}: GpsSample of this booking from
+  TRIP_STARTED to the end (accuracy ≤ 60 m, thinned to ~400), else planned legs via share-detail `leg()` (Google,
+  cached 10 min). TripDetailModal: «Заказ № REF» on top + `TripRouteMap` (h-56) + note driven / planned (8 languages).
+- Similar places checked: passenger «Мои поездки» ride page already has a route map (planned); dispatch booking
+  detail /dispatch/bookings/[id] shows markers only, no line — offered to the operator; no fleet trip detail yet.
+- Before deploy: full vitest 544 pass / 1 skipped; tsc clean. Live: ready; chunk 32-668-_l3crp.js has trip-route-map.
