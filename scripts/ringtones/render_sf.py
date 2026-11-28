@@ -167,7 +167,37 @@ def musicbox(sf):  # «Шкатулка»: music box + celesta, gentle but brigh
     return s.render(3.0)
 
 
-TONES = [('1-Солнечный', sunny), ('2-Утренний-кофе', coffee), ('3-Гитара', guitar), ('4-Оркестр', orchestra), ('5-Поп', pop), ('6-Шкатулка', musicbox)]
+def bells(sf):  # «Колокола»: tubular bells ringing down and up the scale (change-ringing style) + glockenspiel, 132 bpm
+    s = Song(sf, 132)
+    s.prog(0, 14); s.prog(1, 9); s.prog(2, 48); s.prog(3, 14)
+    rounds = ['G5', 'F5', 'E5', 'D5', 'C5', 'B4', 'A4', 'G4']  # the bells from the smallest to the largest
+    peal = rounds + [rounds[i] for i in (1, 0, 3, 2, 5, 4, 7, 6)] + [rounds[i] for i in (1, 3, 0, 5, 2, 7, 4, 6)] + rounds[:4] + ['C5']
+    s.seq(0, 0, [(n, .5) for n in peal[:-1]] + [(peal[-1], 2)], 105, 2.5)  # each bell rings on
+    s.seq(1, 4, [(n.replace('5', '6').replace('4', '5'), 1) for n in rounds[::2]] * 2, 60, 1.5)
+    s.seq(3, 0, [('C4', 4), ('G3', 4), ('A3', 4), ('G3', 2), ('C4', 4)], 75, 1.5)  # the big bell under it
+    s.seq(2, 0, [(['C4', 'E4', 'G4'], 4), (['B3', 'D4', 'G4'], 4), (['A3', 'C4', 'E4'], 4), (['G3', 'B3', 'D4'], 2), (['C4', 'E4', 'G4'], 4)], 45, 1.0)
+    return s.render(3.5)
+
+
+def jingle(sf):  # «Колокольчики»: small bells + celesta + sleigh bells, bright and quick, 128 bpm
+    s = Song(sf, 128)
+    s.prog(0, 112); s.prog(1, 8); s.prog(2, 9); s.prog(3, 33); s.prog(9, 0, True)
+    mel = [('E6', .5), ('G6', .5), ('A6', .5), ('G6', .5), ('E6', .5), ('D6', .5), ('C6', 1),
+           ('D6', .5), ('E6', .5), ('G6', .5), ('E6', .5), ('D6', 1.5), (None, .5),
+           ('E6', .5), ('G6', .5), ('C7', .5), ('B6', .5), ('A6', .5), ('G6', .5), ('E6', 1),
+           ('D6', .5), ('E6', .5), ('D6', .5), ('B5', .5), ('C6', 2)]
+    s.seq(0, 0, mel, 105, 0.9); s.seq(2, 0, mel, 70, 0.9)
+    for i, ch in enumerate([['C4', 'E4', 'G4'], ['G3', 'B3', 'D4'], ['A3', 'C4', 'E4'], ['G3', 'B3', 'D4']]):
+        s.seq(1, i * 4, [(None, .5), (ch, .5)] * 4, 55, 0.6)
+        s.seq(3, i * 4, [(ch[0].replace('4', '2').replace('3', '2'), 1)] * 4, 85, 0.8)
+    s.seq(1, 16, [(['C5', 'E5', 'G5', 'C6'], 2)], 70, 1.0); s.seq(3, 16, [('C2', 2)], 90)
+    for bar in range(4):
+        for i in range(8): s.hit(bar * 4 + i * .5, 83, 75 if i % 2 == 0 else 55)  # sleigh bells
+    s.hit(16, 81, 80)
+    return s.render(2.5)
+
+
+TONES = [('1-Солнечный', sunny), ('2-Утренний-кофе', coffee), ('3-Гитара', guitar), ('4-Оркестр', orchestra), ('5-Поп', pop), ('6-Шкатулка', musicbox), ('7-Колокола', bells), ('8-Колокольчики', jingle)]
 
 if __name__ == '__main__':
     sf, out = sys.argv[1], sys.argv[2]
