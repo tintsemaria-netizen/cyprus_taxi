@@ -8,6 +8,7 @@ import { api } from '@/lib/api-client';
 import { useT } from '@/i18n/I18nProvider';
 import { EarningsReport } from './EarningsReport';
 import { useSlotName } from '@/components/driver/DriverDocs';
+import { TripsSection } from '@/components/trips/DriverTrips';
 
 // One driver's full report screen (2026-11-20) for the admin and the fleet owner: header with back «‹»,
 // then the driver's own earnings / done & not done / hours & km screens. `base` = '/admin/drivers' or '/fleet/drivers'.
@@ -41,6 +42,8 @@ export function DriverReportScreen({ id, base, backHref }: { id: string; base: s
       {/* «Рейтинг и надёжность» (2026-11-27, operator): the same card the driver sees about himself. */}
       {!missing && d && <div className="mt-3 rounded-[12px] border border-edge p-3" data-testid="report-reliability"><div className="mb-1 text-sm font-semibold">{t('driver.nav.rating')}</div><ReliabilityCard path={`${base}/${id}/reliability`} staff /></div>}
       {!missing && <div className="mt-4"><EarningsReport apiBase={`${base}/${id}/report`} initialRange="today" /></div>}
+      {/* His trips by day, a tap opens one with the order number and the route on a map (2026-11-28, operator). */}
+      {!missing && <ReportTrips apiBase={`${base}/${id}/report`} />}
     </div>
   );
 }
@@ -70,6 +73,17 @@ function ReportDocs({ docs }: { docs: ReportDoc[] }) {
           );
         })}
       </ul>
+    </div>
+  );
+}
+
+function ReportTrips({ apiBase }: { apiBase: string }) {
+  const { t } = useT();
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="card mt-4 p-4" data-testid="report-trips">
+      <div className="mb-2 font-medium">{t('driver.trips.title')}</div>
+      <TripsSection apiBase={apiBase} title={false} onOpen={setOpen} activeDetail={open} onCloseDetail={() => setOpen(null)} onSettled={() => {}} />
     </div>
   );
 }

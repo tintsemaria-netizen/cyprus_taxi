@@ -130,6 +130,16 @@ export async function driverReportResponse(driverId: string, part: string, url: 
     case 'duty': return apiOk(await reportDuty(driverId));
     case 'analytics': return apiOk(await reportAnalytics(driverId, url));
     case 'monthly': return apiOk(await reportMonthly(driverId, url));
+    // His trips by day and one trip with its route (2026-11-28, operator) — the driver's own «Поездки», read-only.
+    case 'trips': {
+      const { listDriverTrips } = await import('@/server/driver/trips');
+      return apiOk(await listDriverTrips(driverId, { limit: Math.min(50, Number(url.searchParams.get('limit') ?? 20)), cursor: url.searchParams.get('cursor') ?? undefined }));
+    }
+    case 'trip': {
+      const { driverTripDetail } = await import('@/server/driver/trips');
+      const d = await driverTripDetail(driverId, url.searchParams.get('id') ?? '');
+      return d ? apiOk({ ...d, canResume: false, canSettle: false }) : Errors.notFound();
+    }
     case 'export': {
       const d = await prisma.driver.findUnique({ where: { id: driverId }, select: { user: { select: { login: true } } } });
       return reportStatementCsv(driverId, url, d?.user.login ?? 'driver');
