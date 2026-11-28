@@ -3525,3 +3525,9 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
 - Test added in admin-driver-report.db.test.ts. Full vitest 545 pass / 1 skipped; tsc clean.
 - Live: ready; /api/v1/admin/drivers/x/report/trips → 401 unauthenticated; chunk 3d9sigaftclzl.js has trip-route-map.
   Fleet-owner screen not screenshotted (same component + same server function). Not tested on a real phone.
+
+## 2026-11-29 — Deployed: trip plate + trip card times (merge 45fe8d7f)
+- TripCard.car {plate,label} from the assignment (the car the trip was driven in) — list row and card, shared tool.
+- Trip card: no passenger count / assignment time; date (started, else assigned) + «Начало / В пути / Конец»
+  (TRIP_STARTED → COMPLETED events); keys driver.detail.started/onTheWay/finished (8 languages).
+- Full vitest 545 pass / 1 skipped; tsc clean. Live ready; chunk 0x1bc9b-b-jmb.js has trip-times. Not phone-tested.
