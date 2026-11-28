@@ -154,7 +154,7 @@ export function TripRouteMap({ r }: { r: NonNullable<Detail['route']> }) {
 
 
 function TripDetailModal({ bookingId, apiBase, onClose, onSettled }: { bookingId: string; apiBase?: string; onClose: () => void; onSettled: () => void }) {
-  const { t, tError, fmt } = useT();
+  const { t, tError, fmt, locale } = useT();
   const { money, dur, statusLabel, fareLabel, paymentLabel } = useDriverFmt();
   const [d, setD] = useState<Detail | null>(null);
   const [amount, setAmount] = useState('');
@@ -187,6 +187,8 @@ function TripDetailModal({ bookingId, apiBase, onClose, onSettled }: { bookingId
           <div className="space-y-3 text-sm">
             <div className="flex flex-wrap items-center gap-2"><span className="chip">{statusLabel(d.driverStatus)}</span>{d.car && <span className="text-xs text-muted">{d.car.label} · <span className="font-mono text-ink">{d.car.plate}</span></span>}</div>
             <div className="space-y-1"><div>{d.pickupLabel} → {d.dropoffLabel}</div><div className="text-xs text-muted">{d.vClass}</div></div>
+            {/* The date of the trip (2026-11-29, operator: «а число?») — the day it started, else the day it was taken. */}
+            <div className="font-semibold" data-testid="trip-date">{(() => { const x = new Date(d.timestamps.startedAt ?? d.timestamps.assignedAt).toLocaleDateString(INTL_TAG[locale], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Nicosia' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</div>
             {/* Start, time on the way, end (2026-11-29, operator) — no passenger count, no assignment time. */}
             {d.timestamps.startedAt && (
               <div className="grid grid-cols-3 gap-2 rounded-[12px] border border-edge bg-elevated p-3 text-center" data-testid="trip-times">
