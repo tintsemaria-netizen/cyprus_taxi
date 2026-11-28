@@ -3485,3 +3485,17 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
 - Full vitest before deploy: 541 pass, 1 fail = the known evening-only ride-share test; fixed after the deploy (test
   now lists both Nicosia days when the two orders straddle midnight) — 33/33 in that file.
 - Branch offer-tones (5 new new-order sounds, WAVs sent to the operator) — NOT merged, waiting for the operator's choice.
+
+## 2026-11-28 — Deployed: driver «Автопринятие заказов» (merge 3377aa3f)
+- Driver.autoAccept (migration 20261128200000_driver_auto_accept), API GET/PATCH /api/v1/driver/auto-accept, switch
+  first in «Настройки работы» (`AutoAcceptToggle`, ⓘ with useDismiss).
+- Worker: after createOffer, if the driver has autoAccept → acceptOffer(offer, driver, { auto: true }); assignment
+  reason 'auto-accept' (or '… (next ride)'), OFFER_ACCEPTED event reason 'auto-accept'; push drv.autoAccepted /
+  drv.autoAcceptedNext (sw.js, 8 languages). If the accept is refused the offer stays for the driver to answer.
+- Client: trip.autoAccepted / next.autoAccepted → ring + vibrate + autoOpenNav; NO banner (operator removed it).
+- Not covered (driver chooses there): free-orders board, pre-bookings, co-rider proposals.
+- Before deploy: full vitest 544 pass / 1 skipped; tsc clean. Live: health ready; /api/v1/driver/auto-accept → 401
+  unauthenticated (route exists); driver chunk 1ak-ghn7a9six.js has auto-accept-switch; sw.js has drv.autoAccepted.
+  Not tested on a real phone.
+- Still open branches: offer-tones (new sounds / ringtones — operator wants real ringtones, waiting for choice),
+  briefing-docs (lawyer/accountant PDF generator), android-driver, free-map.
