@@ -189,8 +189,9 @@ const driver: Catalog<typeof en> = {
     title: "Courses",
     loadFailed: "Échec du chargement",
     retry: "Réessayer",
-    empty: "Aucune course sur cette période.",
+    empty: "Aucune course pour l’instant.",
     loadMore: "Charger plus",
+    yesterday: "Hier",
   },
   detail: {
     meta: "{vClass} · {pax} · attribuée {assigned}",

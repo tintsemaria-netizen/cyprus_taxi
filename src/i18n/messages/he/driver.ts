@@ -189,8 +189,9 @@ const driver: Catalog<typeof en> = {
     title: "נסיעות",
     loadFailed: "הטעינה נכשלה",
     retry: "נסו שוב",
-    empty: "אין נסיעות בטווח זה.",
+    empty: "אין עדיין נסיעות.",
     loadMore: "טעינת עוד",
+    yesterday: "אתמול",
   },
   detail: {
     meta: "{vClass} · {pax} · שובץ {assigned}",
