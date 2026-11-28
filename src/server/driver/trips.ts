@@ -19,6 +19,8 @@ export interface TripCard {
   driverStatus: 'COMPLETED' | 'IN_PROGRESS' | 'ASSIGNED' | 'EN_ROUTE' | 'ARRIVED' | 'RELEASED';
   fare: { label: 'Final' | 'Estimate' | 'Pending' | '—'; cents: number | null; currency: string };
   payment: 'received' | 'pending' | null;
+  /** The car this trip was driven in (2026-11-29, operator): he may have changed cars. */
+  car: { plate: string; label: string };
 }
 
 function driverStatus(reason: string | null, endedAt: Date | null, bookingStatus: string): TripCard['driverStatus'] {
@@ -40,7 +42,7 @@ export async function listDriverTrips(driverId: string, opts: { from?: Date; to?
     take: limit + 1,
     ...(opts.cursor ? { cursor: { id: opts.cursor }, skip: 1 } : {}),
     select: {
-      id: true, assignedAt: true, endedAt: true, reason: true, bookingId: true,
+      id: true, assignedAt: true, endedAt: true, reason: true, bookingId: true, vehiclePlate: true, vehicleMake: true, vehicleModel: true,
       booking: { select: { reference: true, status: true, pickupLabel: true, dropoffLabel: true, pickupLat: true, pickupLng: true, dropoffLat: true, dropoffLng: true, stopLat: true, stopLng: true, stopLabel: true, vClass: true, passengerCount: true, fareCents: true, fare: { select: { priceType: true, estimateCents: true, waitingCents: true, finalCents: true, currency: true, paymentStatus: true } } } },
     },
   });
@@ -60,6 +62,7 @@ export async function listDriverTrips(driverId: string, opts: { from?: Date; to?
       fare = { label: 'Estimate', cents: r.booking.fareCents ?? null, currency: r.booking.fare?.currency ?? 'EUR' };
     }
     return {
+      car: { plate: r.vehiclePlate, label: `${r.vehicleMake} ${r.vehicleModel}` },
       bookingId: r.bookingId, reference: r.booking.reference, at: r.assignedAt.toISOString(),
       pickupLabel: r.booking.pickupLabel, dropoffLabel: r.booking.dropoffLabel,
       vClass: r.booking.vClass, passengerCount: r.booking.passengerCount, driverStatus: ds, fare, payment,
@@ -77,7 +80,8 @@ async function settlementsFor(bookingIds: string[]) {
 }
 
 export interface TripDetail extends TripCard {
-  timestamps: { assignedAt: string; endedAt: string | null };
+  /** startedAt = «Начать поездку», finishedAt = «Завершить» (2026-11-29, operator: start, time on the way, end). */
+  timestamps: { assignedAt: string; endedAt: string | null; startedAt: string | null; finishedAt: string | null };
   fareBreakdown: unknown | null;
   releaseReason: string | null;
   settlement: { current: unknown | null; history: unknown[] } | null;
@@ -92,7 +96,7 @@ export async function driverTripDetail(driverId: string, bookingId: string): Pro
   // Authorize by the driver's OWN assignment (most recent for this booking).
   const asg = await prisma.assignment.findFirst({
     where: { driverId, bookingId }, orderBy: { assignedAt: 'desc' },
-    select: { id: true, assignedAt: true, endedAt: true, reason: true, booking: { select: { reference: true, status: true, pickupLabel: true, dropoffLabel: true, pickupLat: true, pickupLng: true, dropoffLat: true, dropoffLng: true, stopLat: true, stopLng: true, stopLabel: true, vClass: true, passengerCount: true, fareCents: true, fareBreakdown: true, fare: { select: { priceType: true, estimateCents: true, waitingCents: true, finalCents: true, currency: true, paymentStatus: true } } } } },
+    select: { id: true, assignedAt: true, endedAt: true, reason: true, vehiclePlate: true, vehicleMake: true, vehicleModel: true, booking: { select: { reference: true, status: true, pickupLabel: true, dropoffLabel: true, pickupLat: true, pickupLng: true, dropoffLat: true, dropoffLng: true, stopLat: true, stopLng: true, stopLabel: true, vClass: true, passengerCount: true, fareCents: true, fareBreakdown: true, fare: { select: { priceType: true, estimateCents: true, waitingCents: true, finalCents: true, currency: true, paymentStatus: true } } } } },
   });
   if (!asg) return null;
   const ds = driverStatus(asg.reason, asg.endedAt, asg.booking.status);
@@ -115,10 +119,15 @@ export async function driverTripDetail(driverId: string, bookingId: string): Pro
 
   return {
     route: await tripRoute(driverId, bookingId, asg.booking, asg.endedAt),
+    car: { plate: asg.vehiclePlate, label: `${asg.vehicleMake} ${asg.vehicleModel}` },
     bookingId, reference: asg.booking.reference, at: asg.assignedAt.toISOString(),
     pickupLabel: asg.booking.pickupLabel, dropoffLabel: asg.booking.dropoffLabel,
     vClass: asg.booking.vClass, passengerCount: asg.booking.passengerCount, driverStatus: ds, fare, payment,
-    timestamps: { assignedAt: asg.assignedAt.toISOString(), endedAt: asg.endedAt?.toISOString() ?? null },
+    timestamps: {
+      assignedAt: asg.assignedAt.toISOString(), endedAt: asg.endedAt?.toISOString() ?? null,
+      startedAt: (await prisma.bookingEvent.findFirst({ where: { bookingId, type: 'TRIP_STARTED' }, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }))?.createdAt.toISOString() ?? null,
+      finishedAt: completed ? (await prisma.bookingEvent.findFirst({ where: { bookingId, type: 'COMPLETED' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }))?.createdAt.toISOString() ?? asg.endedAt?.toISOString() ?? null : null,
+    },
     fareBreakdown: completed && asg.booking.fareBreakdown ? safeParse(asg.booking.fareBreakdown) : null,
     releaseReason: ds === 'RELEASED' ? (asg.reason ?? null) : null,
     settlement: completed ? { current: settle, history: await settlementHistory(bookingId) } : null,

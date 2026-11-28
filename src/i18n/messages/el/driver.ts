@@ -194,6 +194,9 @@ const driver: Catalog<typeof en> = {
     yesterday: "Χθες",
   },
   detail: {
+    started: "Έναρξη",
+    onTheWay: "Στον δρόμο",
+    finished: "Τέλος",
     orderNo: "Παραγγελία αρ.",
     routeDriven: "Η γραμμή είναι η πραγματική διαδρομή GPS.",
     routePlanned: "Η γραμμή είναι η διαδρομή στους δρόμους (χωρίς GPS).",
