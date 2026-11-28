@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/db';
+import { tripRoute, type TripRoute } from '@/server/trip-route';
 import { resolveFinal } from './earnings';
 import { currentSettlement, settlementHistory } from './settlement';
 
@@ -84,9 +85,8 @@ export interface TripDetail extends TripCard {
   canSettle: boolean;
   /** The whole route on a map (2026-11-28, operator): the points, and the line — the GPS track actually driven with the
    *  passenger when there is one, otherwise the planned road route through the stop. [lat, lng]. */
-  route: { pickup: Pt; stop: Pt | null; dropoff: Pt; path: [number, number][]; driven: boolean };
+  route: TripRoute;
 }
-type Pt = { lat: number; lng: number; label: string };
 
 export async function driverTripDetail(driverId: string, bookingId: string): Promise<TripDetail | null> {
   // Authorize by the driver's OWN assignment (most recent for this booking).
@@ -129,29 +129,3 @@ export async function driverTripDetail(driverId: string, bookingId: string): Pro
 
 function safeParse(s: string): unknown { try { return JSON.parse(s); } catch { return null; } }
 
-/** The trip's line: GPS samples of this ride from «Начать поездку» to the end (thinned, poor fixes dropped); without
- *  them the planned road route pickup → stop → drop-off (cached legs). */
-async function tripRoute(driverId: string, bookingId: string,
-  b: { pickupLat: number; pickupLng: number; pickupLabel: string; dropoffLat: number; dropoffLng: number; dropoffLabel: string; stopLat: number | null; stopLng: number | null; stopLabel: string | null },
-  endedAt: Date | null): Promise<TripDetail['route']> {
-  const pickup = { lat: b.pickupLat, lng: b.pickupLng, label: b.pickupLabel };
-  const dropoff = { lat: b.dropoffLat, lng: b.dropoffLng, label: b.dropoffLabel };
-  const stop = b.stopLat != null && b.stopLng != null ? { lat: b.stopLat, lng: b.stopLng, label: b.stopLabel ?? '' } : null;
-  const started = await prisma.bookingEvent.findFirst({ where: { bookingId, type: 'TRIP_STARTED' }, orderBy: { createdAt: 'asc' }, select: { createdAt: true } });
-  if (started) {
-    const pts = await prisma.gpsSample.findMany({
-      where: { driverId, bookingId, sampledAt: { gte: started.createdAt, ...(endedAt ? { lte: endedAt } : {}) }, accuracyM: { lte: 60 } },
-      orderBy: { sampledAt: 'asc' }, select: { lat: true, lng: true }, take: 20_000,
-    });
-    if (pts.length >= 2) {
-      const k = Math.ceil(pts.length / 400);
-      const path = pts.filter((_, i) => i % k === 0 || i === pts.length - 1).map((p) => [p.lat, p.lng] as [number, number]);
-      return { pickup, stop, dropoff, path, driven: true };
-    }
-  }
-  const { leg } = await import('@/server/share-detail');
-  const pointsInOrder = [pickup, ...(stop ? [stop] : []), dropoff];
-  const legs = await Promise.all(pointsInOrder.slice(0, -1).map((p, i) => leg(p, pointsInOrder[i + 1], null)));
-  const path = legs.flatMap((l, i) => (i ? l.path.slice(1) : l.path));
-  return { pickup, stop, dropoff, path, driven: false };
-}

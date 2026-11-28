@@ -18,6 +18,7 @@ import * as one from '@/app/api/v1/admin/drivers/[id]/route';
 import * as driverDuty from '@/app/api/v1/driver/duty/route';
 import * as driverAnalytics from '@/app/api/v1/driver/analytics/route';
 import * as driverEarnings from '@/app/api/v1/driver/earnings/route';
+import * as driverTrips from '@/app/api/v1/driver/trips/route';
 
 const BASE = 'http://localhost:3000/api/v1';
 const req = (path: string) => new Request(`${BASE}${path}`, { headers: { 'x-forwarded-for': '198.51.100.7' } });
@@ -39,6 +40,22 @@ beforeAll(async () => {
 });
 
 describe('admin per-driver report', () => {
+  it('trips (2026-11-28): the same list the driver sees, and one trip with its route, read-only', async () => {
+    await as(driverLogin);
+    const mine = await body(await driverTrips.GET(req('/driver/trips?limit=5')));
+    await as(adminLogin);
+    const list = await body(await report.GET(req(`/admin/drivers/${driverId}/report/trips?limit=5`), p(driverId, 'trips')));
+    expect(list.items.map((x: { bookingId: string }) => x.bookingId)).toEqual(mine.items.map((x: { bookingId: string }) => x.bookingId));
+    if (list.items[0]) {
+      const one = await body(await report.GET(req(`/admin/drivers/${driverId}/report/trip?id=${list.items[0].bookingId}`), p(driverId, 'trip')));
+      expect(one.reference).toBe(list.items[0].reference);
+      expect(one.canResume).toBe(false);
+      expect(one.route.path.length).toBeGreaterThanOrEqual(2);
+    }
+    const none = await report.GET(req(`/admin/drivers/${driverId}/report/trip?id=nope`), p(driverId, 'trip'));
+    expect(none.status).toBe(404);
+  });
+
   it('returns the same duty / analytics / earnings figures the driver sees', async () => {
     await as(driverLogin);
     const mine = {

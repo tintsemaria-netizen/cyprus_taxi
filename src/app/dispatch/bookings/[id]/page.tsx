@@ -5,6 +5,8 @@ import { useParams } from 'next/navigation';
 import { StaffShell } from '@/components/staff/StaffShell';
 import { StatusBadge } from '@/components/staff/StatusBadge';
 import AutoMapView, { MapMarker } from '@/components/AutoMapView';
+import { TripRouteMap } from '@/components/trips/DriverTrips';
+import type { TripRoute } from '@/server/trip-route';
 import { api, ApiRequestError } from '@/lib/api-client';
 import { useDialog } from '@/components/useDialog';
 import { useT, MsgKey } from '@/i18n/I18nProvider';
@@ -12,6 +14,7 @@ import { useT, MsgKey } from '@/i18n/I18nProvider';
 export const dynamic = 'force-dynamic';
 
 interface Detail {
+  route?: TripRoute | null;
   id: string;
   reference: string;
   status: string;
@@ -129,7 +132,8 @@ function BookingDetail() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_360px]">
         <div className="card overflow-hidden">
-          <AutoMapView markers={markers} className="h-64 w-full" interactive={false} />
+          {/* The whole route (2026-11-28, operator): the GPS track when the ride was driven, otherwise the road plan. */}
+          {d.route ? <div className="p-3 pb-0"><TripRouteMap r={d.route} /></div> : <AutoMapView markers={markers} className="h-64 w-full" interactive={false} />}
           <div className="space-y-3 p-4">
             <Field label={t('staff.booking.pickup')} value={d.pickup.label} dot="accent" />
             {d.stop && <Field label={t('staff.booking.stop')} value={`${d.stop.label}${d.stop.waitCents ? ` · ${t('staff.booking.stopWait')} ${(d.stop.waitCents / 100).toFixed(2)} €` : d.stop.waitStartedAt && !d.stop.departedAt ? ` · ${t('staff.booking.stopWaiting')}` : ''}`} />}

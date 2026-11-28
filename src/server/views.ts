@@ -483,6 +483,7 @@ export async function dispatchDetail(id: string) {
   const active = b.assignments.find((a) => a.activeBookingId);
   return {
     id: b.id,
+    route: await (await import('@/server/trip-route')).bookingRoute(b.id), // the whole route on the map (2026-11-28)
     reference: b.reference,
     status: b.status,
     revision: b.revision,
