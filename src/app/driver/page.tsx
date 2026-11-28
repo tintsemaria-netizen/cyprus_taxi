@@ -4,7 +4,7 @@ import { type PaxRatingValue } from '@/components/driver/PaxRating';
 import { DutyPane } from '@/components/reports/DutyPane';
 import { EarningsReport, type Range } from '@/components/reports/EarningsReport';
 import { fareRangeText } from '@/lib/price-type';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import SwipeButton from '@/components/SwipeButton';
 import EdgeShine from '@/components/EdgeShine';
 import { StaffShell } from '@/components/staff/StaffShell';
@@ -16,6 +16,7 @@ import { api, ApiRequestError, uuid } from '@/lib/api-client';
 import { InlineError } from '@/components/InlineError';
 import { useDismiss } from '@/components/useDismiss';
 import { useRefreshOnReturn } from '@/components/useRefreshOnReturn';
+import AutoMapView, { type MapMarker } from '@/components/AutoMapView';
 import { INTL_TAG } from '@/i18n/config';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { ScheduledRides } from '@/components/driver/ScheduledRides';
@@ -1157,6 +1158,28 @@ function TripsSection({ onOpen, activeDetail, onCloseDetail, onSettled, preview 
 interface Detail extends TripCard {
   timestamps: { assignedAt: string; endedAt: string | null }; fareBreakdown: { label?: string; amountCents?: number }[] | null;
   releaseReason: string | null; settlement: { current: { revision: number; reportedFinalCents: number; currency: string; paymentReceived: boolean } | null; history: unknown[] } | null; canResume: boolean; canSettle: boolean;
+  route?: { pickup: TripPt; stop: TripPt | null; dropoff: TripPt; path: [number, number][]; driven: boolean };
+}
+type TripPt = { lat: number; lng: number; label: string };
+
+/** The whole route of a trip on a small map (2026-11-28, operator): A, the stop, B and the line — the GPS track when
+ *  the ride was driven, otherwise the planned road route. */
+function TripRouteMap({ r }: { r: NonNullable<Detail['route']> }) {
+  const { t } = useT();
+  const markers = useMemo<MapMarker[]>(() => [
+    { id: 'p', kind: 'pickup', lat: r.pickup.lat, lng: r.pickup.lng, label: r.pickup.label },
+    ...(r.stop ? [{ id: 's', kind: 'stop' as const, lat: r.stop.lat, lng: r.stop.lng, label: r.stop.label }] : []),
+    { id: 'd', kind: 'dropoff', lat: r.dropoff.lat, lng: r.dropoff.lng, label: r.dropoff.label },
+  ], [r]);
+  const line = useMemo(() => r.path.map(([la, ln]) => [ln, la] as [number, number]), [r]);
+  return (
+    <div className="space-y-1" data-testid="trip-route-map">
+      <div className="h-56 overflow-hidden rounded-[12px] border border-edge">
+        <AutoMapView markers={markers} route={line} fitRoute center={r.pickup} zoom={11} interactive fitPadding={{ top: 40, right: 40, bottom: 40, left: 40 }} className="h-full w-full" />
+      </div>
+      <div className="text-[11px] text-muted">{t(r.driven ? 'driver.detail.routeDriven' : 'driver.detail.routePlanned')}</div>
+    </div>
+  );
 }
 function TripDetailModal({ bookingId, onClose, onSettled }: { bookingId: string; onClose: () => void; onSettled: () => void }) {
   const { t, tError, fmt } = useT();
@@ -1184,7 +1207,9 @@ function TripDetailModal({ bookingId, onClose, onSettled }: { bookingId: string;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-[16px] border border-edge bg-page p-4 sm:rounded-[16px]" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-2 flex items-center justify-between"><span className="font-mono text-accent">{d?.reference ?? '…'}</span><button onClick={onClose} className="text-muted">✕</button></div>
+        {/* The order number, large on top (2026-11-28, operator: «где пишется номер заказа»). */}
+        <div className="mb-2 flex items-center justify-between"><span className="text-sm text-muted">{t('driver.detail.orderNo')} <span className="font-mono text-base font-semibold text-accent" data-testid="trip-ref">{d?.reference ?? '…'}</span></span><button onClick={onClose} className="text-muted">✕</button></div>
+        {d?.route && <div className="mb-3"><TripRouteMap r={d.route} /></div>}
         {err && <p className="mb-2 text-sm text-danger">{err}</p>}
         {!d ? <p className="text-muted">{t('common.loading')}</p> : (
           <div className="space-y-3 text-sm">

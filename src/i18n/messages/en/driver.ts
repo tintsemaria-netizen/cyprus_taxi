@@ -191,6 +191,9 @@ const driver = {
     yesterday: "Yesterday",
   },
   detail: {
+    orderNo: "Order no.",
+    routeDriven: "The line is the real GPS track.",
+    routePlanned: "The line is the road route (no GPS track).",
     meta: '{vClass} · {pax} · assigned {assigned}',
     ended: ' · ended {ended}',
     released: 'Released: {reason}',
