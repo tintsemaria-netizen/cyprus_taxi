@@ -14,6 +14,7 @@ import AutoMapView, { type MapMarker } from '@/components/AutoMapView';
 export interface TripCard {
   bookingId: string; reference: string; at: string; pickupLabel: string; dropoffLabel: string; vClass: string; passengerCount: number;
   driverStatus: string; fare: { label: string; cents: number | null; currency: string }; payment: string | null;
+  car?: { plate: string; label: string };
 }
 
 
@@ -43,7 +44,7 @@ function TripRow({ t, onClick }: { t: TripCard; onClick?: () => void }) {
     <button onClick={onClick} className="flex w-full items-center justify-between gap-2 rounded-[10px] border border-edge p-2 text-start text-sm">
       <div className="min-w-0">
         <div className="truncate">{t.pickupLabel} → {t.dropoffLabel}</div>
-        <div className="text-xs text-muted">{fmt.time(t.at)} · <span className={badge}>{statusLabel(t.driverStatus)}</span></div>
+        <div className="text-xs text-muted">{fmt.time(t.at)}{t.car ? <> · <span className="font-mono" data-testid="trip-plate">{t.car.plate}</span></> : null} · <span className={badge}>{statusLabel(t.driverStatus)}</span></div>
       </div>
       <div className="shrink-0 text-end"><div className="font-medium">{t.fare.cents != null ? money(t.fare.cents, t.fare.currency) : (t.fare.label === 'Pending' ? fareLabel('Pending') : '—')}</div><div className="text-xs text-muted">{fareLabel(t.fare.label)}{t.payment ? ` · ${paymentLabel(t.payment)}` : ''}</div></div>
     </button>
@@ -184,7 +185,7 @@ function TripDetailModal({ bookingId, apiBase, onClose, onSettled }: { bookingId
         {err && <p className="mb-2 text-sm text-danger">{err}</p>}
         {!d ? <p className="text-muted">{t('common.loading')}</p> : (
           <div className="space-y-3 text-sm">
-            <div><span className="chip">{statusLabel(d.driverStatus)}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><span className="chip">{statusLabel(d.driverStatus)}</span>{d.car && <span className="text-xs text-muted">{d.car.label} · <span className="font-mono text-ink">{d.car.plate}</span></span>}</div>
             <div className="space-y-1"><div>{d.pickupLabel} → {d.dropoffLabel}</div><div className="text-xs text-muted">{t('driver.detail.meta', { vClass: d.vClass, pax: t('driver.units.paxShort', { count: d.passengerCount }), assigned: fmt.dateTime(d.timestamps.assignedAt) })}{d.timestamps.endedAt ? t('driver.detail.ended', { ended: fmt.dateTime(d.timestamps.endedAt) }) : ''}</div></div>
             {d.releaseReason && <p className="text-xs text-muted">{t('driver.detail.released', { reason: d.releaseReason })}</p>}
             <div className="rounded-[12px] border border-edge bg-elevated p-3">
