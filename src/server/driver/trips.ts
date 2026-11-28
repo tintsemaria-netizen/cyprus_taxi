@@ -80,7 +80,8 @@ async function settlementsFor(bookingIds: string[]) {
 }
 
 export interface TripDetail extends TripCard {
-  timestamps: { assignedAt: string; endedAt: string | null };
+  /** startedAt = «Начать поездку», finishedAt = «Завершить» (2026-11-29, operator: start, time on the way, end). */
+  timestamps: { assignedAt: string; endedAt: string | null; startedAt: string | null; finishedAt: string | null };
   fareBreakdown: unknown | null;
   releaseReason: string | null;
   settlement: { current: unknown | null; history: unknown[] } | null;
@@ -122,7 +123,11 @@ export async function driverTripDetail(driverId: string, bookingId: string): Pro
     bookingId, reference: asg.booking.reference, at: asg.assignedAt.toISOString(),
     pickupLabel: asg.booking.pickupLabel, dropoffLabel: asg.booking.dropoffLabel,
     vClass: asg.booking.vClass, passengerCount: asg.booking.passengerCount, driverStatus: ds, fare, payment,
-    timestamps: { assignedAt: asg.assignedAt.toISOString(), endedAt: asg.endedAt?.toISOString() ?? null },
+    timestamps: {
+      assignedAt: asg.assignedAt.toISOString(), endedAt: asg.endedAt?.toISOString() ?? null,
+      startedAt: (await prisma.bookingEvent.findFirst({ where: { bookingId, type: 'TRIP_STARTED' }, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }))?.createdAt.toISOString() ?? null,
+      finishedAt: completed ? (await prisma.bookingEvent.findFirst({ where: { bookingId, type: 'COMPLETED' }, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }))?.createdAt.toISOString() ?? asg.endedAt?.toISOString() ?? null : null,
+    },
     fareBreakdown: completed && asg.booking.fareBreakdown ? safeParse(asg.booking.fareBreakdown) : null,
     releaseReason: ds === 'RELEASED' ? (asg.reason ?? null) : null,
     settlement: completed ? { current: settle, history: await settlementHistory(bookingId) } : null,

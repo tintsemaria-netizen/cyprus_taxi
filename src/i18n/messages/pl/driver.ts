@@ -194,6 +194,9 @@ const driver: Catalog<typeof en> = {
     yesterday: "Wczoraj",
   },
   detail: {
+    started: "Start",
+    onTheWay: "W drodze",
+    finished: "Koniec",
     orderNo: "Zlecenie nr",
     routeDriven: "Linia to prawdziwa trasa GPS.",
     routePlanned: "Linia to trasa drogowa (brak śladu GPS).",

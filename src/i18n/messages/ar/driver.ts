@@ -194,6 +194,9 @@ const driver: Catalog<typeof en> = {
     yesterday: "أمس",
   },
   detail: {
+    started: "البداية",
+    onTheWay: "في الطريق",
+    finished: "النهاية",
     orderNo: "الطلب رقم",
     routeDriven: "الخط هو المسار الفعلي عبر GPS.",
     routePlanned: "الخط هو مسار الطرق (لا يوجد مسار GPS).",
