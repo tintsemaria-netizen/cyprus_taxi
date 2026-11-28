@@ -164,7 +164,6 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
   // The passenger changed the drop-off (2026-11-27): a banner with the new address, a chime, gone after 7 s.
   const [dropChanged, setDropChanged] = useState<{ label: string; at: number; fare: string | null } | null>(null);
   const ownActionRef = useRef<string | null>(null);
-  const [autoBanner, setAutoBanner] = useState<{ at: number; next: boolean; place: string } | null>(null);
   const loadedOnceRef = useRef(false); // the first load after opening the app rings for nothing
   const prevNextRef = useRef<string | null>(null);
   const tRef = useRef(t); tRef.current = t;
@@ -178,12 +177,12 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
       if (prev && d.trip && prev.bookingId === d.trip.bookingId && prev.drop !== drop) {
         setDropChanged({ label: d.trip.dropoff.label, at: Date.now(), fare: d.trip.fareCents != null ? fareRangeText(d.trip.fareCents, d.trip.priceType, (c) => fmtRef.current.money(c), d.trip.fareMinCents) : null }); playOfferChime(); vibrateOffer();
       }
-      // Accepted for him by «Автопринятие заказов» (2026-11-28): ring, say so, and open the navigator if he wants it.
+      // Accepted for him by «Автопринятие заказов» (2026-11-28): ring and open the navigator if he wants it (no banner).
       const loaded = loadedOnceRef.current; loadedOnceRef.current = true;
       if (loaded && d.trip?.autoAccepted && prev?.bookingId !== d.trip.bookingId && d.trip.status === 'EN_ROUTE') {
-        setAutoBanner({ at: Date.now(), next: false, place: d.trip.pickup.label }); playOfferChime(); vibrateOffer(); autoOpenNav(d.trip.pickup.lat, d.trip.pickup.lng);
+        playOfferChime(); vibrateOffer(); autoOpenNav(d.trip.pickup.lat, d.trip.pickup.lng); // no banner (operator 2026-11-28)
       }
-      if (loaded && d.next?.autoAccepted && prevNextRef.current !== d.next.bookingId) { setAutoBanner({ at: Date.now(), next: true, place: d.next.pickup.label }); playOfferChime(); vibrateOffer(); }
+      if (loaded && d.next?.autoAccepted && prevNextRef.current !== d.next.bookingId) { playOfferChime(); vibrateOffer(); }
       prevNextRef.current = d.next?.bookingId ?? null;
       prevTripRef.current = d.trip ? { bookingId: d.trip.bookingId, status: d.trip.status, drop } : null;
       statusRef.current = d.trip?.status ?? null; setData(d);
@@ -454,7 +453,6 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
           onGiveBackNext={data.next ? giveBackNext : null} />
         {/* Ride-share (Task 022): the second passenger's leg, and a co-rider proposal to decide on the spot. */}
         {trip.status === 'IN_PROGRESS' && data.gpsMeter && <GpsMeterCard m={data.gpsMeter} />}
-        {autoBanner && <AutoAcceptedBanner key={autoBanner.at} next={autoBanner.next} place={autoBanner.place} onClose={() => setAutoBanner(null)} />}
         {dropChanged && <DropoffChangedBanner key={dropChanged.at} label={dropChanged.label} fare={dropChanged.fare} onClose={() => setDropChanged(null)} />}
         {data.coRider && <CoRiderLegPill leg={data.coRider} share={data.share ?? null} pair={data.pair ?? null} onChanged={() => { void load(); void loadDash(); }} onError={setBanner} />}
         {data.shareProposal && <DriverShareProposalSheet key={data.shareProposal.groupId} p={data.shareProposal} onAnswered={() => { void load(); }} />}
@@ -1558,22 +1556,6 @@ function NextOfferCard({ offer, secs, busy, onAccept, onDecline }: { offer: Offe
           <button className="btn-ghost min-h-[44px] !text-danger border border-danger/40" disabled={busy} onClick={() => onDecline(offer.offerId)} data-testid="next-decline">{t('driver.offer.decline')}</button>
           <button className="btn-primary min-h-[44px]" disabled={busy || secs === 0} onClick={() => onAccept(offer.offerId)} data-testid="next-accept">{t('driver.offer.accept')}</button>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/** «Заказ принят автоматически» (2026-11-28): like the drop-off banner — on top, gone by itself after 7 s. */
-function AutoAcceptedBanner({ next, place, onClose }: { next: boolean; place: string; onClose: () => void }) {
-  const { t } = useT();
-  const closeRef = useRef(onClose); closeRef.current = onClose;
-  useEffect(() => { const id = setTimeout(() => closeRef.current(), 7000); return () => clearTimeout(id); }, []);
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex justify-center px-3" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 12px)' }}>
-      <div role="alert" data-testid="auto-accepted" className="pointer-events-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[16px] border-2 border-accent bg-page p-4 shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
-        <div className="text-sm font-semibold text-accent">✓ {t(next ? 'driver.autoAccept.bannerNext' : 'driver.autoAccept.banner')}</div>
-        <div className="mt-1 text-[19px] font-semibold leading-snug text-ink">{place}</div>
-        <button type="button" onClick={onClose} data-testid="auto-accepted-ok" className="btn-primary mt-3 min-h-[44px] w-full">{t('driver.dropoffChangedOk')}</button>
       </div>
     </div>
   );

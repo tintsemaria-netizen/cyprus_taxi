@@ -3,7 +3,7 @@ const driver = {
   dropoffChanged: "The passenger changed the destination",
   dropoffNewPrice: "New price: {fare}",
   dropoffChangedOk: "OK",
-  autoAccept: { label: "Auto-accept rides", info: "A new ride is accepted at once, without tapping «Accept». The phone rings and shows where to go. You can drop a ride you don't want the same way as after a normal accept.", banner: "Ride accepted automatically", bannerNext: "Next ride accepted automatically" },
+  autoAccept: { label: "Auto-accept rides", info: "A new ride is accepted at once, without tapping «Accept». The phone rings and shows where to go. You can drop a ride you don't want the same way as after a normal accept." },
   navApp: { auto: "Open the navigator automatically", which: "Navigator" },
   units: {
     kmShort: 'km',

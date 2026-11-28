@@ -6,7 +6,7 @@ const driver: Catalog<typeof en> = {
   dropoffChanged: "Der Fahrgast hat das Ziel geändert",
   dropoffNewPrice: "Neuer Preis: {fare}",
   dropoffChangedOk: "OK",
-  autoAccept: { label: "Fahrten automatisch annehmen", info: "Eine neue Fahrt wird sofort angenommen, ohne auf «Annehmen» zu tippen. Das Telefon klingelt und zeigt, wohin es geht. Eine unerwünschte Fahrt können Sie wie nach einer normalen Annahme abgeben.", banner: "Fahrt automatisch angenommen", bannerNext: "Nächste Fahrt automatisch angenommen" },
+  autoAccept: { label: "Fahrten automatisch annehmen", info: "Eine neue Fahrt wird sofort angenommen, ohne auf «Annehmen» zu tippen. Das Telefon klingelt und zeigt, wohin es geht. Eine unerwünschte Fahrt können Sie wie nach einer normalen Annahme abgeben." },
   navApp: { auto: "Navigation automatisch öffnen", which: "Navigation" },
   units: {
     kmShort: "km",

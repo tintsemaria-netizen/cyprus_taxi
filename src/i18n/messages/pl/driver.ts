@@ -6,7 +6,7 @@ const driver: Catalog<typeof en> = {
   dropoffChanged: "Pasażer zmienił cel podróży",
   dropoffNewPrice: "Nowa cena: {fare}",
   dropoffChangedOk: "OK",
-  autoAccept: { label: "Automatyczne przyjmowanie", info: "Nowy kurs jest przyjmowany od razu, bez dotykania «Przyjmij». Telefon dzwoni i pokazuje, dokąd jechać. Niechciany kurs można oddać tak samo jak po zwykłym przyjęciu.", banner: "Kurs przyjęty automatycznie", bannerNext: "Następny kurs przyjęty automatycznie" },
+  autoAccept: { label: "Automatyczne przyjmowanie", info: "Nowy kurs jest przyjmowany od razu, bez dotykania «Przyjmij». Telefon dzwoni i pokazuje, dokąd jechać. Niechciany kurs można oddać tak samo jak po zwykłym przyjęciu." },
   navApp: { auto: "Otwieraj nawigację automatycznie", which: "Nawigacja" },
   units: {
     kmShort: "km",
