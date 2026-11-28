@@ -189,8 +189,9 @@ const driver: Catalog<typeof en> = {
     title: 'Διαδρομές',
     loadFailed: 'Αποτυχία φόρτωσης',
     retry: 'Ξανά',
-    empty: 'Καμία διαδρομή σε αυτό το διάστημα.',
+    empty: "Δεν υπάρχουν ακόμη διαδρομές.",
     loadMore: 'Περισσότερες',
+    yesterday: "Χθες",
   },
   detail: {
     meta: '{vClass} · {pax} · ανάθεση {assigned}',

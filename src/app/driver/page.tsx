@@ -15,6 +15,8 @@ import { InstallPrompt } from '@/components/InstallPrompt';
 import { api, ApiRequestError, uuid } from '@/lib/api-client';
 import { InlineError } from '@/components/InlineError';
 import { useDismiss } from '@/components/useDismiss';
+import { useRefreshOnReturn } from '@/components/useRefreshOnReturn';
+import { INTL_TAG } from '@/i18n/config';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { ScheduledRides } from '@/components/driver/ScheduledRides';
 import { DriverNavigation, type NavTrip } from '@/components/driver/DriverNavigation';
@@ -318,7 +320,6 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
   // Others asking for his car (2026-11-24): a red count on «Мои машины» in the menu.
   const [carAsks, setCarAsks] = useState(0);
   const [carsAdd, setCarsAdd] = useState(false);
-  const [tripsRange, setTripsRange] = useState<Range>('today'); // «Поездки» period, shared by the menu preview and the page
   const [carsKey, setCarsKey] = useState(0); // a fresh «Мои машины» each time it is opened // «Мои машины» screen opened from «+ Добавить новую машину» (2026-11-28)
   useEffect(() => { if (drawer) api<{ asks: unknown[] }>('/driver/cars').then((r) => setCarAsks(r.asks.length)).catch(() => {}); }, [drawer]);
   const [prebookPair, setPrebookPair] = useState(false); // any open pre-booking is a ride-share pair
@@ -513,7 +514,7 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
       {/* «Мои машины» (2026-11-24): a sub-screen — the ‹ back arrow is in the top bar. */}
       {/* Full screen (2026-11-28, operator): the back arrow «‹» is in the top bar, as on every driver sub-screen. */}
       {/* «Поездки» full page (2026-11-28, operator), from the menu preview; back arrow «‹» in the top bar. */}
-      {tab === 'trips' && <div className="mx-auto max-w-lg px-4 pb-28 pt-3" data-testid="trips-screen"><TripsSection onOpen={setActiveDetailId} activeDetail={activeDetailId} onCloseDetail={() => setActiveDetailId(null)} onSettled={() => { loadDash(); }} initialRange={tripsRange} onRange={setTripsRange} /></div>}
+      {tab === 'trips' && <div className="mx-auto max-w-lg px-4 pb-28 pt-3" data-testid="trips-screen"><TripsSection onOpen={setActiveDetailId} activeDetail={activeDetailId} onCloseDetail={() => setActiveDetailId(null)} onSettled={() => { loadDash(); }} /></div>}
       {tab === 'cars' && <div className="mx-auto max-w-lg px-4 pb-28 pt-3" data-testid="cars-screen"><h1 className="mb-3 text-xl font-semibold">{t(carsAdd ? 'driver.cars.addTitle' : 'driver.cars.menu')}</h1><MyCars key={carsKey} startNew={carsAdd} onAddDone={() => setCarsAdd(false)} /></div>}
       {/* «Заработок» (2026-11-20, operator): no longer a menu tab — the earnings pill on the map opens a small
           «today» card, its «Подробнее» opens this full screen (back arrow «‹» in the top bar, like other sub-screens). */}
@@ -540,12 +541,12 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
               {/* Driver menu by purpose (2026-11-27, operator): work things at the bottom, then settings, his
                   rating, his details, documents, help on top. */}
               <MenuRow id="trips" open={menuSec} setOpen={setMenuSec} label={t('driver.nav.trips')} testId="drawer-trips">
-                {/* The small window is a preview (2026-11-28, operator): a tap on it (not on Сегодня / Неделя / Месяц)
-                    opens the full «Поездки» page; a tapped trip opens there with its details. */}
+                {/* The small window is a preview (2026-11-28, operator): the last trips; a tap on it opens the full
+                    «Поездки» page (one list by day). */}
                 <div role="button" tabIndex={0} className="cursor-pointer" data-testid="drawer-trips-open"
-                  onClick={(e) => { if ((e.target as HTMLElement).closest('[data-range-tab]')) return; setDrawer(false); setTab('trips'); window.scrollTo(0, 0); }}
+                  onClick={() => { setDrawer(false); setTab('trips'); window.scrollTo(0, 0); }}
                   onKeyDown={(e) => { if (e.key === 'Enter') { setDrawer(false); setTab('trips'); } }}>
-                  <TripsSection onOpen={setActiveDetailId} activeDetail={activeDetailId} onCloseDetail={() => setActiveDetailId(null)} onSettled={() => { loadDash(); }} initialRange={tripsRange} onRange={setTripsRange} />
+                  <TripsSection onOpen={setActiveDetailId} activeDetail={activeDetailId} onCloseDetail={() => setActiveDetailId(null)} onSettled={() => { loadDash(); }} preview />
                   <div className="pt-2 text-end text-xs font-semibold text-accent">{t('driver.trips.openAll')} ›</div>
                 </div>
               </MenuRow>
@@ -917,6 +918,7 @@ function HomeSection(props: {
   );
 }
 
+// Only the time: the day is the header above (one list by day, 2026-11-28).
 function TripRow({ t, onClick }: { t: TripCard; onClick?: () => void }) {
   const { fmt } = useT();
   const { money, statusLabel, fareLabel, paymentLabel } = useDriverFmt();
@@ -925,7 +927,7 @@ function TripRow({ t, onClick }: { t: TripCard; onClick?: () => void }) {
     <button onClick={onClick} className="flex w-full items-center justify-between gap-2 rounded-[10px] border border-edge p-2 text-start text-sm">
       <div className="min-w-0">
         <div className="truncate">{t.pickupLabel} → {t.dropoffLabel}</div>
-        <div className="text-xs text-muted">{fmt.dateTime(t.at)} · <span className={badge}>{statusLabel(t.driverStatus)}</span></div>
+        <div className="text-xs text-muted">{fmt.time(t.at)} · <span className={badge}>{statusLabel(t.driverStatus)}</span></div>
       </div>
       <div className="shrink-0 text-end"><div className="font-medium">{t.fare.cents != null ? money(t.fare.cents, t.fare.currency) : (t.fare.label === 'Pending' ? fareLabel('Pending') : '—')}</div><div className="text-xs text-muted">{fareLabel(t.fare.label)}{t.payment ? ` · ${paymentLabel(t.payment)}` : ''}</div></div>
     </button>
@@ -1083,40 +1085,71 @@ function FreeOrderDetailView({ id, pos, onDuty, busy, onBack, onTake }: {
   );
 }
 
-function TripsSection({ onOpen, activeDetail, onCloseDetail, onSettled, initialRange = 'today', onRange }: { onOpen: (id: string) => void; activeDetail: string | null; onCloseDetail: () => void; onSettled: () => void; initialRange?: Range; onRange?: (r: Range) => void }) {
-  const { t, tError } = useT();
-  const [range, setRangeRaw] = useState<Range>(initialRange);
-  const setRange = (r: Range) => { setRangeRaw(r); onRange?.(r); }; // the full page opens on the period chosen in the menu
+function TripsSection({ onOpen, activeDetail, onCloseDetail, onSettled, preview = false }: { onOpen: (id: string) => void; activeDetail: string | null; onCloseDetail: () => void; onSettled: () => void; preview?: boolean }) {
+  // One list, newest first, no Сегодня / Неделя / Месяц (2026-11-28, operator): a day header — «Сегодня», «Вчера»,
+  // then the date — above each day's trips; scrolling down loads older ones. The menu preview shows the last few.
+  const { t, tError, locale } = useT();
   const [items, setItems] = useState<TripCard[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const busyRef = useRef(false);
+  const endRef = useRef<HTMLDivElement | null>(null);
 
-  const loadPage = useCallback(async (reset: boolean) => {
-    setLoading(true); setErr(null);
+  const loadPage = useCallback(async (reset: boolean, from: string | null) => {
+    if (busyRef.current) return;
+    busyRef.current = true; setLoading(true); setErr(null);
     try {
-      const q = new URLSearchParams({ range, limit: '20', ...(reset ? {} : cursor ? { cursor } : {}) });
+      const q = new URLSearchParams({ limit: preview ? '3' : '20', ...(reset || !from ? {} : { cursor: from }) });
       const r = await api<{ items: TripCard[]; nextCursor: string | null }>(`/driver/trips?${q}`);
-      setItems((prev) => (reset ? r.items : [...prev, ...r.items])); setCursor(r.nextCursor);
-    } catch (e) { setErr(e ? tError(e) : t('driver.trips.loadFailed')); } finally { setLoading(false); }
-  }, [range, cursor, t, tError]);
+      setItems((prev) => (reset ? r.items : [...prev, ...r.items])); setCursor(preview ? null : r.nextCursor);
+    } catch (e) { setErr(e ? tError(e) : t('driver.trips.loadFailed')); } finally { busyRef.current = false; setLoading(false); }
+  }, [preview, t, tError]);
 
-  // Reset only when the range changes; a reset load ignores the cursor, so loadPage's identity is irrelevant here.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { setItems([]); setCursor(null); loadPage(true); }, [range]);
+  useEffect(() => { loadPage(true, null); }, []);
+  useRefreshOnReturn(() => loadPage(true, null));
+  // Older trips load by themselves when the end of the list comes into view.
+  useEffect(() => {
+    const el = endRef.current;
+    if (!el || !cursor || preview) return;
+    const io = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) loadPage(false, cursor); }, { rootMargin: '300px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [cursor, preview, loadPage]);
+
+  const dayKey = (d: string | Date) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Europe/Nicosia' });
+  const today = dayKey(new Date()), yesterday = dayKey(new Date(Date.now() - 864e5));
+  const dayLabel = (iso: string) => {
+    const k = dayKey(iso);
+    if (k === today) return t('driver.range.today');
+    if (k === yesterday) return t('driver.trips.yesterday');
+    const s = new Date(iso).toLocaleDateString(INTL_TAG[locale], { weekday: 'short', day: 'numeric', month: 'long', ...(k.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}), timeZone: 'Europe/Nicosia' });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+  const groups: { key: string; label: string; trips: TripCard[] }[] = [];
+  for (const it of items) {
+    const k = dayKey(it.at);
+    if (groups.at(-1)?.key !== k) groups.push({ key: k, label: dayLabel(it.at), trips: [] });
+    groups.at(-1)!.trips.push(it);
+  }
 
   return (
     <div className="space-y-3">
       <h1 className="text-xl font-semibold">{t('driver.trips.title')}</h1>
-      <div className="flex gap-1 rounded-[12px] border border-edge bg-elevated p-1">
-        {(['today', 'week', 'month'] as Range[]).map((r) => <button key={r} data-range-tab onClick={() => setRange(r)} className={`flex-1 rounded-[9px] px-3 py-2 text-sm font-medium ${range === r ? 'bg-accent text-[#0d1608]' : 'text-muted'}`}>{t(`driver.range.${r}`)}</button>)}
-      </div>
-      {err && <div className="rounded-[12px] border border-danger/40 bg-danger/10 p-3 text-sm">{err} <button className="underline" onClick={() => loadPage(true)}>{t('driver.trips.retry')}</button></div>}
+      {err && <div className="rounded-[12px] border border-danger/40 bg-danger/10 p-3 text-sm">{err} <button className="underline" onClick={() => loadPage(true, null)}>{t('driver.trips.retry')}</button></div>}
       {items.length === 0 && !loading && !err ? <p className="py-8 text-center text-sm text-muted">{t('driver.trips.empty')}</p> : (
-        <div className="space-y-2">{items.map((t) => <TripRow key={t.bookingId + t.at} t={t} onClick={() => onOpen(t.bookingId)} />)}</div>
+        <div className="space-y-4" data-testid="trips-days">
+          {groups.map((g) => (
+            <section key={g.key} className="space-y-2">
+              <h2 className="text-sm font-semibold text-muted" data-testid="trips-day">{g.label}</h2>
+              {g.trips.map((x) => <TripRow key={x.bookingId + x.at} t={x} onClick={() => onOpen(x.bookingId)} />)}
+            </section>
+          ))}
+        </div>
       )}
-      {cursor && <button onClick={() => loadPage(false)} disabled={loading} className="btn-ghost w-full">{loading ? t('common.loading') : t('driver.trips.loadMore')}</button>}
-      {activeDetail && <TripDetailModal bookingId={activeDetail} onClose={onCloseDetail} onSettled={() => { onSettled(); loadPage(true); }} />}
+      {!preview && cursor && <div ref={endRef} className="py-3 text-center text-xs text-muted">{loading ? t('common.loading') : ''}</div>}
+      {activeDetail && <TripDetailModal bookingId={activeDetail} onClose={onCloseDetail} onSettled={() => { onSettled(); loadPage(true, null); }} />}
     </div>
   );
 }

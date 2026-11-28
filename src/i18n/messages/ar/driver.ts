@@ -189,8 +189,9 @@ const driver: Catalog<typeof en> = {
     title: "الرحلات",
     loadFailed: "فشل التحميل",
     retry: "إعادة المحاولة",
-    empty: "لا توجد رحلات في هذه الفترة.",
+    empty: "لا توجد رحلات بعد.",
     loadMore: "تحميل المزيد",
+    yesterday: "أمس",
   },
   detail: {
     meta: "{vClass} · {pax} · عُيّنت {assigned}",

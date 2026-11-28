@@ -189,8 +189,9 @@ const driver: Catalog<typeof en> = {
     title: "Przejazdy",
     loadFailed: "Nie udało się wczytać",
     retry: "Ponów",
-    empty: "Brak przejazdów w tym okresie.",
+    empty: "Brak kursów.",
     loadMore: "Wczytaj więcej",
+    yesterday: "Wczoraj",
   },
   detail: {
     meta: "{vClass} · {pax} · przydzielono {assigned}",

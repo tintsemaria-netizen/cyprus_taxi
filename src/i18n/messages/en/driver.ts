@@ -186,8 +186,9 @@ const driver = {
     title: 'Trips',
     loadFailed: 'Failed to load',
     retry: 'Retry',
-    empty: 'No trips in this range.',
+    empty: "No trips yet.",
     loadMore: 'Load more',
+    yesterday: "Yesterday",
   },
   detail: {
     meta: '{vClass} · {pax} · assigned {assigned}',

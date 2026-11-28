@@ -189,8 +189,9 @@ const driver: Catalog<typeof en> = {
     title: 'Поездки',
     loadFailed: 'Не удалось загрузить',
     retry: 'Повторить',
-    empty: 'За этот период поездок нет.',
+    empty: "Поездок пока нет.",
     loadMore: 'Показать ещё',
+    yesterday: "Вчера",
   },
   detail: {
     meta: '{vClass} · {pax} · назначено {assigned}',
