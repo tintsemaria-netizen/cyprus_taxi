@@ -194,6 +194,9 @@ const driver: Catalog<typeof en> = {
     yesterday: "אתמול",
   },
   detail: {
+    orderNo: "הזמנה מס׳",
+    routeDriven: "הקו הוא מסלול ה-GPS האמיתי.",
+    routePlanned: "הקו הוא מסלול הכבישים (אין מסלול GPS).",
     meta: "{vClass} · {pax} · שובץ {assigned}",
     ended: " · הסתיים {ended}",
     released: "שוחרר: {reason}",

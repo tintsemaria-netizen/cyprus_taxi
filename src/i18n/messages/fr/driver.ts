@@ -194,6 +194,9 @@ const driver: Catalog<typeof en> = {
     yesterday: "Hier",
   },
   detail: {
+    orderNo: "Commande n°",
+    routeDriven: "La ligne est le vrai trajet GPS.",
+    routePlanned: "La ligne est l’itinéraire routier (pas de trace GPS).",
     meta: "{vClass} · {pax} · attribuée {assigned}",
     ended: " · terminée {ended}",
     released: "Libérée : {reason}",
