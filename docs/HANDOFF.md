@@ -3515,3 +3515,13 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
 - Similar places checked: passenger «Мои поездки» ride page already has a route map (planned); dispatch booking
   detail /dispatch/bookings/[id] shows markers only, no line — offered to the operator; no fleet trip detail yet.
 - Before deploy: full vitest 544 pass / 1 skipped; tsc clean. Live: ready; chunk 32-668-_l3crp.js has trip-route-map.
+
+## 2026-11-28 — Deployed: trips + route map for admin, fleet owner and dispatch (merge fe8fcc7d)
+- Shared client tool src/components/trips/DriverTrips.tsx (TripsSection, TripDetailModal, TripRouteMap, TripRow,
+  useDriverFmt, TripCard) — driver page imports it; DriverReportScreen (admin + fleet) adds «Поездки» read-only via
+  `apiBase={base}/{id}/report`. Report parts 'trips' (cursor list) and 'trip' (?id=, canResume/canSettle false).
+- Shared server src/server/trip-route.ts: tripRoute (GPS track after TRIP_STARTED, else planned legs) and
+  bookingRoute (latest assignment's driver) → dispatchDetail.route → dispatch booking page TripRouteMap.
+- Test added in admin-driver-report.db.test.ts. Full vitest 545 pass / 1 skipped; tsc clean.
+- Live: ready; /api/v1/admin/drivers/x/report/trips → 401 unauthenticated; chunk 3d9sigaftclzl.js has trip-route-map.
+  Fleet-owner screen not screenshotted (same component + same server function). Not tested on a real phone.
