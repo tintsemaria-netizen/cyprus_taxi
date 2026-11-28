@@ -184,6 +184,7 @@ const driver: Catalog<typeof en> = {
     month: "Monat",
   },
   trips: {
+    openAll: "Alle Fahrten öffnen",
     title: "Fahrten",
     loadFailed: "Laden fehlgeschlagen",
     retry: "Erneut versuchen",

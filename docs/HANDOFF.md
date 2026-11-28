@@ -1,5 +1,12 @@
 # Session handoff
 
+## 2026-11-28 — driver «Поездки» full page (operator)
+
+- New tab 'trips' (full screen, back arrow): TripsSection with `initialRange`/`onRange` (period shared with the menu
+  preview via `tripsRange`). The menu «Поездки» body is a preview: a tap anywhere but the period tabs
+  (`data-range-tab`) closes the drawer and opens the page; «Открыть все поездки ›» (driver.trips.openAll, 8 langs).
+  Home `goTrips` opens the page directly.
+
 ## 2026-11-28 — «Мои машины» out of the driver menu (operator)
 
 - Drawer: no «Мои машины» row. The plate under the name opens CarPick: switch car, «Запросы на вашу машину: N ›»

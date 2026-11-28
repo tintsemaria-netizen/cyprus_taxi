@@ -80,7 +80,7 @@ interface Dashboard {
 
 // Bottom tabs (2026-11-13): Home | Free orders | Pre-bookings | Profile (profile, trips, earnings).
 // Free orders and pre-bookings carry a small red count badge. Today's earnings show on the Home map.
-type Tab = 'home' | 'free' | 'prebook' | 'profile' | 'earnings' | 'cars';
+type Tab = 'home' | 'free' | 'prebook' | 'profile' | 'earnings' | 'cars' | 'trips';
 
 // Locale-aware formatting helpers for the driver app (money, durations, distances, status labels).
 // Map padding that keeps the driver's car and the client ABOVE a bottom sheet (offer / free-order
@@ -308,6 +308,7 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
   // Others asking for his car (2026-11-24): a red count on «Мои машины» in the menu.
   const [carAsks, setCarAsks] = useState(0);
   const [carsAdd, setCarsAdd] = useState(false);
+  const [tripsRange, setTripsRange] = useState<Range>('today'); // «Поездки» period, shared by the menu preview and the page
   const [carsKey, setCarsKey] = useState(0); // a fresh «Мои машины» each time it is opened // «Мои машины» screen opened from «+ Добавить новую машину» (2026-11-28)
   useEffect(() => { if (drawer) api<{ asks: unknown[] }>('/driver/cars').then((r) => setCarAsks(r.asks.length)).catch(() => {}); }, [drawer]);
   const [prebookPair, setPrebookPair] = useState(false); // any open pre-booking is a ride-share pair
@@ -469,7 +470,7 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
           banner={banner} onDismissBanner={() => setBanner(null)}
           data={data} dash={dash} gps={gps} pos={pos} stand={stand} offer={offer} offerSecs={offerSecs} offerBusy={offerBusy}
           onDuty={setDuty} onStartGps={startGps} onStopGps={stopGps}
-          onAccept={acceptCurrentOffer} onDecline={declineCurrentOffer} goTrips={() => { setMenuSec('trips'); setDrawer(true); }}
+          onAccept={acceptCurrentOffer} onDecline={declineCurrentOffer} goTrips={() => { setTab('trips'); window.scrollTo(0, 0); }}
           openCars={() => { setCarsAdd(false); setCarsKey((k) => k + 1); setTab('cars'); }}
           openDocs={() => { setMenuSec('docs'); setDrawer(true); window.setTimeout(() => document.getElementById('driver-docs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350); }}
           goEarnings={(to) => { setEarnEntry(to ?? 'summary'); setTab('earnings'); }}
@@ -501,6 +502,8 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
       {/* Count AND «is a pair» come together, so the map button never shows «П» for a moment before «ПП» (2026-11-19). */}
       {/* «Мои машины» (2026-11-24): a sub-screen — the ‹ back arrow is in the top bar. */}
       {/* Full screen (2026-11-28, operator): the back arrow «‹» is in the top bar, as on every driver sub-screen. */}
+      {/* «Поездки» full page (2026-11-28, operator), from the menu preview; back arrow «‹» in the top bar. */}
+      {tab === 'trips' && <div className="mx-auto max-w-lg px-4 pb-28 pt-3" data-testid="trips-screen"><TripsSection onOpen={setActiveDetailId} activeDetail={activeDetailId} onCloseDetail={() => setActiveDetailId(null)} onSettled={() => { loadDash(); }} initialRange={tripsRange} onRange={setTripsRange} /></div>}
       {tab === 'cars' && <div className="mx-auto max-w-lg px-4 pb-28 pt-3" data-testid="cars-screen"><h1 className="mb-3 text-xl font-semibold">{t(carsAdd ? 'driver.cars.addTitle' : 'driver.cars.menu')}</h1><MyCars key={carsKey} startNew={carsAdd} onAddDone={() => setCarsAdd(false)} /></div>}
       {/* «Заработок» (2026-11-20, operator): no longer a menu tab — the earnings pill on the map opens a small
           «today» card, its «Подробнее» opens this full screen (back arrow «‹» in the top bar, like other sub-screens). */}
@@ -527,7 +530,14 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
               {/* Driver menu by purpose (2026-11-27, operator): work things at the bottom, then settings, his
                   rating, his details, documents, help on top. */}
               <MenuRow id="trips" open={menuSec} setOpen={setMenuSec} label={t('driver.nav.trips')} testId="drawer-trips">
-                <TripsSection onOpen={setActiveDetailId} activeDetail={activeDetailId} onCloseDetail={() => setActiveDetailId(null)} onSettled={() => { loadDash(); }} />
+                {/* The small window is a preview (2026-11-28, operator): a tap on it (not on Сегодня / Неделя / Месяц)
+                    opens the full «Поездки» page; a tapped trip opens there with its details. */}
+                <div role="button" tabIndex={0} className="cursor-pointer" data-testid="drawer-trips-open"
+                  onClick={(e) => { if ((e.target as HTMLElement).closest('[data-range-tab]')) return; setDrawer(false); setTab('trips'); window.scrollTo(0, 0); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { setDrawer(false); setTab('trips'); } }}>
+                  <TripsSection onOpen={setActiveDetailId} activeDetail={activeDetailId} onCloseDetail={() => setActiveDetailId(null)} onSettled={() => { loadDash(); }} initialRange={tripsRange} onRange={setTripsRange} />
+                  <div className="pt-2 text-end text-xs font-semibold text-accent">{t('driver.trips.openAll')} ›</div>
+                </div>
               </MenuRow>
               {/* «Мои машины» left the menu (2026-11-28, operator): the plate under the name switches cars;
                   «+ Добавить новую машину» there opens the full «Мои машины» screen. */}
@@ -1063,9 +1073,10 @@ function FreeOrderDetailView({ id, pos, onDuty, busy, onBack, onTake }: {
   );
 }
 
-function TripsSection({ onOpen, activeDetail, onCloseDetail, onSettled }: { onOpen: (id: string) => void; activeDetail: string | null; onCloseDetail: () => void; onSettled: () => void }) {
+function TripsSection({ onOpen, activeDetail, onCloseDetail, onSettled, initialRange = 'today', onRange }: { onOpen: (id: string) => void; activeDetail: string | null; onCloseDetail: () => void; onSettled: () => void; initialRange?: Range; onRange?: (r: Range) => void }) {
   const { t, tError } = useT();
-  const [range, setRange] = useState<Range>('today');
+  const [range, setRangeRaw] = useState<Range>(initialRange);
+  const setRange = (r: Range) => { setRangeRaw(r); onRange?.(r); }; // the full page opens on the period chosen in the menu
   const [items, setItems] = useState<TripCard[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -1088,7 +1099,7 @@ function TripsSection({ onOpen, activeDetail, onCloseDetail, onSettled }: { onOp
     <div className="space-y-3">
       <h1 className="text-xl font-semibold">{t('driver.trips.title')}</h1>
       <div className="flex gap-1 rounded-[12px] border border-edge bg-elevated p-1">
-        {(['today', 'week', 'month'] as Range[]).map((r) => <button key={r} onClick={() => setRange(r)} className={`flex-1 rounded-[9px] px-3 py-2 text-sm font-medium ${range === r ? 'bg-accent text-[#0d1608]' : 'text-muted'}`}>{t(`driver.range.${r}`)}</button>)}
+        {(['today', 'week', 'month'] as Range[]).map((r) => <button key={r} data-range-tab onClick={() => setRange(r)} className={`flex-1 rounded-[9px] px-3 py-2 text-sm font-medium ${range === r ? 'bg-accent text-[#0d1608]' : 'text-muted'}`}>{t(`driver.range.${r}`)}</button>)}
       </div>
       {err && <div className="rounded-[12px] border border-danger/40 bg-danger/10 p-3 text-sm">{err} <button className="underline" onClick={() => loadPage(true)}>{t('driver.trips.retry')}</button></div>}
       {items.length === 0 && !loading && !err ? <p className="py-8 text-center text-sm text-muted">{t('driver.trips.empty')}</p> : (

@@ -184,6 +184,7 @@ const driver: Catalog<typeof en> = {
     month: 'Μήνας',
   },
   trips: {
+    openAll: "Όλες οι διαδρομές",
     title: 'Διαδρομές',
     loadFailed: 'Αποτυχία φόρτωσης',
     retry: 'Ξανά',

@@ -181,6 +181,7 @@ const driver = {
     month: 'Month',
   },
   trips: {
+    openAll: "Open all trips",
     title: 'Trips',
     loadFailed: 'Failed to load',
     retry: 'Retry',
