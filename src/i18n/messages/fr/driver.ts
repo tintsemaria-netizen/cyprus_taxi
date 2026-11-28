@@ -6,6 +6,7 @@ const driver: Catalog<typeof en> = {
   dropoffChanged: "Le passager a changé la destination",
   dropoffNewPrice: "Nouveau prix : {fare}",
   dropoffChangedOk: "OK",
+  autoAccept: { label: "Acceptation automatique", info: "Une nouvelle course est acceptée tout de suite, sans toucher «Accepter». Le téléphone sonne et montre où aller. Vous pouvez rendre une course non voulue comme après une acceptation normale." },
   navApp: { auto: "Ouvrir le GPS automatiquement", which: "GPS" },
   units: {
     kmShort: "km",

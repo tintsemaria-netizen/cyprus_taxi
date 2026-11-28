@@ -365,6 +365,7 @@ export async function driverCurrentTrip(driverId: string) {
     passengerCount: q.booking.passengerCount,
     fareCents: q.booking.fareCents,
     vClass: q.booking.vClass,
+    autoAccepted: !!q.reason?.startsWith('auto-accept'),
   } : null;
   return {
     ...(await driverShareView(driverId, b.id)),
@@ -377,6 +378,8 @@ export async function driverCurrentTrip(driverId: string) {
       bookingId: b.id,
       reference: b.reference,
       status: b.status,
+      // Accepted by his «Автопринятие заказов» switch, not by a tap (2026-11-28): the app rings and says so.
+      autoAccepted: !!active.reason?.startsWith('auto-accept'),
       revision: b.revision,
       pickup: { lat: b.pickupLat, lng: b.pickupLng, label: b.pickupLabel },
       passengerLocation: passengerLocationForDriver(b, new Date(), await prisma.latestDriverLocation.findUnique({ where: { driverId }, select: { lat: true, lng: true } })),

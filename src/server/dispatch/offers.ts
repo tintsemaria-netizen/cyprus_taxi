@@ -84,7 +84,9 @@ export type OfferResult =
 // Driver accepts an offer → atomically create the assignment (SYSTEM/DRIVER) and move the
 // booking to ASSIGNED. Revalidates ownership, expiry (server time), booking state and
 // capacity. Idempotent-safe: a late/duplicate accept on a resolved offer conflicts.
-export async function acceptOffer(offerId: string, driverId: string): Promise<OfferResult> {
+export async function acceptOffer(offerId: string, driverId: string, opts: { auto?: boolean } = {}): Promise<OfferResult> {
+  // opts.auto (2026-11-28): the driver's «Автопринятие заказов» switch — the dispatch worker accepts for him.
+  const why = opts.auto ? 'auto-accept' : 'auto-dispatch accept';
   let acceptedBookingId: string | null = null;
   try {
     const result = await prisma.$transaction(async (tx): Promise<OfferResult> => {
@@ -118,10 +120,13 @@ export async function acceptOffer(offerId: string, driverId: string): Promise<Of
       const binding = await tx.driverVehicleBinding.findFirst({ where: { driverId, vehicleId: vehicle.id, endedAt: null } });
       if (!binding) return err(409, 'NOT_BOUND', 'Vehicle no longer bound.');
 
-      await createAssignment(tx, booking, driver, vehicle, 'SYSTEM', next ? 'auto-dispatch accept (next ride)' : 'auto-dispatch accept', { queued: next });
+      await createAssignment(tx, booking, driver, vehicle, 'SYSTEM', next ? `${why} (next ride)` : why, { queued: next });
       await tx.driverOffer.update({ where: { id: offerId }, data: { status: 'ACCEPTED', respondedAt: new Date(), activeBookingId: null, activeDriverId: null } });
       const updated = await tx.booking.update({ where: { id: booking.id }, data: { status: 'ASSIGNED', revision: { increment: 1 } } });
-      await tx.bookingEvent.create({ data: { bookingId: booking.id, type: 'OFFER_ACCEPTED', actorType: 'DRIVER', actorId: driverId, beforeStatus: 'SEARCHING', afterStatus: 'ASSIGNED' } });
+      await tx.bookingEvent.create({ data: { bookingId: booking.id, type: 'OFFER_ACCEPTED', actorType: 'DRIVER', actorId: driverId, beforeStatus: 'SEARCHING', afterStatus: 'ASSIGNED', ...(opts.auto ? { reason: 'auto-accept' } : {}) } });
+      // Accepted for him: a push in his language, so a locked phone knows he has a ride (2026-11-28).
+      if (opts.auto) await enqueueDriver(tx, driverId, next ? 'Next ride accepted for you' : 'Ride accepted for you', booking.pickupLabel ?? '',
+        { tag: `auto-${booking.id}`, dedupeKey: `auto-${booking.id}`, msg: { k: next ? 'drv.autoAcceptedNext' : 'drv.autoAccepted', p: { place: booking.pickupLabel ?? '' } } });
       await recordEvent(tx, {
         eventType: 'offer.accepted', aggregateType: 'offer', aggregateId: offerId, aggregateVersion: 2,
         correlationId: booking.id,

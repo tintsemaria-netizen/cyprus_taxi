@@ -6,6 +6,7 @@ const driver: Catalog<typeof en> = {
   dropoffChanged: "הנוסע שינה את היעד",
   dropoffNewPrice: "מחיר חדש: {fare}",
   dropoffChangedOk: "הבנתי",
+  autoAccept: { label: "קבלת נסיעות אוטומטית", info: "נסיעה חדשה מתקבלת מיד, בלי ללחוץ «קבל». הטלפון מצלצל ומראה לאן לנסוע. אפשר לוותר על נסיעה לא רצויה כמו אחרי קבלה רגילה." },
   navApp: { auto: "פתיחת ניווט אוטומטית", which: "ניווט" },
   units: {
     kmShort: "ק״מ",

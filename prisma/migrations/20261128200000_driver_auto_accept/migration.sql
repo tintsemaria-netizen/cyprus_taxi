@@ -1,0 +1,1 @@
+ALTER TABLE "Driver" ADD COLUMN "autoAccept" BOOLEAN NOT NULL DEFAULT false;

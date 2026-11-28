@@ -7,7 +7,7 @@ import { FREE_BOARD_SEC } from './free-orders';
 /** Offer rounds before the free-orders board (operator 2026-11-27: «два круга»). */
 export const OFFER_ROUNDS = 2;
 import { runPreassignments } from './preassign';
-import { createOffer, expireOffer } from './offers';
+import { createOffer, expireOffer, acceptOffer } from './offers';
 import { rematchBooking } from './lifecycle';
 import { enqueuePassenger } from '@/server/push';
 import { recordEvent } from '@/server/events';
@@ -232,7 +232,13 @@ async function processJob(jobId: string): Promise<void> {
     await openJob(jobId, now, 'no-candidates');
     return;
   }
-  await createOffer(job.bookingId, candidate);
+  const offer = await createOffer(job.bookingId, candidate);
+  // «Автопринятие заказов» (2026-11-28, operator): accept at once for a driver who switched it on. If the accept
+  // is refused (he just went offline, car unbound…), the offer stays and he can still answer it himself.
+  if (offer) {
+    const d = await prisma.driver.findUnique({ where: { id: candidate.driverId }, select: { autoAccept: true } });
+    if (d?.autoAccept) await acceptOffer(offer.id, candidate.driverId, { auto: true });
+  }
 }
 
 // Put a searching ride on the drivers' free-orders board for FREE_BOARD_SEC.

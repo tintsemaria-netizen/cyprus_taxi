@@ -40,6 +40,7 @@ import { RatePassengerSheet } from '@/components/driver/RatePassengerSheet';
 export const dynamic = 'force-dynamic';
 
 interface Trip {
+  autoAccepted?: boolean; // accepted by «Автопринятие заказов» (2026-11-28)
   bookingId: string; reference: string; status: string; revision: number;
   pickup: { lat: number; lng: number; label: string }; dropoff: { lat: number; lng: number; label: string; postcode?: string | null }; stop?: NavTrip['stop'];
   passengerName: string; passengerRating?: PaxRatingValue; passengerPhone: string; note: string | null; flightNumber?: string | null; passengerCount: number; luggageCount?: number; vClass: string;
@@ -55,7 +56,7 @@ interface CurrentTrip {
   pair?: PairStops | null;
   gpsMeter?: GpsMeterView | null; // GPS taximeter while on board (comparison, not charged)
   /** His next ride, accepted while finishing this one (2026-11-25). */
-  next?: { bookingId: string; pickup: { lat: number; lng: number; label: string }; dropoff: { lat: number; lng: number; label: string }; passengerName: string; passengerCount: number; fareCents: number | null; vClass: string } | null;
+  next?: { bookingId: string; pickup: { lat: number; lng: number; label: string }; dropoff: { lat: number; lng: number; label: string }; passengerName: string; passengerCount: number; fareCents: number | null; vClass: string; autoAccepted?: boolean } | null;
 }
 interface Offer {
   offerId: string; expiresAt: string; expiresInMs: number; localDeadline?: number; pickupEtaSec: number | null; pickupDistanceM: number | null;
@@ -163,6 +164,8 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
   // The passenger changed the drop-off (2026-11-27): a banner with the new address, a chime, gone after 7 s.
   const [dropChanged, setDropChanged] = useState<{ label: string; at: number; fare: string | null } | null>(null);
   const ownActionRef = useRef<string | null>(null);
+  const loadedOnceRef = useRef(false); // the first load after opening the app rings for nothing
+  const prevNextRef = useRef<string | null>(null);
   const tRef = useRef(t); tRef.current = t;
   const fmtRef = useRef(fmt); fmtRef.current = fmt;
   const load = useCallback(async () => {
@@ -174,6 +177,13 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
       if (prev && d.trip && prev.bookingId === d.trip.bookingId && prev.drop !== drop) {
         setDropChanged({ label: d.trip.dropoff.label, at: Date.now(), fare: d.trip.fareCents != null ? fareRangeText(d.trip.fareCents, d.trip.priceType, (c) => fmtRef.current.money(c), d.trip.fareMinCents) : null }); playOfferChime(); vibrateOffer();
       }
+      // Accepted for him by «Автопринятие заказов» (2026-11-28): ring and open the navigator if he wants it (no banner).
+      const loaded = loadedOnceRef.current; loadedOnceRef.current = true;
+      if (loaded && d.trip?.autoAccepted && prev?.bookingId !== d.trip.bookingId && d.trip.status === 'EN_ROUTE') {
+        playOfferChime(); vibrateOffer(); autoOpenNav(d.trip.pickup.lat, d.trip.pickup.lng); // no banner (operator 2026-11-28)
+      }
+      if (loaded && d.next?.autoAccepted && prevNextRef.current !== d.next.bookingId) { playOfferChime(); vibrateOffer(); }
+      prevNextRef.current = d.next?.bookingId ?? null;
       prevTripRef.current = d.trip ? { bookingId: d.trip.bookingId, status: d.trip.status, drop } : null;
       statusRef.current = d.trip?.status ?? null; setData(d);
     }
@@ -1354,7 +1364,8 @@ function WorkSettingsSection() {
   return (
     <div className="divide-y divide-edge">
       {/* «Настройки работы» (2026-11-27, operator): co-riders, the order classes, the navigator. */}
-      <div className="pb-3"><AcceptsSharedToggle /></div>
+      <div className="pb-3"><AutoAcceptToggle /></div>
+      <div className="py-3"><AcceptsSharedToggle /></div>
       <div className="py-3"><TakesComfortToggle /></div>
       <NavAppSetting />
     </div>
@@ -1381,6 +1392,38 @@ function AppSettingsSection() {
         <span className="text-sm">{t('driver.profile.notifications')}</span>
         <NotifyToggle pushUrl="/driver/push" className="text-end" />
       </div>
+    </div>
+  );
+}
+
+/** «Автопринятие заказов» (2026-11-28, operator): stored on the server — the dispatch worker accepts for him. */
+function AutoAcceptToggle() {
+  const { t } = useT();
+  const [on, setOn] = useState<boolean | null>(null);
+  const [info, setInfo] = useState(false);
+  const infoBtnRef = useRef<HTMLButtonElement | null>(null);
+  const infoBoxRef = useRef<HTMLParagraphElement | null>(null);
+  useDismiss(info, () => setInfo(false), [infoBtnRef, infoBoxRef]);
+  useEffect(() => { api<{ autoAccept: boolean }>('/driver/auto-accept').then((r) => setOn(r.autoAccept)).catch(() => {}); }, []);
+  async function toggle(v: boolean) {
+    setOn(v);
+    try { const r = await api<{ autoAccept: boolean }>('/driver/auto-accept', { method: 'PATCH', body: { autoAccept: v } }); setOn(r.autoAccept); }
+    catch { setOn(!v); }
+  }
+  return (
+    <div data-testid="auto-accept">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-1.5 text-sm">
+          {t('driver.autoAccept.label')}
+          <button type="button" ref={infoBtnRef} onClick={() => setInfo((v) => !v)} aria-expanded={info} aria-label="info" data-testid="auto-accept-info"
+            className={`flex h-5 w-5 items-center justify-center rounded-full border text-[11px] font-bold leading-none ${info ? 'border-accent text-accent' : 'border-edge-strong text-muted'}`}>i</button>
+        </span>
+        <button type="button" role="switch" aria-checked={!!on} aria-label={t('driver.autoAccept.label')} disabled={on === null} onClick={() => toggle(!on)} data-testid="auto-accept-switch"
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-edge-strong'}`}>
+          <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? 'start-[22px]' : 'start-0.5'}`} />
+        </button>
+      </div>
+      {info && <p ref={infoBoxRef} className="mt-2 rounded-[10px] border border-edge bg-page px-3 py-2 text-xs leading-relaxed text-muted" data-testid="auto-accept-info-text">{t('driver.autoAccept.info')}</p>}
     </div>
   );
 }
