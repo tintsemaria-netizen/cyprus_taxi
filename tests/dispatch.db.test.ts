@@ -100,6 +100,34 @@ describe('autonomous dispatch worker', () => {
     expect(await prisma.assignment.findFirst({ where: { activeDriverId: driverId, activeBookingId: b.id } })).not.toBeNull();
   });
 
+  it('auto-accept (operator 2026-11-28): the worker accepts for a driver who switched it on; the trip says so', async () => {
+    const driverId = await placeDriver('Andreas', 1);
+    await prisma.driver.update({ where: { id: driverId }, data: { autoAccept: true } });
+    try {
+      const b = await newSearchingBooking();
+      await runOnce();
+      const after = await prisma.booking.findUnique({ where: { id: b.id } });
+      expect(after!.status).toBe('EN_ROUTE');
+      expect(await getDriverActiveOffer(driverId)).toBeNull();
+      const a = await prisma.assignment.findFirst({ where: { activeDriverId: driverId, activeBookingId: b.id } });
+      expect(a?.reason).toBe('auto-accept');
+      const { driverCurrentTrip } = await import('@/server/views');
+      expect((await driverCurrentTrip(driverId)).trip?.autoAccepted).toBe(true);
+      const ev = await prisma.bookingEvent.findFirst({ where: { bookingId: b.id, type: 'OFFER_ACCEPTED' } });
+      expect(ev?.reason).toBe('auto-accept');
+    } finally {
+      await prisma.driver.update({ where: { id: driverId }, data: { autoAccept: false } });
+    }
+  });
+
+  it('without auto-accept the offer waits for the driver', async () => {
+    const driverId = await placeDriver('Andreas', 1);
+    const b = await newSearchingBooking();
+    await runOnce();
+    expect((await prisma.booking.findUnique({ where: { id: b.id } }))!.status).toBe('SEARCHING');
+    expect(await getDriverActiveOffer(driverId)).not.toBeNull();
+  });
+
   it('nearest driver is offered first; reject → next candidate offered', async () => {
     const near = await placeDriver('Andreas', 1); // ~1km
     const far = await placeDriver('Maria', 2); // ~2km
