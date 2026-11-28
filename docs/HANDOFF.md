@@ -3499,3 +3499,11 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   Not tested on a real phone.
 - Still open branches: offer-tones (new sounds / ringtones — operator wants real ringtones, waiting for choice),
   briefing-docs (lawyer/accountant PDF generator), android-driver, free-map.
+
+## 2026-11-28 — Deployed: driver «Поездки» as one list by day (merge 5181d4fa)
+- TripsSection: no range tabs; GET /driver/trips without range (all, newest first), day headers «Сегодня» / «Вчера» /
+  weekday+date (Europe/Nicosia), IntersectionObserver loads the next page; useRefreshOnReturn; rows show time only.
+  Menu preview = `preview` prop (last 3). New key driver.trips.yesterday; driver.trips.empty → «Поездок пока нет.» (8 languages).
+- Not changed (sums need periods): «Заработок», the today card, admin per-driver trips.
+- Before deploy: full vitest 544 pass / 1 skipped; tsc clean. Live: health ready; driver chunk 3ibe9x-v_245c.js has
+  trips-day. Not tested on a real phone. Dev DB: Andreas's trip times were shifted for screenshots (dev only).
