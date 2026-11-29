@@ -1,5 +1,6 @@
 import { prisma } from './db';
 import { config } from './config';
+import { activeTariff } from '@/server/tariff-store';
 import { DEMO_CYPRUS_POLYGON, LatLng } from './geo';
 
 // Operator-configurable settings with safe defaults. Secrets are NEVER stored
@@ -101,6 +102,8 @@ export async function getPublicConfig() {
     serviceAreaPolygon: s.serviceAreaPolygon,
     fareWording: 'Metered fare estimate — settled with the driver',
     // Ride-share «Попутчик» (Task 022): offered on airport / intercity routes only.
+    // Admin «Тарифы» (2026-11-29): the apps apply our markup / XL so the estimate and the GPS meter match the server.
+    tariff: (() => { const t = activeTariff(); return { version: t.version, markupPct: t.values.markupPct, xlPct: t.values.xlPct }; })(),
     share: { discountPct: config.share.discountPct, defaultMaxExtraMin: config.share.defaultMaxExtraMin, defaultWaitMin: config.share.defaultWaitMin, termsVersion: config.share.termsVersion, termsMaxExtraMin: config.share.termsMaxExtraMin, noShowFeeCents: config.share.noShowFeeCents },
   };
 }

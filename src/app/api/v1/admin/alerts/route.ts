@@ -15,6 +15,7 @@ export async function GET() {
     applications: a.applications,
     changes: a.changes,
     docs: a.docs,
+    tariffs: a.tariffs,
     last: a.last ? { id: a.last.id, actor: a.last.actorName, method: a.last.method, area: areaOf(a.last.path) } : null,
   });
 }

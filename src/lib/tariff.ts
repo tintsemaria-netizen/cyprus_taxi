@@ -2,9 +2,12 @@
 // Visit Cyprus (see docs/research/CYPRUS-TAXI-MARKET-AND-FARES.md, 2026-09-13). This is an
 // estimate, NOT a certified taximeter amount. All money is integer cents.
 
-export const TARIFF_VERSION = 'cy-urban-2026-09-13+own5-2026-11-26';
+const BASE_VERSION = 'cy-urban-2026-09-13+own5-2026-11-26';
+/** The rule version a new quote carries. Changes when a tariff from the admin «Тарифы» is activated. */
+export let TARIFF_VERSION = BASE_VERSION;
 // Rule version for XL quotes: the urban meter + our XL vehicle surcharge.
-export const TARIFF_VERSION_XL = 'cy-urban-2026-09-13+own5-2026-11-26+xl40-2026-11-16';
+const BASE_VERSION_XL = 'cy-urban-2026-09-13+own5-2026-11-26+xl40-2026-11-16';
+export let TARIFF_VERSION_XL = BASE_VERSION_XL;
 
 /** The published urban meter (Visit Cyprus, 2026-09-13), before our own +5 %. */
 export const TARIFF_BASE = {
@@ -16,7 +19,7 @@ export const TARIFF_BASE = {
  *  cars' meters 5–7 % above the GPS / road distance (2026-11-19 night 85.23 € vs 68.4 km; 2026-11-26 day 72.50 € vs
  *  GPS 68.65 €). Used by the estimate, the GPS meter and the stop waiting. Luggage / holiday / pickup waiting unchanged;
  *  fixed prices and minimums are set in admin and are not touched. 0 = the published meter. */
-export const OWN_METER_MARKUP_PCT = 0.05;
+export let OWN_METER_MARKUP_PCT = 0.05;
 const up = (c: number) => Math.round(c * (1 + OWN_METER_MARKUP_PCT));
 
 export const TARIFF = {
@@ -35,6 +38,26 @@ export const TARIFF = {
   // XL costs what a 6-passenger meter fare would, and a 1–4 pax XL pays for the bigger vehicle.
   xlPct: 0.4,
 };
+
+/**
+ * Our own settings from the admin «Тарифы» (2026-11-29): the +markup on the published meter and the XL surcharge.
+ * Applied on the server (tariff-store) and in the apps (TariffSync), so the estimate, the GPS meter and the stop waiting
+ * all use the active version. The published meter (TARIFF_BASE), luggage and holiday stay as the law says.
+ * `version` 0 = the built-in defaults (no admin tariff yet): the version strings stay as before.
+ */
+export function applyOwnTariff(v: { markupPct: number; xlPct: number }, version: number): void {
+  OWN_METER_MARKUP_PCT = v.markupPct / 100;
+  const k = 1 + OWN_METER_MARKUP_PCT;
+  TARIFF.day.initialCents = Math.round(TARIFF_BASE.day.initialCents * k);
+  TARIFF.day.perKmCents = TARIFF_BASE.day.perKmCents * k;
+  TARIFF.night.initialCents = Math.round(TARIFF_BASE.night.initialCents * k);
+  TARIFF.night.perKmCents = TARIFF_BASE.night.perKmCents * k;
+  TARIFF.waitingPerHourCents.day = Math.round(TARIFF_BASE.waitingPerHourCents.day * k);
+  TARIFF.waitingPerHourCents.night = Math.round(TARIFF_BASE.waitingPerHourCents.night * k);
+  TARIFF.xlPct = v.xlPct / 100;
+  TARIFF_VERSION = version ? `cy-urban-2026-09-13+own${v.markupPct}+admin-v${version}` : BASE_VERSION;
+  TARIFF_VERSION_XL = version ? `${TARIFF_VERSION}+xl${v.xlPct}` : BASE_VERSION_XL;
+}
 
 // Local wall-clock hour/min in Europe/Nicosia for a given instant.
 function nicosiaHM(d: Date): { h: number; m: number } {

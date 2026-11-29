@@ -6,15 +6,17 @@ export const PENDING_APPLICATION = ['SUBMITTED', 'IN_REVIEW'] as const;
 
 /** What makes the admin menu red: waiting applications (every admin) and unchecked changes (owner only). */
 export async function staffAlerts(user: StaffUser) {
-  if (user.role !== 'ADMIN') return { applications: 0, changes: 0, last: null, docs: null };
+  if (user.role !== 'ADMIN') return { applications: 0, changes: 0, last: null, docs: null, tariffs: 0 };
   const owner = user.isOwner;
   const { docMenuCounts } = await import('@/server/doc-renewal');
-  const [applications, changes, last, docs] = await Promise.all([
+  const [applications, changes, last, docs, tariffs] = await Promise.all([
     prisma.driverApplication.count({ where: { status: { in: [...PENDING_APPLICATION] } } }),
     owner ? prisma.staffAction.count({ where: { seenAt: null } }) : 0,
     owner ? prisma.staffAction.findFirst({ where: { seenAt: null }, orderBy: { createdAt: 'desc' } }) : null,
     // Driver documents (2026-11-24): expiring / expired / a new one to check — «Водители» and «Машины» red.
     docMenuCounts(),
+    // Admin «Тарифы» (2026-11-29): a tariff waiting for the superadmin's approval — «Цены» red for him.
+    owner ? prisma.tariffVersion.count({ where: { status: 'PROPOSED' } }) : 0,
   ]);
-  return { applications, changes, last, docs };
+  return { applications, changes, last, docs, tariffs };
 }

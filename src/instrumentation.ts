@@ -18,6 +18,11 @@ export async function register() {
     const missing = ['SESSION_SECRET', 'TRACKING_RECEIPT_SECRET', 'DATABASE_URL'].filter((n) => !process.env[n]);
     if (missing.length) console.error(`[boot] Missing required env: ${missing.join(', ')}`);
   }
+  // Admin «Тарифы» (2026-11-29): every Node process (web and worker) applies the active tariff and re-reads it every 30 s.
+  if (process.env.NEXT_RUNTIME === 'nodejs') {
+    const { startTariffRefresh } = await import('@/server/tariff-store');
+    startTariffRefresh();
+  }
   if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.DISPATCH_WORKER !== 'off') {
     const dedicated = process.env.DEDICATED_WORKERS === 'true';
     const isWorker = process.env.WORKER_ROLE === 'worker';

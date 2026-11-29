@@ -17,6 +17,7 @@ export interface Me {
   isOwner?: boolean;
   unreadChanges?: number;
   pendingApplications?: number;
+  pendingTariffs?: number;
   /** Driver documents (2026-11-24): rows to look at in «Водители» / «Машины»; uploads waiting for a check. */
   docAlerts?: DocAlerts | null;
   id: string;
@@ -53,17 +54,19 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
   // back; a new change also pops up a silent banner for the owner.
   const [unread, setUnread] = useState(0);
   const [pendingApps, setPendingApps] = useState(0);
+  const [pendingTariffs, setPendingTariffs] = useState(0);
   const [docA, setDocA] = useState<DocAlerts | null>(null);
   const [popup, setPopup] = useState<ChangeLast | null>(null);
   const isAdmin = me?.role === 'ADMIN';
-  useEffect(() => { setUnread(me?.unreadChanges ?? 0); setPendingApps(me?.pendingApplications ?? 0); setDocA(me?.docAlerts ?? null); }, [me?.unreadChanges, me?.pendingApplications, me?.docAlerts]);
+  useEffect(() => { setUnread(me?.unreadChanges ?? 0); setPendingApps(me?.pendingApplications ?? 0); setPendingTariffs(me?.pendingTariffs ?? 0); setDocA(me?.docAlerts ?? null); }, [me?.unreadChanges, me?.pendingApplications, me?.pendingTariffs, me?.docAlerts]);
   useEffect(() => {
     if (!isAdmin) return;
     let lastId: string | null | undefined; // undefined = first check: no pop-up for what was already there
     const check = () => {
-      void api<{ applications: number; changes: number; last: ChangeLast | null; docs?: DocAlerts | null }>('/admin/alerts').then((r) => {
+      void api<{ applications: number; changes: number; last: ChangeLast | null; docs?: DocAlerts | null; tariffs?: number }>('/admin/alerts').then((r) => {
         setUnread(r.changes);
         setPendingApps(r.applications);
+        setPendingTariffs(r.tariffs ?? 0);
         setDocA(r.docs ?? null);
         if (lastId !== undefined && r.last && r.last.id !== lastId && window.location.pathname !== '/admin/changes') setPopup(r.last);
         lastId = r.last?.id ?? null;
@@ -152,7 +155,9 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
             { href: '/admin/fleets', label: t('staff.nav.fleets') },
           ] },
           one('/admin/passengers', t('staff.nav.passengers')),
-          { key: 'prices', label: t('staff.nav.groupPrices'), tabs: [
+          { key: 'prices', label: t('staff.nav.groupPrices'), alert: pendingTariffs > 0, tabs: [
+            // Admin «Тарифы» (2026-11-29): red for the superadmin while a tariff waits for his approval.
+            { href: '/admin/tariffs', label: `${t('staff.nav.tariffs')}${pendingTariffs ? ` (${pendingTariffs})` : ''}`, alert: pendingTariffs > 0 },
             { href: '/admin/fixed-prices', label: t('staff.nav.fixedPrices') },
             { href: '/admin/min-fares', label: t('staff.nav.minFares') },
             { href: '/admin/no-go', label: t('staff.nav.noGo') },
@@ -174,7 +179,7 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
           ] },
         ];
   const current = groups.find((g) => g.tabs.some((x) => isOn(pathname, x.href)));
-  const groupCount = (g: Group) => (g.key === 'drivers' ? pendingApps + drvDocs + carDocs : g.key === 'owner' ? unread : 0);
+  const groupCount = (g: Group) => (g.key === 'drivers' ? pendingApps + drvDocs + carDocs : g.key === 'owner' ? unread : g.key === 'prices' ? pendingTariffs : 0);
   const pill = (active: boolean, alert?: boolean) => (alert ? ALERT : active ? 'bg-elevated text-accent' : 'text-muted hover:text-ink');
   const dot = <span className="me-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-white align-middle" />;
   const groupLink = (g: Group, cls: string) => (
