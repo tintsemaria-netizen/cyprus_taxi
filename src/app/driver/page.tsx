@@ -588,6 +588,8 @@ function TakesComfortToggle() {
   const { t } = useT();
   const [st, setSt] = useState<{ vClass: string | null; takesComfort: boolean; takesXl: boolean } | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // A refusal is the red bubble under the tapped switch, like the busy car (2026-11-29, operator).
+  const [refuse, setRefuse] = useState<{ k: 'takesComfort' | 'takesXl'; text: string } | null>(null);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => { api<{ vClass: string | null; takesComfort: boolean; takesXl: boolean }>('/driver/classes').then(setSt).catch(() => {}); }, []);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -597,10 +599,10 @@ function TakesComfortToggle() {
   const xlCar = st.vClass === 'XL';
   const flash = (text: string) => { setNote(text); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setNote(null), 3000); };
   async function toggle(key: 'takesComfort' | 'takesXl', v: boolean) {
-    if (!xlCar) { flash(t('driver.classes.xlOnly')); return; }
+    if (!xlCar) { setNote(null); setRefuse({ k: key, text: t('driver.classes.xlOnly') }); return; }
     const cls = key === 'takesComfort' ? 'Comfort' : 'XL';
     const other = key === 'takesComfort' ? st!.takesXl : st!.takesComfort;
-    if (!v && !other) { flash(t('driver.classes.keepOne')); return; }
+    if (!v && !other) { setNote(null); setRefuse({ k: key, text: t('driver.classes.keepOne') }); return; }
     setSt((x) => (x ? { ...x, [key]: v } : x));
     try {
       const r = await api<{ takesComfort: boolean; takesXl: boolean }>('/driver/classes', { method: 'PATCH', body: { [key]: v } });
@@ -611,21 +613,27 @@ function TakesComfortToggle() {
   const mini = (k: 'takesComfort' | 'takesXl', label: string) => {
     const on = xlCar ? st[k] : k === 'takesComfort';
     return (
-      <label key={k} className={`flex cursor-pointer flex-col items-center gap-1 ${xlCar ? '' : 'opacity-50'}`} data-testid={`class-${label}`}>
+      <div key={k} className="relative">
+      <label className={`flex cursor-pointer flex-col items-center gap-1 ${xlCar ? '' : 'opacity-50'}`} data-testid={`class-${label}`}>
         <span className="text-xs font-semibold">{label}</span>
         <input type="checkbox" role="switch" className="sr-only" aria-label={label} checked={on} onChange={(e) => toggle(k, e.target.checked)} />
         <span aria-hidden className={`relative block h-5 w-9 rounded-full transition ${on ? 'bg-accent' : 'bg-edge-strong'}`}>
           <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${on ? 'start-[18px]' : 'start-0.5'}`} />
         </span>
       </label>
+      </div>
     );
   };
   return (
     <div data-testid="takes-comfort">
       <div className="text-sm">{t('driver.classes.title')}</div>
-      <div className="mt-2 flex gap-8">
-        {mini('takesComfort', 'Comfort')}
-        {mini('takesXl', 'XL')}
+      <div className="relative mt-2">
+        <div className="flex gap-8">
+          {mini('takesComfort', 'Comfort')}
+          {mini('takesXl', 'XL')}
+        </div>
+        {/* Under the tapped switch: the arrow points at it (Comfort ≈ 24 px, XL ≈ 100 px from the start). */}
+        {refuse && <InlineError key={refuse.k + refuse.text} text={refuse.text} arrowAt={refuse.k === 'takesXl' ? 92 : 18} onClose={() => setRefuse(null)} />}
       </div>
       {note && <p role="status" className="mt-2 text-xs text-accent" data-testid="class-note">{note}</p>}
     </div>
