@@ -8,6 +8,8 @@ import { useT } from '@/i18n/I18nProvider';
 export const dynamic = 'force-dynamic';
 
 interface Settings {
+  dispatcherDriverPhones?: boolean;
+  dispatcherClientPhones?: boolean;
   operatorName: string | null;
   operatorAddress?: string | null;
   supportPhone: string | null;
@@ -24,10 +26,10 @@ interface Settings {
 }
 
 export default function Page() {
-  return <StaffShell roles={['ADMIN']}>{() => <SettingsForm />}</StaffShell>;
+  return <StaffShell roles={['ADMIN']}>{(me) => <SettingsForm owner={!!me.isOwner} />}</StaffShell>;
 }
 
-function SettingsForm() {
+function SettingsForm({ owner }: { owner: boolean }) {
   const { t } = useT();
   const [s, setS] = useState<Settings | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -98,6 +100,20 @@ function SettingsForm() {
           <Row label={t('staff.settings.schedMax')}><input type="number" className="field" value={s.scheduleMaxDays} onChange={(e) => setS({ ...s, scheduleMaxDays: Number(e.target.value) })} /></Row>
           <Row label={t('staff.settings.minStop')}><input type="number" className="field" value={s.minStopDistanceMeters} onChange={(e) => setS({ ...s, minStopDistanceMeters: Number(e.target.value) })} /></Row>
         </div>
+        {/* Phones a dispatcher sees in full (2026-11-29, operator): only the superadmin sees and changes this; saved at once. */}
+        {owner && (
+          <div className="rounded-[12px] border border-edge p-3" data-testid="set-dispatcher-phones">
+            <div className="text-sm font-semibold">{t('staff.settings.dispPhones')}</div>
+            <p className="mt-0.5 text-xs text-muted">{t('staff.settings.dispPhonesHint')}</p>
+            {(['dispatcherDriverPhones', 'dispatcherClientPhones'] as const).map((k) => (
+              <label key={k} className="mt-2 flex items-center justify-between gap-3 text-sm">
+                <span>{t(k === 'dispatcherDriverPhones' ? 'staff.settings.dispDriverPhones' : 'staff.settings.dispClientPhones')}</span>
+                <input type="checkbox" className="h-5 w-5 accent-[#C8FF46]" checked={!!s[k]} data-testid={`set-${k}`}
+                  onChange={(e) => { const v = e.target.checked; setS({ ...s, [k]: v }); void api('/admin/settings', { method: 'PATCH', body: { [k]: v } }).catch(() => setS((o) => (o ? { ...o, [k]: !v } : o))); }} />
+              </label>
+            ))}
+          </div>
+        )}
         <Row label={t('staff.settings.area')}>
           <p className="text-xs text-muted">{t('staff.settings.areaNote', { n: s.serviceAreaPolygon.length })}</p>
         </Row>

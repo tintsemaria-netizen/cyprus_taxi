@@ -206,7 +206,7 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
           {/* Admin push (2026-11-24): new driver documents to check. Shown only while it is off / blocked. */}
           {me.role === 'ADMIN' && <NotifyToggle pushUrl="/staff/push" onlyProblems className="hidden sm:block" />}
           {/* Search «🔍» (2026-11-29, operator): everything in the system from one field; menu pages too. */}
-          {me.role !== 'DRIVER' && <StaffSearchButton tools={toolsFor(me.role, !!me.isOwner)} pages={groups.flatMap((g) => g.tabs.map((x) => ({ href: x.href, label: x.label.replace(/ \(\d+\)$/, ''), group: g.tabs.length > 1 ? g.label : undefined })))} />}
+          {(me.role === 'ADMIN' || me.role === 'DISPATCHER') && <StaffSearchButton tools={toolsFor(me.role, !!me.isOwner)} pages={groups.flatMap((g) => g.tabs.map((x) => ({ href: x.href, label: x.label.replace(/ \(\d+\)$/, ''), group: g.tabs.length > 1 ? g.label : undefined })))} />}
           {me.role !== 'DRIVER' && <LanguageSwitcher compact />}
           {me.role !== 'DRIVER' && <button onClick={logout} className="btn-ghost !min-h-0 !py-1.5 text-sm">{t('common.signOut')}</button>}
           {/* Drivers: a round button with his initials (like the passenger's, 2026-11-26) opens the side menu. */}

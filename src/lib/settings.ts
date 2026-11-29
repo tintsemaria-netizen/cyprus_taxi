@@ -29,6 +29,9 @@ export interface OperationalSettings {
   /** The operator's address for the legal pages and «Поддержка» (2026-11-26; EU trader information). */
   operatorAddress: string | null;
   classes: { key: 'COMFORT' | 'XL'; label: string; maxPassengers: number }[];
+  /** Phone numbers a dispatcher sees in full (2026-11-29, operator): set only by the superadmin. Off = «•••• 1234». */
+  dispatcherDriverPhones: boolean;
+  dispatcherClientPhones: boolean;
 }
 
 const DEFAULTS: OperationalSettings = {
@@ -51,6 +54,8 @@ const DEFAULTS: OperationalSettings = {
     { key: 'COMFORT', label: 'Comfort', maxPassengers: 4 },
     { key: 'XL', label: 'XL', maxPassengers: 6 },
   ],
+  dispatcherDriverPhones: true,
+  dispatcherClientPhones: true,
 };
 
 const KEY = 'operational';

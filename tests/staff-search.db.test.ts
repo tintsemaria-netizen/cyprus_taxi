@@ -37,24 +37,67 @@ describe('staff search', () => {
     expect((await staffSearch('ADMIN', 'M')).groups).toEqual([]);
   });
 
-  it('admin finds a driver by name and by the last phone digits; the phone is masked', async () => {
+  it('admin finds a driver by name and by the last phone digits; a dispatcher sees the phone masked', async () => {
     const maria = await prisma.driver.findUniqueOrThrow({ where: { id: mariaId } });
     const byName = await staffSearch('ADMIN', 'mari');
     const hit = byName.groups.find((g) => g.kind === 'driver')?.hits.find((h) => h.id === mariaId);
     expect(hit?.href).toBe(`/admin/drivers/${mariaId}`);
     const tail = maria.phone.replace(/\D/g, '').slice(-6);
-    const byPhone = await staffSearch('ADMIN', tail);
+    const byPhone = await staffSearch('DISPATCHER', tail);
     const h2 = byPhone.groups.find((g) => g.kind === 'driver')?.hits.find((h) => h.id === mariaId);
     expect(h2).toBeTruthy();
     expect(JSON.stringify(byPhone)).not.toContain(maria.phone);
     expect(h2!.sub ?? '').toContain(phoneTail(maria.phone)!);
   });
 
-  it('the superadmin sees the full number, an ordinary admin does not', async () => {
+  it('every admin sees a driver number in full; a client number only the superadmin', async () => {
     const maria = await prisma.driver.findUniqueOrThrow({ where: { id: mariaId } });
     const tail = maria.phone.replace(/\D/g, '').slice(-6);
-    const own = await staffSearch('ADMIN', tail, undefined, true);
-    expect(own.groups.find((g) => g.kind === 'driver')?.hits.find((h) => h.id === mariaId)?.sub ?? '').toContain(maria.phone);
+    const adm = await staffSearch('ADMIN', tail);
+    expect(adm.groups.find((g) => g.kind === 'driver')?.hits.find((h) => h.id === mariaId)?.sub ?? '').toContain(maria.phone);
+    const pax = await prisma.passenger.findFirst({ where: { phone: { not: null } }, select: { id: true, phone: true } });
+    if (!pax?.phone) return;
+    const pt = pax.phone.replace(/\D/g, '').slice(-6);
+    const plain = await staffSearch('ADMIN', pt);
+    const hitPlain = plain.groups.find((g) => g.kind === 'passenger')?.hits.find((h) => h.id === pax.id);
+    expect(hitPlain).toBeTruthy();
+    expect(JSON.stringify(hitPlain)).not.toContain(pax.phone);
+    const own = await staffSearch('ADMIN', pt, true);
+    expect(own.groups.find((g) => g.kind === 'passenger')?.hits.find((h) => h.id === pax.id)?.sub ?? '').toContain(pax.phone);
+  });
+
+  it('a dispatcher sees full numbers only as the superadmin allows', async () => {
+    const maria = await prisma.driver.findUniqueOrThrow({ where: { id: mariaId } });
+    const tail = maria.phone.replace(/\D/g, '').slice(-6);
+    const off = await staffSearch('DISPATCHER', tail, false, { drivers: false, clients: false });
+    expect(JSON.stringify(off)).not.toContain(maria.phone);
+    const on = await staffSearch('DISPATCHER', tail, false, { drivers: true, clients: false });
+    expect(on.groups.find((g) => g.kind === 'driver')?.hits.find((h) => h.id === mariaId)?.sub ?? '').toContain(maria.phone);
+  });
+
+  it('a plate is found written with or without the space', async () => {
+    for (const q of ['KXY248', 'kxy 248', 'KXY-248']) {
+      const r = await staffSearch('ADMIN', q);
+      expect(r.groups.find((g) => g.kind === 'vehicle')?.hits.map((h) => h.title), q).toContain('KXY 248');
+    }
+  });
+
+  it('pages a kind: first 15 with «more», then the next part without repeats', async () => {
+    const stamp = Date.now();
+    const ids: string[] = [];
+    for (let i = 0; i < 17; i++) ids.push((await prisma.vehicle.create({ data: { plate: `ZQP ${stamp % 1000}${String(i).padStart(2, '0')}`, make: 'Toyota', model: 'Prius', color: 'White', vClass: 'COMFORT', seats: 4 } })).id);
+    try {
+      const first = await staffSearch('ADMIN', `ZQP ${stamp % 1000}`);
+      const g1 = first.groups.find((g) => g.kind === 'vehicle')!;
+      expect(g1.hits).toHaveLength(15);
+      expect(g1.more).toBe(true);
+      const next = await staffSearch('ADMIN', `ZQP ${stamp % 1000}`, false, undefined, { kind: 'vehicle', offset: 15 });
+      const g2 = next.groups.find((g) => g.kind === 'vehicle')!;
+      expect(g2.hits).toHaveLength(2);
+      expect(g2.more).toBe(false);
+      expect(new Set([...g1.hits, ...g2.hits].map((h) => h.id)).size).toBe(17);
+      expect(next.groups.map((g) => g.kind)).toEqual(['vehicle']);
+    } finally { await prisma.vehicle.deleteMany({ where: { id: { in: ids } } }); }
   });
 
   it('admin finds fleets; the dispatcher sees no fleets / clients and gets no admin links', async () => {
@@ -64,15 +107,6 @@ describe('staff search', () => {
     expect(d.groups.map((g) => g.kind)).not.toContain('fleet');
     expect(d.groups.map((g) => g.kind)).not.toContain('passenger');
     expect(d.groups.flatMap((g) => g.hits).every((h) => !h.href || h.href.startsWith('/dispatch/'))).toBe(true);
-  });
-
-  it('a fleet owner finds only his own drivers', async () => {
-    const own = await staffSearch('FLEET_OWNER', 'mari', fleetId);
-    expect(own.groups.find((g) => g.kind === 'driver')?.hits.map((h) => h.href)).toContain(`/fleet/drivers/${mariaId}`);
-    const other = await staffSearch('FLEET_OWNER', 'mari', otherFleetId);
-    expect(other.groups.find((g) => g.kind === 'driver')).toBeUndefined();
-    expect(other.groups.map((g) => g.kind).filter((k) => k === 'passenger' || k === 'fleet' || k === 'zone')).toEqual([]);
-    expect((await staffSearch('FLEET_OWNER', 'mari')).groups).toEqual([]);
   });
 
   it('finds an order by its number', async () => {

@@ -37,8 +37,8 @@ export const SEARCH_TOOLS: SearchTool[] = [
   { label: 'staff.tariffs.xlPct', href: '/admin/tariffs', roles: A, words: 'xl минивэн надбавка тариф цена minivan tariff' },
   { label: 'staff.tariffs.lateCancelFeeCents', href: '/admin/tariffs', roles: A, words: 'неявка штраф отмена клиент не пришёл no-show fee cancel' },
   { label: 'staff.tariffs.prebookCancelFeeCents', href: '/admin/tariffs', roles: A, words: 'отмена предзаказа штраф поздняя отмена prebook cancel fee' },
-  { label: 'staff.tariffs.shareDiscountPct', href: '/admin/tariffs', roles: A, words: 'попутчик пп скидка процент share discount' },
-  { label: 'staff.tariffs.shareNoShowFeeCents', href: '/admin/tariffs', roles: A, words: 'попутчик пп неявка штраф пара share no-show' },
+  { label: 'staff.search.tool.shareDiscount', find: 'staff.tariffs.shareDiscountPct', href: '/admin/tariffs', roles: A, words: 'попутчик пп скидка процент share discount' },
+  { label: 'staff.search.tool.shareNoShow', find: 'staff.tariffs.shareNoShowFeeCents', href: '/admin/tariffs', roles: A, words: 'попутчик пп неявка штраф пара share no-show' },
   { label: 'staff.tariffs.commissionPct', href: '/admin/tariffs', roles: A, words: 'комиссия процент сервиса commission' },
   // Drivers, cars, fleets, clients
   { label: 'staff.drivers.add', href: '/admin/drivers', roles: A, words: 'добавить водителя новый водитель создать add new driver' },

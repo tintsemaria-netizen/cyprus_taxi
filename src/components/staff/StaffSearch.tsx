@@ -45,7 +45,7 @@ export function useSearchSpotlight(ready: boolean) {
   }, [ready]);
 }
 
-// Staff search «🔍» (2026-11-29, operator). A magnifier in the staff top bar (admin, dispatcher, fleet owner)
+// Staff search «🔍» (2026-11-29, operator). A magnifier in the staff top bar (admin, dispatcher; not the fleet owner)
 // opens one window: type anything — order number, address, name, phone digits, plate, territory, menu page —
 // and the results come grouped; a tap opens the card. Ctrl+K / «/» open it on a computer.
 // The window fits the screen (header and field stay, results scroll), closes on Escape, a backdrop tap and ‹.
@@ -87,6 +87,9 @@ function SearchWindow({ pages, tools, onClose }: { pages: SearchPage[]; tools: S
   const [res, setRes] = useState<SearchResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
+  const [tab, setTab] = useState<string | null>(null);
+  const moreBusy = useRef(false);
+  useEffect(() => { setTab(null); }, [q]); // a new search opens on its first kind again
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => { setRecent(readRecent()); input.current?.focus(); }, []);
   useEffect(() => {
@@ -114,7 +117,11 @@ function SearchWindow({ pages, tools, onClose }: { pages: SearchPage[]; tools: S
   const typed = onlyTools || term.length >= 2;
   // Every word typed must be found (in any spelling) in the name or the everyday words of the tool / page.
   const words = term.split(/\s+/).filter(Boolean).map((w) => latinVariants(w));
-  const fits = (hay: string) => { const h = hay.toLowerCase(); const hl = latinVariants(h).join(' '); return words.every((vs) => vs.some((v) => h.includes(v) || hl.includes(v))); };
+  // A typed word must be the START of a word of the name (2026-11-29): «стоян» finds «Стоянки», not «раССТОЯНие».
+  const fits = (hay: string) => {
+    const hw = latinVariants(hay.toLowerCase()).join(' ').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return words.every((vs) => vs.some((v) => hw.some((w) => w.startsWith(v))));
+  };
   const pageName = (href: string) => pages.find((p) => href === p.href)?.label ?? null;
   const toolHits = typed ? tools.filter((x) => !words.length || fits(`${t(x.label)} ${x.words}`)).slice(0, onlyTools ? 30 : 6) : [];
   const pageHits = term.length >= 2 && !onlyTools ? pages.filter((p) => fits(`${p.label} ${p.group ?? ''}`)).slice(0, 6) : [];
@@ -150,6 +157,37 @@ function SearchWindow({ pages, tools, onClose }: { pages: SearchPage[]; tools: S
       : <div key={key} data-testid={testid} className="flex w-full items-start gap-3 px-3 py-2.5">{body}</div>;
   };
 
+  // Results by kind as tabs (2026-11-29, operator): a row of buttons «Заказы 6 · Водители 3 · Клиенты 1 …» under the
+  // field, one kind shown at a time, so nothing has to be scrolled past. People come first, then orders.
+  const ORDER: (SearchHit['kind'] | 'tool' | 'page')[] = ['tool', 'driver', 'passenger', 'booking', 'vehicle', 'fleet', 'application', 'zone', 'page'];
+  const sections = ORDER.flatMap((k): { key: string; label: string; n: number; more?: boolean; rows: React.ReactNode[] }[] => {
+    if (k === 'tool') return toolHits.length ? [{ key: k, label: t('staff.search.tools'), n: toolHits.length,
+      rows: toolHits.map((x) => row(`t-${x.label}`, '🛠', t(x.label), x.note ? t(x.note) : pageName(x.href), null, x.href, 'search-hit-tool', x.note ? undefined : t(x.find ?? x.label))) }] : [];
+    if (k === 'page') return pageHits.length ? [{ key: k, label: t('staff.search.g.page'), n: pageHits.length,
+      rows: pageHits.map((p) => row(`p-${p.href}`, ICON.page, p.label, p.group ?? null, null, p.href, 'search-hit-page')) }] : [];
+    const g = res?.groups.find((x) => x.kind === k);
+    return g ? [{ key: k, label: t(`staff.search.g.${k}` as MsgKey), n: g.hits.length, more: g.more,
+      rows: g.hits.map((h) => row(`${k}-${h.id}`, ICON[h.kind], h.title,
+        [h.kind === 'zone' && h.sub ? t(`staff.search.zone.${h.sub}` as MsgKey) : h.sub, h.at ? when(h.at) : null].filter(Boolean).join(' · ') || null,
+        status(h), h.href, `search-hit-${h.kind}`)) }] : [];
+  });
+  const cur = sections.find((x) => x.key === tab) ?? sections[0];
+  // Scrolled to the end of a kind that has more → load its next part (2026-11-29, operator: «листать и смотреть все»).
+  const loadMore = () => {
+    const g = res?.groups.find((x) => x.kind === cur?.key);
+    if (!g || !g.more || moreBusy.current) return;
+    moreBusy.current = true;
+    const term = q.trim();
+    api<SearchResult>(`/staff/search?q=${encodeURIComponent(term)}&kind=${g.kind}&offset=${g.hits.length}`)
+      .then((r) => {
+        const add = r.groups.find((x) => x.kind === g.kind);
+        setRes((old) => (!old || old.q !== term ? old : { ...old, groups: old.groups.map((x) => (x.kind === g.kind ? { ...x, hits: [...x.hits, ...(add?.hits ?? [])], more: !!add?.more } : x)) }));
+      })
+      .catch(() => {})
+      .finally(() => { moreBusy.current = false; });
+  };
+
+
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/60 sm:p-4 sm:pt-[8vh]" onClick={onClose} data-testid="staff-search">
       <div className="flex h-[100dvh] w-full flex-col bg-page sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-xl sm:rounded-2xl sm:border sm:border-edge sm:bg-surface sm:shadow-2xl"
@@ -164,7 +202,21 @@ function SearchWindow({ pages, tools, onClose }: { pages: SearchPage[]; tools: S
             {q && <button type="button" onClick={() => { setQ(''); input.current?.focus(); }} aria-label="✕" className="absolute end-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-muted hover:bg-white/5">✕</button>}
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+        {typed && sections.length > 0 && (
+          <div className="flex gap-1.5 overflow-x-auto border-b border-edge px-3 py-2 [scrollbar-width:none]" role="tablist" data-testid="search-tabs">
+            {sections.map((x) => {
+              const on = x.key === cur?.key;
+              return (
+                <button key={x.key} type="button" role="tab" aria-selected={on} onClick={() => setTab(x.key)} data-testid={`search-tab-${x.key}`}
+                  className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-medium ${on ? 'border-accent bg-accent/10 text-accent' : 'border-edge text-ink hover:border-muted'}`}>
+                  {x.label} <span className={on ? 'text-accent' : 'text-muted'}>{x.n}{x.more ? '+' : ''}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]"
+          onScroll={(e) => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight > el.scrollHeight - 200) loadMore(); }}>
           {!typed ? (
             <div className="p-3">
               {recent.length > 0 && (
@@ -179,28 +231,8 @@ function SearchWindow({ pages, tools, onClose }: { pages: SearchPage[]; tools: S
             </div>
           ) : (
             <>
-              {toolHits.length > 0 && (
-                <section>
-                  <div className="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">{t('staff.search.tools')}</div>
-                  <div className="divide-y divide-edge">{toolHits.map((x) => row(`t-${x.label}`, '🛠', t(x.label), x.note ? t(x.note) : pageName(x.href), null, x.href, 'search-hit-tool', x.note ? undefined : t(x.find ?? x.label)))}</div>
-                </section>
-              )}
-              {pageHits.length > 0 && (
-                <section>
-                  <div className="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">{t('staff.search.g.page')}</div>
-                  <div className="divide-y divide-edge">{pageHits.map((p) => row(`p-${p.href}`, ICON.page, p.label, p.group ?? null, null, p.href, 'search-hit-page'))}</div>
-                </section>
-              )}
-              {res?.groups.map((g) => (
-                <section key={g.kind}>
-                  <div className="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">{t(`staff.search.g.${g.kind}` as MsgKey)}</div>
-                  <div className="divide-y divide-edge">
-                    {g.hits.map((h) => row(`${g.kind}-${h.id}`, ICON[h.kind], h.title,
-                      [h.kind === 'zone' && h.sub ? t(`staff.search.zone.${h.sub}` as MsgKey) : h.sub, h.at ? when(h.at) : null].filter(Boolean).join(' · ') || null,
-                      status(h), h.href, `search-hit-${h.kind}`))}
-                  </div>
-                </section>
-              ))}
+              {cur && <div className="divide-y divide-edge" data-testid={`search-tab-body-${cur.key}`}>{cur.rows}</div>}
+              {cur?.more && <button type="button" onClick={loadMore} className="w-full py-3 text-center text-sm text-muted" data-testid="search-more">{t('staff.search.more')}</button>}
               {!busy && res && total === 0 && <div className="p-6 text-center text-sm text-muted" data-testid="staff-search-empty">{t('staff.search.none', { q: q.trim() })}</div>}
               {busy && !res && toolHits.length + pageHits.length === 0 && <div className="p-6 text-center text-sm text-muted">{t('staff.loading')}</div>}
             </>

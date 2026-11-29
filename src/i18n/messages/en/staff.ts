@@ -289,6 +289,7 @@ const staff = {
     off: "off",
   },
   settings: {
+    dispPhones: 'Phone numbers for dispatchers', dispPhonesHint: 'Superadmin only. Off — the dispatcher sees «•••• 1234». Applies to the search and the order card.', dispDriverPhones: "Drivers' numbers in full", dispClientPhones: "Clients' numbers in full",
     loading: 'Loading settings…',
     title: 'Operational settings',
     sub: 'Timezone fixed to Europe/Nicosia in beta. Secrets are never stored or shown here.',
@@ -697,6 +698,7 @@ const staff = {
   },
   search: {
     tool: {
+      shareDiscount: 'Co-rider discount, %', shareNoShow: 'Co-rider pair no-show, €',
       bind: 'Bind a car to a driver', driverPw: 'Reset a driver password', addCar: 'Add a car', paxPw: 'Reset a client password',
       addStaff: 'Add a staff member', staffMfa: 'Reset staff 2FA', staffOff: 'Turn off staff access', findOrder: 'Find an order by number or phone', carsMap: 'Map of cars on duty',
       inOrder: 'In the order card (Orders)', inClient: 'In the client card (Clients)',
@@ -704,7 +706,7 @@ const staff = {
     tools: 'Tools', toolsOnly: 'Start with «>» to search tools only.',
     open: 'Search', placeholder: 'Order no., address, name, phone, plate…',
     hint: 'Search everything: order number (CY-…), address, passenger or driver name, last phone digits, car plate, fleet, territory or a menu page.',
-    recent: 'Recent', none: 'Nothing found for «{q}».',
+    more: 'Show more', recent: 'Recent', none: 'Nothing found for «{q}».',
     g: { page: 'Menu', booking: 'Orders', driver: 'Drivers', passenger: 'Clients', vehicle: 'Cars', fleet: 'Fleets', application: 'Applications', zone: 'Territories and zones' },
     st: { ON_DUTY: 'on duty', OFF_DUTY: 'off duty', INACTIVE: 'inactive' },
     zone: { NOGO: 'No-go zone', POINT: 'Territory', STAND: 'Queue stand', FIXED: 'Fixed price', MIN: 'Pre-booking minimum' },

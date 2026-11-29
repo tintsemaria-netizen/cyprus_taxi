@@ -25,6 +25,8 @@ const patchSchema = z.object({
   shareSlotMinutes: z.union([z.literal(30), z.literal(60), z.literal(90), z.literal(120), z.literal(180)]).optional(), // 2026-11-24
   shareBoardHideMinutes: z.number().int().min(0).max(2880).optional(),
   minStopDistanceMeters: z.number().int().min(0).max(100000).optional(),
+  dispatcherDriverPhones: z.boolean().optional(), // superadmin only (2026-11-29)
+  dispatcherClientPhones: z.boolean().optional(),
   serviceAreaPolygon: z.array(z.object({ lat: z.number(), lng: z.number() })).min(3).optional(),
 });
 
@@ -40,6 +42,8 @@ export async function PATCH(req: Request) {
   }
   const parsed = patchSchema.safeParse(raw);
   if (!parsed.success) return Errors.validation({ _: 'Invalid settings.' });
+  // Who sees phone numbers is the superadmin's decision (2026-11-29, operator).
+  if ((parsed.data.dispatcherDriverPhones !== undefined || parsed.data.dispatcherClientPhones !== undefined) && !ctx.user.isOwner) return Errors.forbidden();
   const saved = await saveSettings(parsed.data);
   return apiOk(saved);
 }
