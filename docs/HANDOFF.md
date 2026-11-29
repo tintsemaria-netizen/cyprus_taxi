@@ -3538,3 +3538,16 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
 - Trip card: no passenger count / assignment time; date (started, else assigned) + «Начало / В пути / Конец»
   (TRIP_STARTED → COMPLETED events); keys driver.detail.started/onTheWay/finished (8 languages).
 - Full vitest 545 pass / 1 skipped; tsc clean. Live ready; chunk 0x1bc9b-b-jmb.js has trip-times. Not phone-tested.
+
+## 2026-11-29 — Deployed: refusal bubbles + zone points in the ride + «попутчик уже занят» (merge 0d23bd66)
+- Driver Comfort/XL: xlOnly / keepOne → InlineError under the switches (arrowAt), not the inline lime line.
+- InlineError: props arrowAt (px) and arrowEnd.
+- Co-rider: server `pairedElsewhere(bookingId, notGroupId?)` in share.ts; answerShare (closed group) and
+  proposeFromBoard (them gone / BUSY) return 409 PAIRED_ELSEWHERE «Этот попутчик уже занят другим попутчиком»
+  (errors, 8 languages). ShareDriver / SharePassenger errors → InlineError under the buttons (arrowEnd).
+- Ride (TrackApp): `rideSpotCheck` + `ZonePointChooser` for «Изменить адрес высадки» and «Добавить остановку»: a zone
+  with drop-off points (territory or no-go zone with points; a stop only for no-go) → track.zonePoints text, small
+  map centred on the points (zoom 16–17), chips; a bare no-go zone / off-island → error bubble before any server call.
+- Not changed: «Свободные» «заказ уже взяли» plate (operator did not choose it yet).
+- Full vitest 545 pass / 1 skipped; tsc clean. Live ready; track chunk 20yl7e3qbh0h-.js has zone-points.
+  Checked locally with screenshots (drop-off at Larnaca airport → chooser → Вылет → price). Not phone-tested.
