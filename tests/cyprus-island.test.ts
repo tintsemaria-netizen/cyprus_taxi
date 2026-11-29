@@ -13,4 +13,8 @@ describe('onCyprusIsland', () => {
     ['3 km off Limassol', 34.62, 33.05], ['600 m past Limassol port', 34.660, 33.045], ['150 m off Molos', 34.6745, 33.0500], ['300 m off Finikoudes', 34.9120, 33.6410], ['Larnaca bay', 34.85, 33.75], ['west of Paphos', 34.9, 32.1],
     ['Turkey', 36.2, 33.0], ['Beirut', 33.89, 35.5], ['NaN', Number.NaN, 33],
   ])('%s is not', (_n, lat, lng) => { expect(onCyprusIsland({ lat, lng })).toBe(false); });
+  it('Episkopi / Sotira / Avdimou (the western Akrotiri base) are land, Episkopi Bay is sea (2026-11-29)', () => {
+    for (const p of [{ lat: 34.6745, lng: 32.893 }, { lat: 34.69, lng: 32.87 }, { lat: 34.668, lng: 32.77 }, { lat: 34.6645, lng: 32.882 }]) expect(onCyprusIsland(p)).toBe(true);
+    for (const p of [{ lat: 34.645, lng: 32.85 }, { lat: 34.6, lng: 32.9 }]) expect(onCyprusIsland(p)).toBe(false);
+  });
 });
