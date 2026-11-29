@@ -1,7 +1,7 @@
+import { readablePassword } from '@/lib/readable-password';
 import { apiOk, Errors } from '@/lib/http';
 import { prisma } from '@/lib/db';
 import { hashPassword } from '@/lib/auth';
-import { generateToken } from '@/lib/crypto';
 import { requireOwner } from '@/server/accounting';
 import { z } from 'zod';
 
@@ -29,8 +29,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (p.data.action === 'disable') await prisma.staffUser.update({ where: { id }, data: { active: false, ...bump } });
   else if (p.data.action === 'enable') await prisma.staffUser.update({ where: { id }, data: { active: true } });
   else if (p.data.action === 'resetPassword') {
-    temporaryPassword = generateToken(9);
-    await prisma.staffUser.update({ where: { id }, data: { passwordHash: await hashPassword(temporaryPassword), ...bump } });
+    temporaryPassword = readablePassword();
+    await prisma.staffUser.update({ where: { id }, data: { passwordHash: await hashPassword(temporaryPassword), mustChangePassword: true, ...bump } });
   } else await prisma.staffUser.update({ where: { id }, data: { totpSecret: null, totpPendingSecret: null, totpEnabledAt: null, totpLastStep: null, ...bump } });
   await prisma.auditEvent.create({ data: { actorId: ctx.user.id, actorRole: 'ADMIN', action: `STAFF_${p.data.action.toUpperCase()}`, target: id, detail: u.login } });
   return apiOk({ ok: true, ...(temporaryPassword ? { temporaryPassword } : {}) });

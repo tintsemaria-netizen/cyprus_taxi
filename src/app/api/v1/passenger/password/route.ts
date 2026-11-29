@@ -16,9 +16,13 @@ export async function POST(req: Request) {
   if (next.length < 8 || next.length > 200) return Errors.validation({ next: 'At least 8 characters.' });
   const rl = await rateLimit('ppw-change', p.id, 10, 600);
   if (!rl.ok) return Errors.throttled(rl.retryAfter ?? 600);
-  if (p.passwordHash && !(await verifyPassword(body.current ?? '', p.passwordHash))) {
+  if (p.mustChangePassword && p.passwordHash && (await verifyPassword(next, p.passwordHash))) {
+    return Errors.validation({ next: 'Choose a password different from the temporary one.' });
+  }
+  // After an admin reset (2026-11-29) the client has just signed in with the temporary password: only the new one is asked.
+  if (!p.mustChangePassword && p.passwordHash && !(await verifyPassword(body.current ?? '', p.passwordHash))) {
     return apiError(401, 'BAD_CREDENTIALS', 'Incorrect email or password.');
   }
-  await prisma.passenger.update({ where: { id: p.id }, data: { passwordHash: await hashPassword(next) } });
+  await prisma.passenger.update({ where: { id: p.id }, data: { passwordHash: await hashPassword(next), mustChangePassword: false } });
   return apiOk({ ok: true });
 }

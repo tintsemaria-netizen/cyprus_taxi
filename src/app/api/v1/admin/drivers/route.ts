@@ -1,8 +1,8 @@
+import { readablePassword } from '@/lib/readable-password';
 import { apiOk, Errors } from '@/lib/http';
 import { requireStaff, isStaffCtx, hashPassword } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { driverSchema, zodFieldErrors } from '@/lib/validation';
-import { generateToken } from '@/lib/crypto';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,11 +45,11 @@ export async function POST(req: Request) {
   if (existing) return Errors.conflict('That login already exists.');
 
   // Generate a one-time temporary password, returned exactly once (never stored plaintext).
-  const tempPassword = generateToken(9);
+  const tempPassword = readablePassword(); // easy to read out; replaced at the first sign-in
   const passwordHash = await hashPassword(tempPassword);
   const created = await prisma.$transaction(async (tx) => {
     const user = await tx.staffUser.create({
-      data: { login: parsed.data.login, passwordHash, role: 'DRIVER', displayName: parsed.data.publicName, active: true },
+      data: { login: parsed.data.login, passwordHash, mustChangePassword: true, role: 'DRIVER', displayName: parsed.data.publicName, active: true },
     });
     const driver = await tx.driver.create({
       data: { userId: user.id, publicName: parsed.data.publicName, phone: parsed.data.phone, active: true },

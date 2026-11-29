@@ -1,7 +1,7 @@
+import { readablePassword } from '@/lib/readable-password';
 import { apiOk, Errors } from '@/lib/http';
 import { requireStaff, isStaffCtx, hashPassword } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { generateToken } from '@/lib/crypto';
 import { z } from 'zod';
 import { driverProfile } from '@/server/driver/profile';
 import { driverHead } from '@/server/reports/driver-report';
@@ -70,8 +70,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (!parsed.data.active) userData.sessionVersion = { increment: 1 };
     }
     if (parsed.data.resetPassword) {
-      temporaryPassword = generateToken(9);
+      temporaryPassword = readablePassword();
       userData.passwordHash = await hashPassword(temporaryPassword);
+      userData.mustChangePassword = true; // replaced at the next sign-in (2026-11-29)
       userData.sessionVersion = { increment: 1 };
     }
     if (Object.keys(userData).length) await tx.staffUser.update({ where: { id: driver.userId }, data: userData });

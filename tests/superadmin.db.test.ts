@@ -50,6 +50,9 @@ describe('superadmin', () => {
     expect(u.role).toBe('ADMIN');
     expect(u.isOwner).toBe(false);
     expect(await verifyPassword(temporaryPassword, u.passwordHash)).toBe(true);
+    // A new account must replace its temporary password first (2026-11-29); here it is as if done.
+    expect(u.mustChangePassword).toBe(true);
+    await prisma.staffUser.update({ where: { id: u.id }, data: { mustChangePassword: false } });
     expect((await staff.POST(req({ login: adminLogin, displayName: 'X', role: 'ADMIN' }))).status).toBe(409);
     await as(adminLogin);
     expect((await staff.GET()).status).toBe(403); // a normal admin cannot manage staff

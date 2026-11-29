@@ -1,7 +1,7 @@
+import { readablePassword } from '@/lib/readable-password';
 import { apiOk, Errors } from '@/lib/http';
 import { requireStaff, isStaffCtx, hashPassword } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { generateToken } from '@/lib/crypto';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +32,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const ud: Record<string, unknown> = {};
     // A driver who owns the fleet keeps driving: switching the fleet off only hides «Мой автопарк».
     if (typeof parsed.data.active === 'boolean' && fleet.owner.role === 'FLEET_OWNER') { ud.active = parsed.data.active; if (!parsed.data.active) ud.sessionVersion = { increment: 1 }; }
-    if (parsed.data.resetPassword && fleet.owner.role === 'FLEET_OWNER') { temporaryPassword = generateToken(9); ud.passwordHash = await hashPassword(temporaryPassword); ud.sessionVersion = { increment: 1 }; }
+    if (parsed.data.resetPassword && fleet.owner.role === 'FLEET_OWNER') { temporaryPassword = readablePassword(); ud.passwordHash = await hashPassword(temporaryPassword); ud.mustChangePassword = true; ud.sessionVersion = { increment: 1 }; }
     if (Object.keys(ud).length) await tx.staffUser.update({ where: { id: fleet.ownerId }, data: ud });
     await tx.auditEvent.create({ data: { actorId: ctx.user.id, actorRole: 'ADMIN', action: 'UPDATE_FLEET', target: id } });
   });

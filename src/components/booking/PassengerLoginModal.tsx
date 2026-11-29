@@ -32,6 +32,7 @@ export function PassengerLoginModal({ onDone, onClose, onBeforeLeave }: { onDone
 
   async function finish() {
     const me = await api<{ phone: string | null; name?: string }>('/passenger/me');
+    window.dispatchEvent(new Event('il-y:signed-in')); // a temporary password asks for a new one (PasswordChangeGate)
     onDone({ phone: me.phone, name: me.name });
   }
 
@@ -54,6 +55,7 @@ export function PassengerLoginModal({ onDone, onClose, onBeforeLeave }: { onDone
     setBusy(true); setErr(null);
     try {
       const r = await api<{ phone: string; name?: string }>('/passenger/otp/verify', { method: 'POST', body: { phone, code, name: name.trim() || undefined } });
+      window.dispatchEvent(new Event('il-y:signed-in'));
       onDone({ phone: r.phone, name: r.name || name.trim() || undefined });
     } catch (e) { if (e instanceof ApiRequestError) setErr(tError(e)); } finally { setBusy(false); }
   }

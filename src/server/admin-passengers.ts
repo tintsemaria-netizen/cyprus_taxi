@@ -1,5 +1,4 @@
 import { passengerRatingSummary } from '@/server/trip-close';
-import { randomInt } from 'node:crypto';
 import { prisma } from '@/lib/db';
 
 // Admin: passenger (client) accounts with ride counts (2026-11-14).
@@ -85,23 +84,13 @@ export async function resetPassengerPassword(passengerId: string, actorId: strin
   const temporaryPassword = readablePassword();
   const passwordHash = await hashPassword(temporaryPassword);
   await prisma.$transaction([
-    prisma.passenger.update({ where: { id: passengerId }, data: { passwordHash } }),
+    prisma.passenger.update({ where: { id: passengerId }, data: { passwordHash, mustChangePassword: true } }),
     prisma.passengerSession.updateMany({ where: { passengerId, revokedAt: null }, data: { revokedAt: new Date() } }),
     prisma.auditEvent.create({ data: { actorId, actorRole: 'ADMIN', action: 'RESET_PASSENGER_PASSWORD', target: passengerId } }),
   ]);
   return temporaryPassword;
 }
 
-// Temporary passwords are read off a screen and typed by hand, so they use an alphabet without
-// look-alike characters (no 0/O, 1/l/I) and are grouped for readability: e.g. "K7mP-x3Qa-9vHt".
-// 12 random symbols from 54 ≈ 69 bits of entropy.
-const READABLE = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-export function readablePassword(): string {
-  const groups: string[] = [];
-  for (let g = 0; g < 3; g++) {
-    let s = '';
-    for (let i = 0; i < 4; i++) s += READABLE[randomInt(READABLE.length)];
-    groups.push(s);
-  }
-  return groups.join('-');
-}
+// Moved to src/lib/readable-password.ts (2026-11-29): every temporary password uses it.
+import { readablePassword } from '@/lib/readable-password';
+export { readablePassword };

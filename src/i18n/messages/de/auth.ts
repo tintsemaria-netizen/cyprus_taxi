@@ -82,7 +82,7 @@ const auth: Catalog<typeof en> = {
     notifications: "Benachrichtigungen",
   },
   receipts: { title: "Belege", sub: "Alle Fahrtbelege und E-Mail-Einstellungen", mailTitle: "Belege per E-Mail", each: "Nach jeder Fahrt", weekly: "Einmal pro Woche (Übersicht)", monthly: "Einmal pro Monat (Übersicht)", off: "Keine E-Mails", hintEach: "Nach jeder abgeschlossenen Fahrt wird ein Beleg an {email} gesendet.", hintWeekly: "Jeden Montag erhalten Sie an {email} eine E-Mail mit den Fahrten der Vorwoche.", hintMonthly: "Am 1. jedes Monats erhalten Sie an {email} eine E-Mail mit den Fahrten des Vormonats.", hintOff: "Belege werden nicht per E-Mail gesendet. Hier können Sie sie jederzeit ansehen.", noEmail: "Ihr Konto hat keine E-Mail-Adresse, die Belege sind nur hier gespeichert.", saved: "Gespeichert", list: "Meine Belege", empty: "Noch keine abgeschlossenen Fahrten.", more: "Mehr anzeigen", emailed: "Per E-Mail gesendet" },
-  pw: {
+  pw: { mustTitle: "Eigenes Passwort festlegen", mustBody: "Sie haben sich mit einem vorläufigen Passwort angemeldet. Wählen Sie Ihr eigenes – mindestens 8 Zeichen. Bis dahin öffnet sich die App nicht.", mustSave: "Speichern und weiter", mustDiffer: "Es muss sich vom vorläufigen unterscheiden.",
     title: "Passwort ändern",
     setTitle: "Passwort festlegen",
     current: "Aktuelles Passwort",

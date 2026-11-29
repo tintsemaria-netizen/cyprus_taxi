@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { prisma } from '@/lib/db';
 import { generateToken, sessionDigest } from '@/lib/crypto';
 import type { Passenger } from '@prisma/client';
@@ -74,8 +74,17 @@ export async function getPassenger(): Promise<Passenger | null> {
   if (!token) return null;
   const s = await prisma.passengerSession.findUnique({ where: { sessionDigest: sessionDigest(token) } });
   if (!s || s.revokedAt || s.expiresAt < new Date()) return null;
-  return prisma.passenger.findUnique({ where: { id: s.passengerId } });
+  const p = await prisma.passenger.findUnique({ where: { id: s.passengerId } });
+  // A temporary password from an admin reset (2026-11-29) must be replaced first: until then the session works only
+  // for «me», «password» and logout. Outside a request (no header) nothing is blocked.
+  if (p?.mustChangePassword) {
+    let path: string | null = null;
+    try { path = (await headers()).get('x-ily-path'); } catch { /* outside a request */ }
+    if (path && !PW_FREE.has(path)) return null;
+  }
+  return p;
 }
+const PW_FREE = new Set(['/api/v1/passenger/me', '/api/v1/passenger/password', '/api/v1/passenger/logout']);
 
 export async function destroyPassengerSession(): Promise<void> {
   const jar = await cookies();

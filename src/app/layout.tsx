@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import { TariffSync } from '@/components/TariffSync';
+import { PasswordChangeGate } from '@/components/PasswordChangeGate';
 import { getRequestLocale } from '@/i18n/server';
 import { RTL_LOCALES } from '@/i18n/config';
 import { PortraitLock } from '@/components/PortraitLock';
@@ -54,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body className="min-h-full bg-page text-ink antialiased">
         <I18nProvider locale={locale}>{children}<PortraitLock /><IosViewportFix /><SamsungDarkHint />
-        <ErrorFocus /><ThemeSync /><TariffSync /></I18nProvider>
+        <ErrorFocus /><ThemeSync /><TariffSync /><PasswordChangeGate /></I18nProvider>
       </body>
     </html>
   );

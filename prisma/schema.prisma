@@ -46,6 +46,8 @@ model StaffUser {
   active            Boolean   @default(true)
   sessionVersion    Int       @default(1)
   displayName       String
+  // A password made by the system (new account / reset by an admin) must be replaced at the next sign-in (2026-11-29).
+  mustChangePassword Boolean  @default(false)
   // TOTP two-factor (2026-10-01 audit Stage 1.2) for ADMIN/DISPATCHER. Secrets are AES-GCM
   // encrypted at rest. totpLastStep blocks replay of an already-used code.
   totpSecret        String?
@@ -391,6 +393,8 @@ model GpsSample {
 // Passenger account (Task 014). Verified phone; owns booking history / saved destinations.
 model Passenger {
   id              String    @id @default(uuid())
+  // A temporary password from an admin reset must be replaced at the next sign-in (2026-11-29).
+  mustChangePassword Boolean @default(false)
   // Null for email-only accounts (sign-up without SMS). Only an SMS-verified number is stored.
   phone           String?   @unique
   phoneVerifiedAt DateTime?

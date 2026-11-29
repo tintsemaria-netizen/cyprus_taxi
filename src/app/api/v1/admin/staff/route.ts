@@ -1,7 +1,7 @@
+import { readablePassword } from '@/lib/readable-password';
 import { apiOk, Errors } from '@/lib/http';
 import { prisma } from '@/lib/db';
 import { hashPassword } from '@/lib/auth';
-import { generateToken } from '@/lib/crypto';
 import { requireOwner } from '@/server/accounting';
 import { z } from 'zod';
 
@@ -33,8 +33,8 @@ export async function POST(req: Request) {
   const p = createSchema.safeParse(raw);
   if (!p.success) return Errors.validation({ _: 'Login: 3–40 letters, digits, . _ -; name required.' });
   if (await prisma.staffUser.findUnique({ where: { login: p.data.login } })) return Errors.conflict('That login already exists.');
-  const temporaryPassword = generateToken(9);
-  const u = await prisma.staffUser.create({ data: { login: p.data.login, displayName: p.data.displayName, role: p.data.role, passwordHash: await hashPassword(temporaryPassword), active: true } });
+  const temporaryPassword = readablePassword(); // easy to read out; replaced at the first sign-in
+  const u = await prisma.staffUser.create({ data: { login: p.data.login, displayName: p.data.displayName, role: p.data.role, passwordHash: await hashPassword(temporaryPassword), mustChangePassword: true, active: true } });
   await prisma.auditEvent.create({ data: { actorId: ctx.user.id, actorRole: 'ADMIN', action: 'CREATE_STAFF', target: u.id, detail: `${u.role} ${u.login}` } });
   return apiOk({ id: u.id, login: u.login, temporaryPassword }, 201);
 }

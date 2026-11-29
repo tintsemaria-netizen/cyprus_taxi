@@ -78,6 +78,9 @@ export async function requireStaff(roles?: Role[]): Promise<StaffContext | { err
   if (config.staffMfaEnforce && (ctx.user.role === 'ADMIN' || ctx.user.role === 'DISPATCHER' || ctx.user.role === 'FLEET_OWNER') && !ctx.user.totpEnabledAt) {
     return { error: 403 };
   }
+  // A system-made password (new account / admin reset, 2026-11-29) must be replaced first: until then only /auth/me,
+  // /auth/password and logout work (they call getStaff directly).
+  if (ctx.user.mustChangePassword) return { error: 403 };
   // «Журнал изменений» (2026-11-23): an admin's change is logged and the owner is notified.
   if (ctx.user.role === 'ADMIN' && !ctx.user.isOwner) {
     let mutation: string | null = null;

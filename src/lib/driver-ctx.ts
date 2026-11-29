@@ -7,6 +7,7 @@ export async function requireDriver(): Promise<{ driver: Driver; userId: string 
   const ctx = await getStaff();
   if (!ctx) return { error: 401 };
   if (ctx.user.role !== 'DRIVER') return { error: 403 };
+  if (ctx.user.mustChangePassword) return { error: 403 }; // a temporary password is replaced first (2026-11-29)
   const driver = await prisma.driver.findUnique({ where: { userId: ctx.user.id } });
   if (!driver || !driver.active) return { error: 403 };
   return { driver, userId: ctx.user.id };

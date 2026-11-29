@@ -1,7 +1,7 @@
+import { readablePassword } from '@/lib/readable-password';
 import { apiOk, Errors } from '@/lib/http';
 import { requireStaff, isStaffCtx, hashPassword } from '@/lib/auth';
 import { prisma } from '@/lib/db';
-import { generateToken } from '@/lib/crypto';
 import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
@@ -54,10 +54,10 @@ export async function POST(req: Request) {
   }
   const nd = parsed.data;
   if (await prisma.staffUser.findUnique({ where: { login: nd.login } })) return Errors.conflict('That login already exists.');
-  const temporaryPassword = generateToken(9);
+  const temporaryPassword = readablePassword(); // easy to read out; replaced at the first sign-in
   const passwordHash = await hashPassword(temporaryPassword);
   const fleet = await prisma.$transaction(async (tx) => {
-    const owner = await tx.staffUser.create({ data: { login: nd.login, passwordHash, role: 'FLEET_OWNER', displayName: nd.displayName, active: true } });
+    const owner = await tx.staffUser.create({ data: { login: nd.login, passwordHash, mustChangePassword: true, role: 'FLEET_OWNER', displayName: nd.displayName, active: true } });
     const f = await tx.fleet.create({ data: { name: nd.name, ownerId: owner.id } });
     await tx.auditEvent.create({ data: { actorId: ctx.user.id, actorRole: 'ADMIN', action: 'CREATE_FLEET', target: f.id, detail: `owner ${owner.login}` } });
     return f;

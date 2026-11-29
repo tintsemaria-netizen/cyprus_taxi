@@ -24,6 +24,8 @@ export async function GET() {
     pendingTariffs: alerts.tariffs, // «Тарифы» red for the superadmin (2026-11-29)
     docAlerts: alerts.docs, // «Водители» / «Машины» red for documents (2026-11-24)
     fleet: ctx.user.role === 'FLEET_OWNER' || ctx.user.role === 'DRIVER' ? await ownedFleet(ctx.user.id) : null,
+    // A system-made password must be replaced first (2026-11-29): the apps show only the «new password» screen.
+    mustChangePassword: ctx.user.mustChangePassword,
     mfa: { eligible: isPrivileged(ctx.user), enabled: !!ctx.user.totpEnabledAt, setupRequired: mfaSetupRequired(ctx.user) },
   });
 }

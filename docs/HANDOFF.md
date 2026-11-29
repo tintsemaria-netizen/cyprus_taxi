@@ -1,5 +1,11 @@
 # Session handoff
 
+## 2026-11-29 (evening) — Search tabs, phone rules, temporary passwords
+
+- Search: results as tabs by kind (people first), «15+» and load-more on scroll (`kind`/`offset` on /staff/search), drivers' phones in full for every admin, clients' only for the superadmin; dispatcher phones follow two superadmin-only switches in Settings (`dispatcherDriverPhones`, `dispatcherClientPhones`, also mask the client phone in /dispatch/bookings/:id). Fleet owner has NO search (operator). Plates match with/without space; menu/tool matching by word start.
+- Temporary passwords: one readable format (src/lib/readable-password.ts, «K7mP-x3Qa-9vHt») for new drivers / staff / fleet owners and every admin reset; `mustChangePassword` on StaffUser and Passenger (migration 20261129230000_must_change_password). requireStaff / requireDriver refuse (403) and getPassenger returns null (via proxy header `x-ily-path`) until a new password is set; /auth/me, /auth/password, /passenger/me, /passenger/password and logout stay open. PasswordChangeGate (root layout) shows «Придумайте свой пароль» (8 languages). Texts for admins updated (en/ru).
+- Tests: tests/temp-password.db.test.ts, staff-search.db (11), superadmin adjusted.
+
 ## 2026-11-29 — Staff search «🔍» and admin «Тарифы»
 
 - Search: magnifier in the staff top bar (admin, dispatcher, fleet owner) → src/components/staff/StaffSearch.tsx, /api/v1/staff/search (src/server/staff-search.ts). Groups: tools, menu, orders, drivers, clients, cars, fleets, applications, zones. Roles: fleet owner only own drivers/cars/orders, no tools; dispatcher only /dispatch links. Phones «•••• 1234» except the superadmin (full). Cyrillic/Greek → Latin (src/lib/translit.ts). Tools list src/components/staff/searchTools.ts, spotlight via sessionStorage `ily-search-find`. Searches that find people → AuditEvent STAFF_SEARCH (count only).

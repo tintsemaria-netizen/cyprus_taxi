@@ -71,6 +71,9 @@ export function proxy(req: NextRequest) {
   // change is logged for the owner. Always overwritten here — a client can never set it itself.
   const reqHeaders = new Headers(req.headers);
   reqHeaders.delete(MUTATION_HEADER);
+  // Which API is called (2026-11-29): a client with a temporary password may use only «me», «password» and logout.
+  reqHeaders.delete('x-ily-path');
+  if (req.nextUrl.pathname.startsWith('/api/v1/')) reqHeaders.set('x-ily-path', req.nextUrl.pathname);
   if (req.nextUrl.pathname.startsWith('/api/v1/') && MUTATING.has(req.method)) reqHeaders.set(MUTATION_HEADER, `${req.method} ${req.nextUrl.pathname}`);
   const res = NextResponse.next({ request: { headers: reqHeaders } });
   const tiles = tileOrigin();

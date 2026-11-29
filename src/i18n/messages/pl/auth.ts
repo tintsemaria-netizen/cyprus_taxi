@@ -82,7 +82,7 @@ const auth: Catalog<typeof en> = {
     notifications: "Powiadomienia",
   },
   receipts: { title: "Paragony", sub: "Wszystkie paragony z przejazdów i wysyłka e-mailem", mailTitle: "Wysyłaj paragony e-mailem", each: "Po każdym przejeździe", weekly: "Raz w tygodniu (podsumowanie)", monthly: "Raz w miesiącu (podsumowanie)", off: "Nie wysyłaj", hintEach: "Paragon jest wysyłany na {email} po każdym zakończonym przejeździe.", hintWeekly: "W każdy poniedziałek otrzymasz na {email} jeden e-mail z przejazdami z poprzedniego tygodnia.", hintMonthly: "1. dnia miesiąca otrzymasz na {email} jeden e-mail z przejazdami z poprzedniego miesiąca.", hintOff: "Paragony nie są wysyłane e-mailem. Zawsze możesz je zobaczyć tutaj.", noEmail: "Twoje konto nie ma adresu e-mail, paragony są przechowywane tylko tutaj.", saved: "Zapisano", list: "Moje paragony", empty: "Brak zakończonych przejazdów.", more: "Pokaż więcej", emailed: "Wysłano e-mailem" },
-  pw: {
+  pw: { mustTitle: "Ustaw własne hasło", mustBody: "Zalogowano się hasłem tymczasowym. Wybierz własne — co najmniej 8 znaków. Do tego czasu aplikacja się nie otworzy.", mustSave: "Zapisz i kontynuuj", mustDiffer: "Musi się różnić od tymczasowego.",
     title: "Zmień hasło",
     setTitle: "Ustaw hasło",
     current: "Obecne hasło",

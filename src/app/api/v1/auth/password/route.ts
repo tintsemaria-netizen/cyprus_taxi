@@ -17,12 +17,16 @@ export async function POST(req: Request) {
   if (next.length < 8 || next.length > 200) return Errors.validation({ next: 'At least 8 characters.' });
   const rl = await rateLimit('staff-pw-change', ctx.user.id, 10, 600);
   if (!rl.ok) return Errors.throttled(rl.retryAfter);
-  if (!(await verifyPassword(current, ctx.user.passwordHash))) {
+  // After a system-made password (2026-11-29) the person has just signed in with it: only the new one is asked.
+  if (!ctx.user.mustChangePassword && !(await verifyPassword(current, ctx.user.passwordHash))) {
     return apiError(401, 'BAD_CREDENTIALS', 'Incorrect email or password.');
+  }
+  if (ctx.user.mustChangePassword && (await verifyPassword(next, ctx.user.passwordHash))) {
+    return Errors.validation({ next: 'Choose a password different from the temporary one.' });
   }
   const user = await prisma.staffUser.update({
     where: { id: ctx.user.id },
-    data: { passwordHash: await hashPassword(next), sessionVersion: { increment: 1 } },
+    data: { passwordHash: await hashPassword(next), sessionVersion: { increment: 1 }, mustChangePassword: false },
   });
   await prisma.auditEvent.create({ data: { actorId: user.id, actorRole: user.role, action: 'CHANGE_OWN_PASSWORD', target: user.id } });
   await createStaffSession(user);
