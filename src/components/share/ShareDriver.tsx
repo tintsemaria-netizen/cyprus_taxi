@@ -4,6 +4,7 @@ import { PairLegs } from '@/components/share/PairLegs';
 import type { PairStops } from '@/lib/pair-stops';
 import { useEffect, useRef, useState } from 'react';
 import { useDismiss } from '@/components/useDismiss';
+import { InlineError } from '@/components/InlineError';
 import { api, ApiRequestError } from '@/lib/api-client';
 import { useT } from '@/i18n/I18nProvider';
 
@@ -81,10 +82,11 @@ export function DriverShareProposalSheet({ p, onAnswered }: { p: DriverShareProp
             {t('share.who.adults', { n: adults })}{p.children ? ` · ${t('share.who.children', { n: p.children })}` : ''} · {t('share.who.luggage', { n: p.luggage })}
           </div>
         </div>
-        {err && <p className="mt-2 text-sm text-danger">{err}</p>}
-        <div className="mt-4 grid grid-cols-[1fr_2fr] gap-2">
+        <div className="relative mt-4 grid grid-cols-[1fr_2fr] gap-2">
           <button className="btn-ghost" disabled={busy} onClick={() => answer(false)}>{t('share.driver.skip')}</button>
           <button className="btn-primary" disabled={busy} onClick={() => answer(true)}>{t('share.driver.take')}</button>
+          {/* A refusal (e.g. «этот попутчик уже занят другим попутчиком») is the red bubble under the buttons (2026-11-29). */}
+          {err && <InlineError key={err} text={err} arrowEnd onClose={() => setErr(null)} />}
         </div>
       </div>
     </div>

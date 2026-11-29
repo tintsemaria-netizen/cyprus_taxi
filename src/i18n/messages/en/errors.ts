@@ -62,6 +62,7 @@ const errors = {
   DECLINED_BEFORE: 'this passenger already said no',
   BUSY: 'that ride already has a proposal',
   DRIVER_ACCOUNT: "co-rider rides are for passengers",
+  PAIRED_ELSEWHERE: "This co-rider is already riding with another co-rider.",
   GONE: "that order is no longer available",
   PREBOOK_STARTED: 'The pre-booked ride has started — the stop can no longer be changed.',
   QUOTE_EXPIRED: 'The price estimate expired. Please review the new estimate.',

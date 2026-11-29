@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { InlineError } from '@/components/InlineError';
 import { api, ApiRequestError } from '@/lib/api-client';
 import { useT } from '@/i18n/I18nProvider';
 
@@ -124,10 +125,11 @@ export function ShareProposalCard({ p, onAnswered, route }: { p: ShareProposalVi
           </div>
         ) : <TimingLines s={p} isPrebook={!live} />}
         <p className="mt-1 text-xs text-muted">{t('share.proposal.privacy')}</p>
-        {err && <p className="mt-2 text-xs text-danger">{err}</p>}
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="relative mt-3 grid grid-cols-2 gap-2">
           <button className="btn-ghost" disabled={busy} onClick={() => answer(false)} data-testid="share-no">{p.options?.length ? t('share.proposal.noneFits') : t('share.proposal.no')}</button>
           <button className="btn-primary" disabled={busy} onClick={() => answer(true)} data-testid="share-yes">{p.options?.length ? t('share.proposal.choose', { time: fmt.time(p.options[opt]?.pickupAt ?? p.options[0].pickupAt) }) : t('share.proposal.yes')}</button>
+          {/* A refusal (e.g. «этот попутчик уже занят другим попутчиком») is the red bubble under the buttons (2026-11-29). */}
+          {err && <InlineError key={err} text={err} arrowEnd onClose={() => setErr(null)} />}
         </div>
       </div>
     </div>

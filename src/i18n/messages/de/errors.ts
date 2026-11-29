@@ -63,6 +63,7 @@ const errors: Catalog<typeof en> = {
   DECLINED_BEFORE: 'dieser Fahrgast hat schon abgelehnt',
   BUSY: 'für diese Fahrt gibt es schon einen Vorschlag',
   DRIVER_ACCOUNT: "Mitfahrten sind für Fahrgäste",
+  PAIRED_ELSEWHERE: "Dieser Mitfahrer fährt schon mit einem anderen Mitfahrer.",
   GONE: "diese Fahrt ist nicht mehr verfügbar",
   PREBOOK_STARTED: 'Die vorbestellte Fahrt hat begonnen — der Zwischenstopp kann nicht mehr geändert werden.',
   QUOTE_EXPIRED: "Die Preisschätzung ist abgelaufen. Bitte prüfen Sie die neue Schätzung.",

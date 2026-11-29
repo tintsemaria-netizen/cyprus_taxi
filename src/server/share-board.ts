@@ -6,7 +6,7 @@ import { prisma } from '@/lib/db';
 import { ensureAirportAreas } from '@/server/no-go';
 import { getSettings } from '@/lib/settings';
 import { approxLegMin, arrivalFits, shareFits, shareZone, type LegFn } from '@/lib/share';
-import { shareCapable, planWithRoads, proposePrebook, fitPair, BOARD_REACH_MIN } from '@/server/share';
+import { shareCapable, planWithRoads, proposePrebook, fitPair, BOARD_REACH_MIN, pairedElsewhere } from '@/server/share';
 import { config } from '@/lib/config';
 
 const MIN = 60_000;
@@ -79,6 +79,7 @@ export async function proposeFromBoard(passengerId: string, myBookingId: string,
   const them = open.find((r) => r.id === otherBookingId);
   if (await isDriverPassenger(passengerId)) return fail(403, 'DRIVER_ACCOUNT', 'Co-rider rides are for passengers.');
   if (!me || me.passengerId !== passengerId) return fail(404, 'NOT_FOUND', 'Your ride is no longer open for a co-rider.');
+  if (!them && (await pairedElsewhere(otherBookingId))) return fail(409, 'PAIRED_ELSEWHERE', 'This co-rider is already riding with another co-rider.');
   if (!them || them.passengerId === passengerId) return fail(409, 'GONE', 'This ride is no longer open for a co-rider.');
   const mz = zones(me), oz = zones(them);
   if (mz.from !== oz.from || mz.to !== oz.to || me.vClass !== them.vClass) return fail(422, 'NOT_SAME_ROUTE', 'These rides do not go the same way.');
@@ -94,7 +95,7 @@ export async function proposeFromBoard(passengerId: string, myBookingId: string,
   // Arriving outside my own window: only after I confirmed it (operator 2026-11-23).
   if (p.myOutside && !confirmOutside) return { ok: false, status: 409, code: 'OUTSIDE_WINDOW', message: 'You would arrive outside your window.', arriveAt: p.myArrive.toISOString() };
   const id = await proposePrebook(p.host.id, p.guest.id, p.plan, p.timing.startAt, routed, now, { byBookingId: me.id }, p.timing);
-  if (!id) return fail(409, 'BUSY', 'One of the rides already has a proposal — try again later.');
+  if (!id) return (await pairedElsewhere(them.id)) ? fail(409, 'PAIRED_ELSEWHERE', 'This co-rider is already riding with another co-rider.') : fail(409, 'BUSY', 'One of the rides already has a proposal — try again later.');
   if (p.myOutside && me.arriveFrom && me.arriveBy) {
     // He agreed to the new time: his window now covers it, so later checks do not flag his own choice.
     const at = p.myArrive.getTime();

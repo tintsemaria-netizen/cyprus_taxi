@@ -15,6 +15,7 @@ const track: Catalog<typeof en> = {
   stopAdd: 'Добавить остановку',
   stopRepriceNote: 'Оценка пересчитается по новому маршруту, итог — по таксометру.',
   dropoffChange: "Изменить",
+  zonePoints: "У этой зоны есть точки высадки и посадки — выберите точку «{name}»:",
   dropoffTitle: "Куда едем теперь?",
   dropoffNewPrice: "Новая цена: {fare}",
   dropoffWas: "было {fare}",

@@ -15,6 +15,7 @@ const track: Catalog<typeof en> = {
   stopAdd: 'Προσθήκη στάσης',
   stopRepriceNote: 'Η εκτίμηση υπολογίζεται ξανά για τη νέα διαδρομή· πληρώνετε το τελικό ποσό με ταξίμετρο.',
   dropoffChange: "Αλλαγή",
+  zonePoints: "Αυτή η ζώνη έχει δικά της σημεία αποβίβασης και επιβίβασης — επιλέξτε σημείο «{name}»:",
   dropoffTitle: "Πού πάμε τώρα;",
   dropoffNewPrice: "Νέα τιμή: {fare}",
   dropoffWas: "ήταν {fare}",

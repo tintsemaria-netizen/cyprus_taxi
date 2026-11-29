@@ -63,6 +63,7 @@ const errors: Catalog<typeof en> = {
   DECLINED_BEFORE: 'הנוסע כבר סירב',
   BUSY: 'כבר יש הצעה לנסיעה זו',
   DRIVER_ACCOUNT: "נסיעה משותפת מיועדת לנוסעים",
+  PAIRED_ELSEWHERE: "הנוסע המשותף הזה כבר נוסע עם נוסע אחר.",
   GONE: "הנסיעה כבר לא זמינה",
   PREBOOK_STARTED: 'הנסיעה שהוזמנה החלה — אי אפשר לשנות את העצירה.',
   QUOTE_EXPIRED: "הערכת המחיר פגה. בדקו את ההערכה החדשה.",
