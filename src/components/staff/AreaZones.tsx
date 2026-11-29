@@ -111,7 +111,9 @@ function AreaZones({ kind }: { kind: Kind }) {
     ...otherZones.filter((z) => z.polygon.length >= 3).map((z) => ({ id: z.id, name: z.name, polygon: shape(z), color: colorOf(z) })),
     ...zones.filter((z) => z.id !== draft?.id && z.polygon.length >= 3).map((z) => ({
       id: z.id, name: z.name, polygon: shape(z), color: colorOf(z),
-      label: z.kind === 'POINT' ? undefined : z.active ? z.name : `${z.name} · ${t('staff.fixed.off')}`, labelAt: centroid(z.polygon), strong: z.active,
+      // Many switched-off zones (the island's military areas, 2026-11-29) would bury the map in grey names:
+      // past 20 zones a switched-off one is drawn without its name — the list shows it, a tap opens it.
+      label: z.kind === 'POINT' || (!z.active && zones.length > 20) ? undefined : z.active ? z.name : `${z.name} · ${t('staff.fixed.off')}`, labelAt: centroid(z.polygon), strong: z.active,
     })),
     ...zones.filter((z) => z.id !== draft?.id).flatMap((z) => [...z.points.map((p, i) => pointLabel(p.name, p, i)), ...(z.dropPoints ?? []).map((p, i) => dropLabel(p.name, p, i))]),
     // the territory being drawn: its rounded outline (faint behind the corners; solid while points are placed)
