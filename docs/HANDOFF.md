@@ -3578,3 +3578,13 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   Cape Apostolos Andreas) are probably NE inaccuracy — told the operator.
 - Full vitest: 559 pass / 1 skipped, 1 one-off failure in workers.db retention (passes on rerun, unrelated).
 - Live: ready; a quote from Episkopi (34.6745, 32.893) to Limassol Marina is accepted (17.3 km).
+
+## 2026-11-29 — military no-go zones (merge b16e8f47, deployed)
+- Migrations 20261129190000 (17 British SBA zones) and 20261129200000 (64 National Guard + 121 Turkish army zones,
+  OSM via Overture 2026-11-18.0; UN buffer zone, lighthouses and Mammari left out). All inserted `active=false`,
+  fixed uuid5 ids, ON CONFLICT DO NOTHING.
+- Admin «Запретная зона» list grouped by name (`noGoGroupOf` in src/components/staff/AreaZones.tsx): British /
+  Cyprus National Guard / Turkish army / airports and ports / other; collapsible, open when a zone in it is on.
+  Switched-off zones lose their map label once a list holds more than 20 zones.
+- Evidence: tsc clean; vitest 559/561 in the full run (cars.db flaky, 6/6 alone); live health ready, group testid in
+  the live admin chunk. Not checked: 320×480 view of the grouped list.
