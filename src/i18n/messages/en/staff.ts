@@ -157,6 +157,12 @@ const staff = {
   zoneMap: { close: "Close", saveFirst: "There are unsaved changes — save them first or press «Cancel».", discard: "Discard the unsaved changes?",menu: "Menu", info: "Info", hide: "Hide the panel", show: "Show the panel"},
   confirm: { on: "Switch on «{name}»?", off: "Switch off «{name}»?", activate: "Activate «{name}»?", deactivate: "Deactivate «{name}»?" },
   noGo: {
+    group_uk: 'British bases',
+    group_cy: 'Cyprus National Guard',
+    group_tr: 'Turkish army',
+    group_air: 'Airports and ports',
+    group_other: 'Other',
+    groupCount: '{n} · on {on}',
     pickToolZone: "Press «Zone corners», «Pickup points» or «Drop-off points» to change them on the map.",
     modeCornersZone: "Zone corners",
     spotNotNext: "Put the zone's point next to it: outside, on land, within 3 km — where the taxi can drive up.",
