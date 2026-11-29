@@ -39,6 +39,21 @@ const BLUE = '#4C9AFF';
 const STAND = '#A78BFA'; // «Стоянки с очередью» (2026-11-25)
 const CYPRUS = { lat: 35.0, lng: 33.2 };
 
+// The no-go list in groups (operator 2026-11-29): British, Cypriot and Turkish military areas each apart,
+// airports and ports apart, everything else in «Other». By the name the zone carries.
+export type NoGoGroup = 'uk' | 'cy' | 'tr' | 'air' | 'other';
+export function noGoGroupOf(name: string): NoGoGroup {
+  if (/^Британская база|British|SBA\b|Akrotiri|Акротири|Dhekelia|Декели/i.test(name)) return 'uk';
+  if (/^Нац\. гвардия|National Guard|Εθνική Φρουρά/i.test(name)) return 'cy';
+  if (/^Турецкая армия|Turkish army|Askeri|Kışla/i.test(name)) return 'tr';
+  if (/аэропорт|airport|αεροδρόμιο|havaliman|порт|\bport\b|λιμάνι|marina|марина|liman/i.test(name)) return 'air';
+  return 'other';
+}
+const GROUP_ORDER: NoGoGroup[] = ['uk', 'cy', 'tr', 'air', 'other'];
+function noGoGroups<Z extends { name: string }>(zones: Z[]): [NoGoGroup, Z[]][] {
+  return GROUP_ORDER.map((g) => [g, zones.filter((z) => noGoGroupOf(z.name) === g)] as [NoGoGroup, Z[]]).filter(([, l]) => l.length > 0);
+}
+
 export function AreaZonesPage({ kind }: { kind: Kind }) {
   return <AreaZones kind={kind} />; // menu + shared map: app/admin/(zones)/layout.tsx
 }
@@ -61,6 +76,8 @@ function AreaZones({ kind }: { kind: Kind }) {
   const { dirty, reset: resetDirty } = useDirty(draft); // ✕ and «Отмена» do not drop unsaved changes silently
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // No-go list groups opened / closed by hand (operator 2026-11-29); untouched ones open when they hold a switched-on zone.
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   // «↶ Шаг назад»: every corner change can be undone; a continuous drag counts as one step.
   const hist = useRef<Poly[]>([]);
   const lastChange = useRef(0);
@@ -111,7 +128,9 @@ function AreaZones({ kind }: { kind: Kind }) {
     ...otherZones.filter((z) => z.polygon.length >= 3).map((z) => ({ id: z.id, name: z.name, polygon: shape(z), color: colorOf(z) })),
     ...zones.filter((z) => z.id !== draft?.id && z.polygon.length >= 3).map((z) => ({
       id: z.id, name: z.name, polygon: shape(z), color: colorOf(z),
-      label: z.kind === 'POINT' ? undefined : z.active ? z.name : `${z.name} · ${t('staff.fixed.off')}`, labelAt: centroid(z.polygon), strong: z.active,
+      // Many switched-off zones (the island's military areas, 2026-11-29) would bury the map in grey names:
+      // past 20 zones a switched-off one is drawn without its name — the list shows it, a tap opens it.
+      label: z.kind === 'POINT' || (!z.active && zones.length > 20) ? undefined : z.active ? z.name : `${z.name} · ${t('staff.fixed.off')}`, labelAt: centroid(z.polygon), strong: z.active,
     })),
     ...zones.filter((z) => z.id !== draft?.id).flatMap((z) => [...z.points.map((p, i) => pointLabel(p.name, p, i)), ...(z.dropPoints ?? []).map((p, i) => dropLabel(p.name, p, i))]),
     // the territory being drawn: its rounded outline (faint behind the corners; solid while points are placed)
@@ -216,6 +235,40 @@ function AreaZones({ kind }: { kind: Kind }) {
             if (draft.points.length >= 20) return;
             setMsg(null); setDraft({ ...draft, points: [...draft.points, pt] });
           }, fit: fit, editColor: KCOL });
+
+  // One zone in the list (shared by the grouped no-go list and the plain lists).
+  const zoneRow = (z: Zone) => (
+            <div key={z.id} className={`card p-3 ${draft?.id === z.id ? 'border-accent' : ''}`} data-testid="nogo-row">
+              <div className="flex items-center gap-2">
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: colorOf(z) }} />
+                <span className="min-w-0 flex-1 truncate font-semibold">{z.name}{z.minComfortCents || z.minXlCents ? (
+                  <button type="button" data-testid="nogo-min-switch" onClick={(e) => { e.stopPropagation(); void toggleMin(z); }}
+                    className={`ms-1.5 rounded-full border px-2 py-0.5 text-xs font-normal ${z.minActive !== false ? 'border-accent/60 text-accent' : 'border-edge text-muted line-through'}`}>
+                    {t('staff.noGo.minShort', { amount: centsText(z.minComfortCents ?? z.minXlCents) })} · {t(z.minActive !== false ? 'staff.noGo.minOn' : 'staff.noGo.minOff')}
+                  </button>
+                ) : null}{z.kind === 'STAND' ? (standSource(z) ? <span className="ms-1.5 text-xs font-normal text-accent">→ {standSource(z)!.airport ? '✈ ' : ''}{standSource(z)!.name}</span> : null)
+                  : z.airport ? <span className="ms-1.5 text-xs font-normal text-accent">✈ {t(`staff.noGo.airport${z.airport}` as 'staff.noGo.airportLCA')}</span> : null}</span>
+                {!z.active && <span className="text-xs text-muted">{t(z.kind === 'STAND' ? 'staff.noGo.standOff' : 'staff.fixed.off')}</span>}
+              </div>
+              {z.kind === 'STAND' && z.active && (
+                <div className="mt-2 rounded-[10px] border border-edge px-2.5 py-2 text-xs" data-testid="stand-queue">
+                  <div className="mb-1 font-semibold text-muted">{t('staff.noGo.queueTitle')}</div>
+                  {(queues[z.id] ?? []).length === 0 ? <div className="text-muted">{t('staff.noGo.queueEmpty')}</div> : (queues[z.id] ?? []).map((q, i) => (
+                    <div key={q.driverId} className="flex items-baseline gap-2">
+                      <span className="w-5 shrink-0 font-bold tabular-nums">{i + 1}.</span>
+                      <span className="min-w-0 flex-1 truncate">{q.name}{q.plate ? ` · ${q.plate}` : ''}</span>
+                      <span className="shrink-0 text-muted tabular-nums">{t('staff.noGo.queueSince', { t: new Date(q.since).toLocaleTimeString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', minute: '2-digit' }) })}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="mt-2 flex gap-2 text-sm">
+                <button type="button" className="text-accent" onClick={() => startEdit(z)}>{t('staff.fixed.edit')}</button>
+                <button type="button" className="text-muted" onClick={() => { if (window.confirm(t(z.kind === 'STAND' ? (z.active ? 'staff.confirm.off' : 'staff.confirm.on') : z.active ? 'staff.confirm.deactivate' : 'staff.confirm.activate', { name: z.name }))) void toggle(z); }}>{z.kind === 'STAND' ? t(z.active ? 'staff.noGo.queueOffBtn' : 'staff.noGo.queueOnBtn') : z.active ? t('staff.deactivate') : t('staff.activate')}</button>
+                <button type="button" className="ms-auto text-danger" onClick={() => remove(z)}>{t('staff.fixed.delete')}</button>
+              </div>
+            </div>
+  );
 
   return (
     <div>
@@ -329,38 +382,21 @@ function AreaZones({ kind }: { kind: Kind }) {
           {msg && <p className="text-sm text-muted" data-testid="nogo-msg">{msg}</p>}
 
           {zones.length === 0 && !draft && <p className="text-sm text-muted">{t(kind === 'POINT' ? 'staff.noGo.emptyPoint' : kind === 'STAND' ? 'staff.noGo.emptyStand' : 'staff.noGo.empty')}</p>}
-          {zones.map((z) => (
-            <div key={z.id} className={`card p-3 ${draft?.id === z.id ? 'border-accent' : ''}`} data-testid="nogo-row">
-              <div className="flex items-center gap-2">
-                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: colorOf(z) }} />
-                <span className="min-w-0 flex-1 truncate font-semibold">{z.name}{z.minComfortCents || z.minXlCents ? (
-                  <button type="button" data-testid="nogo-min-switch" onClick={(e) => { e.stopPropagation(); void toggleMin(z); }}
-                    className={`ms-1.5 rounded-full border px-2 py-0.5 text-xs font-normal ${z.minActive !== false ? 'border-accent/60 text-accent' : 'border-edge text-muted line-through'}`}>
-                    {t('staff.noGo.minShort', { amount: centsText(z.minComfortCents ?? z.minXlCents) })} · {t(z.minActive !== false ? 'staff.noGo.minOn' : 'staff.noGo.minOff')}
-                  </button>
-                ) : null}{z.kind === 'STAND' ? (standSource(z) ? <span className="ms-1.5 text-xs font-normal text-accent">→ {standSource(z)!.airport ? '✈ ' : ''}{standSource(z)!.name}</span> : null)
-                  : z.airport ? <span className="ms-1.5 text-xs font-normal text-accent">✈ {t(`staff.noGo.airport${z.airport}` as 'staff.noGo.airportLCA')}</span> : null}</span>
-                {!z.active && <span className="text-xs text-muted">{t(z.kind === 'STAND' ? 'staff.noGo.standOff' : 'staff.fixed.off')}</span>}
+          {kind === 'NOGO' ? noGoGroups(zones).map(([g, list]) => {
+            const open = openGroups[g] ?? list.some((z) => z.active || z.id === draft?.id);
+            const on = list.filter((z) => z.active).length;
+            return (
+              <div key={g} data-testid={`nogo-group-${g}`}>
+                <button type="button" onClick={() => setOpenGroups({ ...openGroups, [g]: !open })} aria-expanded={open}
+                  className="flex w-full items-center gap-2 rounded-[10px] px-1 py-2 text-start font-bold">
+                  <span className={`inline-block w-4 text-muted transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
+                  <span className="min-w-0 flex-1 truncate">{t(`staff.noGo.group_${g}` as 'staff.noGo.group_other')}</span>
+                  <span className="shrink-0 text-xs font-normal text-muted">{t('staff.noGo.groupCount', { n: list.length, on })}</span>
+                </button>
+                {open && <div className="space-y-3">{list.map(zoneRow)}</div>}
               </div>
-              {z.kind === 'STAND' && z.active && (
-                <div className="mt-2 rounded-[10px] border border-edge px-2.5 py-2 text-xs" data-testid="stand-queue">
-                  <div className="mb-1 font-semibold text-muted">{t('staff.noGo.queueTitle')}</div>
-                  {(queues[z.id] ?? []).length === 0 ? <div className="text-muted">{t('staff.noGo.queueEmpty')}</div> : (queues[z.id] ?? []).map((q, i) => (
-                    <div key={q.driverId} className="flex items-baseline gap-2">
-                      <span className="w-5 shrink-0 font-bold tabular-nums">{i + 1}.</span>
-                      <span className="min-w-0 flex-1 truncate">{q.name}{q.plate ? ` · ${q.plate}` : ''}</span>
-                      <span className="shrink-0 text-muted tabular-nums">{t('staff.noGo.queueSince', { t: new Date(q.since).toLocaleTimeString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', minute: '2-digit' }) })}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div className="mt-2 flex gap-2 text-sm">
-                <button type="button" className="text-accent" onClick={() => startEdit(z)}>{t('staff.fixed.edit')}</button>
-                <button type="button" className="text-muted" onClick={() => { if (window.confirm(t(z.kind === 'STAND' ? (z.active ? 'staff.confirm.off' : 'staff.confirm.on') : z.active ? 'staff.confirm.deactivate' : 'staff.confirm.activate', { name: z.name }))) void toggle(z); }}>{z.kind === 'STAND' ? t(z.active ? 'staff.noGo.queueOffBtn' : 'staff.noGo.queueOnBtn') : z.active ? t('staff.deactivate') : t('staff.activate')}</button>
-                <button type="button" className="ms-auto text-danger" onClick={() => remove(z)}>{t('staff.fixed.delete')}</button>
-              </div>
-            </div>
-          ))}
+            );
+          }) : zones.map(zoneRow)}
         </div>
       </div>
     </div>
