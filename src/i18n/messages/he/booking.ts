@@ -211,6 +211,8 @@ const booking: Catalog<typeof en> = {
   },
   pickupPoint: 'האיסוף כאן רק בנקודה אחת: {name}',
   pickupPoints: 'האיסוף כאן רק בנקודות «{name}» — בחרו אחת:',
+  nogoDrop: "זה אזור אסור — נוריד אתכם בנקודת ההורדה הקרובה של האזור.",
+  nogoBare: "זה אזור אסור — מוניות לא נוסעות לשם. בחרו מקום אחר.",
   dropPoint: 'ההורדה כאן רק בנקודה אחת: {point}',
   dropPoints: 'ההורדה כאן רק בנקודות «{name}» — בחרו אחת:',
   pickupAt: {

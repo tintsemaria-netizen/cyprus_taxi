@@ -147,7 +147,7 @@ describe('free orders board', () => {
     const [a, c] = await Promise.all([claimFreeOrder(b.id, maria), claimFreeOrder(b.id, andreas)]);
     expect([a.ok, c.ok].filter(Boolean)).toHaveLength(1);
     expect(await prisma.assignment.count({ where: { activeBookingId: b.id } })).toBe(1);
-    expect(a.ok ? c : a).toMatchObject({ ok: false, code: 'ORDER_GONE' });
+    expect(a.ok ? c : a).toMatchObject({ ok: false, code: 'ORDER_TAKEN' }); // the loser is told another driver took it (2026-11-29)
   });
 
   it('after the board window the ride becomes NO_DRIVER (passenger re-orders) and can no longer be taken', async () => {
@@ -157,7 +157,7 @@ describe('free orders board', () => {
     expect((await prisma.booking.findUnique({ where: { id: b.id } }))!.status).toBe('NO_DRIVER');
     const maria = await setDuty('Maria', true);
     expect((await listFreeOrders(maria)).map((x) => x.bookingId)).not.toContain(b.id);
-    expect(await claimFreeOrder(b.id, maria)).toMatchObject({ ok: false, code: 'ORDER_GONE' });
+    expect(await claimFreeOrder(b.id, maria)).toMatchObject({ ok: false, code: 'ORDER_EXPIRED' });
   });
 
   it('off-duty drivers cannot take; a scheduled ride searched ahead of time is not opened early', async () => {

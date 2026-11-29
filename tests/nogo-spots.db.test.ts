@@ -31,7 +31,7 @@ describe('no-go zone with points next to it', () => {
     const d = await snapDropoff({ ...insideZ });
     expect([p.lat, p.lng]).toEqual([pick.lat, pick.lng]);
     expect([d.lat, d.lng]).toEqual([drop.lat, drop.lng]);
-    expect(p.label).toContain('NS test zone');
+    expect(p.label).toBe('South gate'); // only the point's name — the zone's own name is the admin's (2026-11-29)
     expect(await firstNoGo({ pickup: p, dropoff: d })).toBeNull();
   });
 

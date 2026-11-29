@@ -13,6 +13,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!rl.ok) return Errors.throttled(rl.retryAfter);
   const { id } = await params;
   const order = await getFreeOrderDetail(id, ctx.driver.id);
-  if (!order) return apiError(404, 'ORDER_GONE', 'This ride is no longer available.');
+  if (!order) { const { goneReasonOf, GONE_TEXT } = await import('@/server/dispatch/free-orders'); const w = await goneReasonOf(id); return apiError(404, w, GONE_TEXT[w]); }
   return apiOk({ order });
 }

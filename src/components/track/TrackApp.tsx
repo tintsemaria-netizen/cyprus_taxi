@@ -725,12 +725,12 @@ function TrackRoute({ view, editable, canAddStop = true, canChangeDropoff = fals
   ];
   // «Добавить остановку» is a button under the box now, not a row inside it (operator 2026-11-26: «занимает много места»).
   const canAdd = !view.stop && editable && canAddStop;
-  const [stopZone, setStopZone] = useState<Territory | null>(null);
+  const [stopZone, setStopZone] = useState<{ t: Territory; place: string } | null>(null);
   async function pickStop(x: Selected | null) {
     setSel(null); setErr(null); setStopZone(null);
     if (!x) return;
     const c = await rideSpotCheck('stop', x);
-    if ('zone' in c) { setStopZone(c.zone); return; }
+    if ('zone' in c) { setStopZone({ t: c.zone, place: x.label.split(',')[0].trim() }); return; }
     if ('block' in c) { setErr(t(`errors.${c.block}` as MsgKey)); return; }
     setSel(c.label ? { ...x, label: c.label } : x);
   }
@@ -800,7 +800,7 @@ function TrackRoute({ view, editable, canAddStop = true, canChangeDropoff = fals
               <PlacesInput kind="Stop" value={sel} text={text} onText={setText} onSelect={(x) => void pickStop(x)} autoFocus />
               {err && <InlineError key={err} text={err} onClose={() => setErr(null)} />}
             </div>
-            {stopZone && <ZonePointChooser zone={stopZone} onPick={(x) => { setText(x.label); void pickStop(x); }} />}
+            {stopZone && <ZonePointChooser zone={stopZone.t} place={stopZone.place} onPick={(x) => { setText(x.label); void pickStop(x); }} />}
             <p className="mt-2 text-xs text-muted">{t('track.stopRepriceNote')}</p>
             <button type="button" className="btn-primary mt-3 w-full" disabled={!sel || busy} onClick={() => sel && void save(sel)}>{busy ? t('common.loading') : t('track.stopAdd')}</button>
           </div>
@@ -823,15 +823,16 @@ async function rideSpotCheck(kind: 'dropoff' | 'stop', p: { lat: number; lng: nu
   return b ? { block: b } : { label: null };
 }
 
-function ZonePointChooser({ zone, onPick }: { zone: Territory; onPick: (s: Selected) => void }) {
+function ZonePointChooser({ zone, place, onPick }: { zone: Territory; place: string; onPick: (s: Selected) => void }) {
   const { t } = useT();
   const pts = zone.dropPoints ?? [];
   const markers = useMemo<MapMarker[]>(() => pts.map((x, i) => ({ id: `z${i}`, kind: 'dropoff', lat: x.lat, lng: x.lng, label: x.name || zone.name, noFit: true })), [pts, zone.name]);
   // Centred on the points, close in (the markers do not «fit» — that would stop at city zoom).
   const mid = useMemo(() => ({ lat: pts.reduce((a, x) => a + x.lat, 0) / Math.max(1, pts.length), lng: pts.reduce((a, x) => a + x.lng, 0) / Math.max(1, pts.length) }), [pts]);
   return (
-    <div className="mt-3 rounded-[12px] border border-[#FFC83D]/60 bg-[#FFC83D]/10 p-3" data-testid="zone-points">
-      <p className="text-sm font-medium text-ink">{t('track.zonePoints', { name: zone.name })}</p>
+    // A no-go zone is RED and says why (2026-11-29, operator); an airport-type zone stays yellow.
+    <div className={`mt-3 rounded-[12px] border p-3 ${zone.nogo ? 'border-[#E5484D] bg-[#3A1416]/90' : 'border-[#FFC83D]/60 bg-[#FFC83D]/10'}`} data-testid="zone-points">
+      <p className="text-sm font-medium text-ink">{zone.nogo ? `⛔ ${t('track.zonePointsNogo')}` : t('track.zonePoints', { name: zone.name })}</p>
       {/* The map zoomed on the zone's points (operator: «камера увеличена на точку высадки»). */}
       <div className="mt-2 h-40 overflow-hidden rounded-[10px] border border-edge">
         <AutoMapView markers={markers} center={mid} zoom={pts.length > 1 ? 16 : 17} interactive fitPadding={{ top: 30, right: 30, bottom: 30, left: 30 }} className="h-full w-full" />
@@ -839,7 +840,7 @@ function ZonePointChooser({ zone, onPick }: { zone: Territory; onPick: (s: Selec
       <div className="mt-2 flex flex-wrap gap-2">
         {pts.map((x, i) => (
           <button key={i} type="button" data-testid="zone-point" onClick={() => onPick({ lat: x.lat, lng: x.lng, label: dropLabel(zone, i) } as Selected)}
-            className="rounded-full border border-[#FFC83D] px-3 py-1.5 text-sm font-semibold text-ink hover:bg-[#FFC83D]/20">{x.name || zone.name}</button>
+            className={`rounded-full border px-3 py-1.5 text-sm font-semibold text-ink ${zone.nogo ? 'border-white/70 hover:bg-white/10' : 'border-[#FFC83D] hover:bg-[#FFC83D]/20'}`}>{x.name || zone.name}</button>
         ))}
       </div>
     </div>
@@ -856,13 +857,13 @@ function ChangeDropoffSheet({ onClose, onDone }: { onClose: () => void; onDone: 
   const [prev, setPrev] = useState<DropPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [zone, setZone] = useState<Territory | null>(null);
+  const [zone, setZone] = useState<{ t: Territory; place: string } | null>(null);
   const pick = async (s0: Selected | null) => {
     setSel(s0); setPrev(null); setErr(null); setZone(null);
     if (!s0) return;
     setBusy(true);
     const c = await rideSpotCheck('dropoff', s0);
-    if ('zone' in c) { setZone(c.zone); setSel(null); setBusy(false); return; }
+    if ('zone' in c) { setZone({ t: c.zone, place: s0.label.split(',')[0].trim() }); setSel(null); setBusy(false); return; }
     if ('block' in c) { setErr(t(`errors.${c.block}` as MsgKey)); setSel(null); setBusy(false); return; }
     const s = c.label ? { ...s0, label: c.label } : s0;
     setSel(s);
@@ -890,7 +891,7 @@ function ChangeDropoffSheet({ onClose, onDone }: { onClose: () => void; onDone: 
           <PlacesInput kind="To" value={sel} text={text} onText={setText} onSelect={(s) => void pick(s)} autoFocus />
           {err && <InlineError key={err} text={err} onClose={() => setErr(null)} />}
         </div>
-        {zone && <ZonePointChooser zone={zone} onPick={(x) => { setText(x.label); void pick(x); }} />}
+        {zone && <ZonePointChooser zone={zone.t} place={zone.place} onPick={(x) => { setText(x.label); void pick(x); }} />}
         {busy && !prev && <p className="mt-3 text-sm text-muted">{t('common.loading')}</p>}
         {prev && (
           <div className="mt-3 rounded-[12px] border border-edge-strong bg-elevated p-3" data-testid="dropoff-price">

@@ -211,6 +211,8 @@ const booking: Catalog<typeof en> = {
   },
   pickupPoint: 'Abholung hier nur an einem Punkt: {name}',
   pickupPoints: 'Abholung hier nur an den Abholpunkten «{name}» — wählen Sie einen:',
+  nogoDrop: "Das ist eine Sperrzone — wir setzen Sie am nächsten Ausstiegspunkt dieser Zone ab.",
+  nogoBare: "Das ist eine Sperrzone — Taxis fahren nicht dorthin. Bitte wählen Sie einen anderen Ort.",
   dropPoint: 'Aussteigen hier nur an einem Punkt: {point}',
   dropPoints: 'Aussteigen hier nur an den Punkten «{name}» — wählen Sie einen:',
   pickupAt: {

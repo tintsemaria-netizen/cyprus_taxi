@@ -20,6 +20,7 @@ const track: Catalog<typeof en> = {
   stopAdd: "Zwischenstopp hinzufügen",
   stopRepriceNote: "Die Schätzung wird für die neue Route neu berechnet; Sie zahlen den Endbetrag laut Taxameter.",
   dropoffChange: "Ändern",
+  zonePointsNogo: "Das ist eine Sperrzone — wählen Sie einen Ausstiegspunkt dieser Zone:",
   zonePoints: "Dieser Bereich hat eigene Ab- und Einstiegspunkte — wählen Sie einen Punkt «{name}»:",
   dropoffTitle: "Wohin jetzt?",
   dropoffNewPrice: "Neuer Preis: {fare}",

@@ -87,7 +87,7 @@ async function nearestOf<T extends { lat: number; lng: number; label?: string }>
     if (!list.length || !inside(p, z.polygon)) continue;
     let best = list[0], bd = Infinity;
     for (const s of list) { const d = (s.lat - p.lat) ** 2 + ((s.lng - p.lng) * Math.cos((p.lat * Math.PI) / 180)) ** 2; if (d < bd) { bd = d; best = s; } }
-    return { ...p, lat: best.lat, lng: best.lng, label: spotLabel(z.name, best) };
+    return { ...p, lat: best.lat, lng: best.lng, label: best.name || z.name }; // the passenger sees the point, not «Запретная зона 1» (2026-11-29)
   }
   return p;
 }
