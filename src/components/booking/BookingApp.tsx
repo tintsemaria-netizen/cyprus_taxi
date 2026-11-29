@@ -13,7 +13,7 @@ import { BRAND_PIN_SVG, BRAND_PIN_SVG_RED } from '@/components/carMarker';
 import { pinPoint } from '@/components/mapFit';
 import { haversineMeters } from '@/lib/geo';
 import { onCyprusIsland } from '@/lib/cyprus-island';
-import { areaBlock, loadNoGo, nearTerritory, territoryAt, territoryNear, spotLabel, allTerritories, dropTerritoryAt, dropLabel } from '@/lib/area-client';
+import { areaBlock, loadNoGo, nearTerritory, territoryAt, territoryNear, spotLabel, allTerritories, dropTerritoryAt, dropLabel, noGoZoneAt, viewOf, type Territory } from '@/lib/area-client';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import type { Selected } from './PlacesInput';
 import { setNearHint } from '@/lib/nearHint';
@@ -678,10 +678,41 @@ export default function BookingApp() {
     const label = dropLabel(dropTerr.t, i);
     setDropoff({ lat: sp.lat, lng: sp.lng, label }); setDropoffText(label);
   };
+  // «Запретная зона» (2026-11-29, operator): a destination in a no-go zone gets a RED plate that says what happened —
+  // «Lady's Mile» is in a zone the taxi does not enter; it drops you at its point (or: choose another place). After
+  // «Понятно» the map shows the point and the zone behind it, drawn red.
+  const [nogo, setNogo] = useState<{ place: string; zone: Territory | null; polygon: [number, number][] } | null>(null);
+  const [nogoView, setNogoView] = useState<{ polygon: [number, number][]; point: { lat: number; lng: number } | null } | null>(null);
+  const shortPlace = (l: string) => l.split(',')[0].trim();
   useEffect(() => {
-    if (dropTerr && dropTerr.on < 0) chooseDrop(dropTerr.nearest);
+    if (dropTerr && dropTerr.on < 0) {
+      if (dropTerr.t.nogo && dropoff) { setNogo({ place: shortPlace(dropoff.label), zone: dropTerr.t, polygon: dropTerr.t.polygon }); setNogoView(null); }
+      chooseDrop(dropTerr.nearest);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dropTerr]);
+  useEffect(() => {
+    if (!dropoff || !noGoReady || dropTerr) return;
+    const z = areaBlock(dropoff) === 'NO_GO_ZONE' ? noGoZoneAt(dropoff) : null;
+    if (z) { setNogo({ place: shortPlace(dropoff.label), zone: null, polygon: z }); setNogoView(null); setDropoff(null); setDropoffText(''); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dropoff?.lat, dropoff?.lng, noGoReady]);
+  // The red zone stays on the map while the destination is its point; another destination clears it.
+  useEffect(() => {
+    if (!nogoView) return;
+    const pt = nogoView.point;
+    if (pt ? !dropoff || Math.abs(dropoff.lat - pt.lat) > 1e-6 || Math.abs(dropoff.lng - pt.lng) > 1e-6 : !!dropoff) setNogoView(null);
+  }, [dropoff, nogoView]);
+  const nogoOk = () => {
+    if (!nogo) return;
+    setNogoView({ polygon: nogo.polygon, point: nogo.zone && dropoff ? { lat: dropoff.lat, lng: dropoff.lng } : null });
+    setNogo(null);
+  };
+  const nogoCam = useMemo(() => {
+    const v = nogoView ?? (nogo ? { polygon: nogo.polygon, point: nogo.zone && dropoff ? { lat: dropoff.lat, lng: dropoff.lng } : null } : null);
+    if (!v) return null;
+    return viewOf([...v.polygon.map(([lat, lng]) => ({ lat, lng })), ...(v.point ? [v.point] : [])]);
+  }, [nogo, nogoView, dropoff]);
   // «Show our point first» (operator 2026-11-26): when the pickup / destination went to a territory's point and both
   // ends are set, the form step keeps the map on that point; the whole route shows after «Заказать поездку».
   const spotKeyOf = (kind: 'p' | 'd', pt: { lat: number; lng: number } | null) => (pt ? `${kind}:${pt.lat.toFixed(5)},${pt.lng.toFixed(5)}` : '');
@@ -781,7 +812,8 @@ export default function BookingApp() {
   // A territory's outline only when the logo (or a chosen pickup / drop-off) is on it or near it — not always on the
   // map (operator 2026-11-25). Letting the logo go next to it still slides to its point at any zoom (onCenterPick).
   const mapAreas = useMemo(() => terrList.map((t, ti) => ({ t, ti })).filter(({ t }) => nearSet.has(t))
-    .map(({ t, ti }) => ({ id: `terr-${ti}-${t.name}`, polygon: t.polygon, color: '#4C9AFF' })), [terrList, nearSet]);
+    .map(({ t, ti }) => ({ id: `terr-${ti}-${t.name}`, polygon: t.polygon, color: '#4C9AFF' }))
+    .concat((nogoView ?? nogo) ? [{ id: 'nogo-zone', polygon: (nogoView ?? nogo)!.polygon, color: '#E5484D' }] : []), [terrList, nearSet, nogo, nogoView]);
   const centerModeRef = useRef(centerMode); centerModeRef.current = centerMode;
   // The pin overlay stands on the same point a padded focus centres on.
   const mapBoxRef = useRef<HTMLDivElement | null>(null);
@@ -1459,9 +1491,24 @@ export default function BookingApp() {
           {picker ? (
             <div className="h-full w-full bg-page" />
           ) : (
-            <AutoMapView markers={spotFocus ? mapMarkersNoFit : mapMarkers} areas={mapAreas} route={route?.line} fitRoute={!spotFocus} fleet={fleet} fleetLikeSelf focus={spotFocus ?? (pickup && dropoff ? null : camFocus)} focusZoom={spotFocus ? 17 : pickup && dropoff ? undefined : camZoom} center={myLoc ?? { lat: 34.92, lng: 33.2 }} zoom={myLoc ? 14 : 9} interactive fitPadding={fitPadding} recenterTick={recenterTick} holdCamera={onSpot && !landing} onGlideEnd={() => { if (landTimer.current) window.clearTimeout(landTimer.current); setLanding(false); }} glideMs={landing ? SPOT_GLIDE_MS : undefined} onUserMove={() => { setMapMoved(true); if (centerModeRef.current) setPinLift(true); }} onCenterPick={onCenterPick} className="h-full w-full" />
+            <AutoMapView markers={spotFocus || nogoCam ? mapMarkersNoFit : mapMarkers} areas={mapAreas} route={route?.line} fitRoute={!spotFocus} fleet={fleet} fleetLikeSelf focus={nogoCam ?? spotFocus ?? (pickup && dropoff ? null : camFocus)} focusZoom={nogoCam ? nogoCam.zoom : spotFocus ? 17 : pickup && dropoff ? undefined : camZoom} center={myLoc ?? { lat: 34.92, lng: 33.2 }} zoom={myLoc ? 14 : 9} interactive fitPadding={fitPadding} recenterTick={recenterTick} holdCamera={onSpot && !landing} onGlideEnd={() => { if (landTimer.current) window.clearTimeout(landTimer.current); setLanding(false); }} glideMs={landing ? SPOT_GLIDE_MS : undefined} onUserMove={() => { setMapMoved(true); if (centerModeRef.current) setPinLift(true); }} onCenterPick={onCenterPick} className="h-full w-full" />
           )}
-          {step === 'form' && (showTerr || showDropTerr) && (
+          {nogo && (
+            <div className="absolute inset-x-3 top-[18%] z-[8] mx-auto max-w-sm rounded-[16px] border-2 border-[#E5484D] bg-[#3A1416]/95 p-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.5)]" role="alertdialog" data-testid="nogo-plate">
+              <div className="text-[15px] font-semibold leading-snug">⛔ {t(nogo.zone ? ((nogo.zone.dropPoints ?? []).length > 1 ? 'booking.nogoDropMany' : 'booking.nogoDrop') : 'booking.nogoBare', { place: nogo.place, point: (nogo.zone?.dropPoints ?? [])[0]?.name || nogo.zone?.name || '' })}</div>
+              {nogo.zone && (nogo.zone.dropPoints ?? []).length > 1 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(nogo.zone.dropPoints ?? []).map((sp, i) => {
+                    const on = !!dropoff && Math.abs(dropoff.lat - sp.lat) < 1e-6 && Math.abs(dropoff.lng - sp.lng) < 1e-6;
+                    return <button key={i} type="button" onClick={() => { const l = dropLabel(nogo.zone!, i); setDropoff({ lat: sp.lat, lng: sp.lng, label: l }); setDropoffText(l); }} data-testid="nogo-spot"
+                      className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? 'border-white bg-white text-[#3A1416]' : 'border-white/60 text-ink'}`}>{sp.name || `${i + 1}`}</button>;
+                  })}
+                </div>
+              )}
+              <button type="button" onClick={nogoOk} data-testid="nogo-ok" className="mt-3 min-h-[44px] w-full rounded-[12px] bg-[#E5484D] font-semibold text-white">{t('booking.nogoOk')}</button>
+            </div>
+          )}
+          {step === 'form' && (showTerr || showDropTerr) && !nogo && (
             // Below the point the map is centred on, and see-through (operator 2026-11-26), so the point stays visible.
             <div className="pointer-events-none absolute inset-x-3 z-[6] mx-auto max-w-sm space-y-2"
               style={{ top: mapBox.h > 0 ? pinPoint(fitPadding, mapBox.w, mapBox.h).y + 34 : '58%' }}>

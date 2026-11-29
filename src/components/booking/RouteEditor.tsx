@@ -128,7 +128,9 @@ export function RouteEditor(p: Props) {
     session.current = '';
     if (!sel) { setStatus('unavailable'); return; }
     // Only on the island of Cyprus (2026-11-24, operator).
-    { const why = areaBlock(sel); if (why) { setStatus(why === 'NO_GO_ZONE' ? 'noGo' : 'offIsland'); return; } }
+    // A destination in a no-go zone goes through: the booking screen shows the red plate and the zone on the map
+    // (2026-11-29, operator). Pickup and stop stay refused here.
+    { const why = areaBlock(sel); if (why && !(why === 'NO_GO_ZONE' && active === 'd')) { setStatus(why === 'NO_GO_ZONE' ? 'noGo' : 'offIsland'); return; } }
     p.onSelect(active, sel);
     p.onText(active, sel.label);
     setResults([]); setStatus('idle');

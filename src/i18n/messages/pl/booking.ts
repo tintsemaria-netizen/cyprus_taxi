@@ -211,6 +211,10 @@ const booking: Catalog<typeof en> = {
   },
   pickupPoint: 'Odbiór tutaj tylko w jednym miejscu: {name}',
   pickupPoints: 'Odbiór tutaj tylko w punktach «{name}» — wybierz jeden:',
+  nogoDrop: "«{place}» jest w strefie zakazanej — taksówki tam nie wjeżdżają. Wysadzimy w najbliższym punkcie «{point}», dalej pieszo.",
+  nogoDropMany: "«{place}» jest w strefie zakazanej — taksówki tam nie wjeżdżają. Wybierz pobliski punkt wysiadania, dalej pieszo:",
+  nogoBare: "«{place}» jest w strefie zakazanej — taksówki tam nie jeżdżą. Wybierz inne miejsce.",
+  nogoOk: "OK",
   dropPoint: 'Wysiadanie tutaj tylko w jednym punkcie: {point}',
   dropPoints: 'Wysiadanie tutaj tylko w punktach «{name}» — wybierz jeden:',
   pickupAt: {

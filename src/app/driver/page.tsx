@@ -959,7 +959,8 @@ function FreeOrdersSection({ pos, onDuty, onTaken }: { pos: { lat: number; lng: 
   return (
     <div className="space-y-3">
       {!onDuty && <p className="rounded-[12px] border border-warn/40 bg-warn/10 p-3 text-sm text-warn">{t('driver.free.goOnline')}</p>}
-      {msg && <p className="rounded-[12px] border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{msg}</p>}
+      {/* «Заказ уже недоступен» — the red pop-up on top that goes away by itself (2026-11-29, operator). */}
+      {msg && <div className="relative h-0"><InlineError key={msg} text={msg} onClose={() => setMsg(null)} /></div>}
       {orders === null ? <p className="py-8 text-center text-sm text-muted">{t('common.loading')}</p>
         : orders.length === 0 ? <p className="py-8 text-center text-sm text-muted">{t('driver.free.empty')}</p>
         : orders.map((o) => {

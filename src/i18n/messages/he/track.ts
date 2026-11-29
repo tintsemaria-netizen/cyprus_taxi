@@ -20,6 +20,7 @@ const track: Catalog<typeof en> = {
   stopAdd: "הוספת העצירה",
   stopRepriceNote: "ההערכה מחושבת מחדש למסלול החדש; משלמים את הסכום הסופי לפי המונה.",
   dropoffChange: "שינוי",
+  zonePointsNogo: "«{place}» נמצא באזור אסור — מוניות לא נכנסות. בחרו נקודת הורדה קרובה, משם ברגל:",
   zonePoints: "לאזור הזה יש נקודות הורדה ואיסוף משלו — בחרו נקודה של «{name}»:",
   dropoffTitle: "לאן עכשיו?",
   dropoffNewPrice: "מחיר חדש: {fare}",

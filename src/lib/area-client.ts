@@ -34,6 +34,20 @@ export function areaBlock(p: { lat: number; lng: number }): 'OFF_ISLAND' | 'NO_G
   return null;
 }
 
+/** The bare no-go zone a point is in (its polygon, [lat, lng]) — to draw it for the passenger (2026-11-29). */
+export function noGoZoneAt(p: { lat: number; lng: number }): [number, number][] | null {
+  for (const z of zones) if (z.length >= 3 && pointInPolygon(p, z.map(([lat, lng]) => ({ lat, lng })))) return z;
+  return null;
+}
+/** A camera that shows a polygon and a point together: centre and zoom for a map about `px` wide (2026-11-29). */
+export function viewOf(pts: { lat: number; lng: number }[], px = 360): { lat: number; lng: number; zoom: number } {
+  const la = pts.map((x) => x.lat), ln = pts.map((x) => x.lng);
+  const lat = (Math.min(...la) + Math.max(...la)) / 2, lng = (Math.min(...ln) + Math.max(...ln)) / 2;
+  const span = Math.max(Math.max(...ln) - Math.min(...ln), (Math.max(...la) - Math.min(...la)) / Math.cos((lat * Math.PI) / 180), 0.002);
+  const zoom = Math.max(9, Math.min(17, Math.log2((360 * px) / (256 * span * 1.5))));
+  return { lat, lng, zoom };
+}
+
 /** All pickup territories — drawn on the passenger map all the time (2026-11-24, operator). */
 export const allTerritories = (): Territory[] => territories.filter((t) => !t.nogo && (t.points.length || t.dropPoints?.length)); // a bare territory (no points) is not drawn for the passenger
 /** The territory with drop-off points a destination is in, with the drop-off point it is on (if any) and the
@@ -52,8 +66,9 @@ export function dropTerritoryAt(p: { lat: number; lng: number }): { t: Territory
   }
   return null;
 }
-export const dropLabel = (t: Territory, i: number) => { const s = (t.dropPoints ?? [])[i]; return s?.name ? `${t.name} · ${s.name}` : t.name; };
-export const spotLabel = (t: Territory, i: number) => (t.points[i].name ? `${t.name} · ${t.points[i].name}` : t.name);
+// A no-go zone's own name («Запретная зона 1») is the admin's — the passenger sees only the point (2026-11-29).
+export const dropLabel = (t: Territory, i: number) => { const s = (t.dropPoints ?? [])[i]; return s?.name ? (t.nogo ? s.name : `${t.name} · ${s.name}`) : t.name; };
+export const spotLabel = (t: Territory, i: number) => (t.points[i].name ? (t.nogo ? t.points[i].name : `${t.name} · ${t.points[i].name}`) : t.name);
 
 /** The pickup territory a point is in — or, with `radiusM`, the one whose edge is that close (2026-11-24, operator:
  *  at island zoom the airport is a dot; a logo let go next to it, even over the sea beside it, goes to its point). */

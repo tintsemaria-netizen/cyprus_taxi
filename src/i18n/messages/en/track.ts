@@ -12,6 +12,7 @@ const track = {
   stopAdd: 'Add the stop',
   stopRepriceNote: 'The estimate is recalculated for the new route; you pay the final amount by the taximeter.',
   dropoffChange: "Change",
+  zonePointsNogo: "«{place}» is in a no-go zone — taxis do not enter it. Choose a drop-off point nearby, then on foot:",
   zonePoints: "This area has its own drop-off and pickup points — choose a point of «{name}»:",
   dropoffTitle: "Where to now?",
   dropoffNewPrice: "New price: {fare}",
