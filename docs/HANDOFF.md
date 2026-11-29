@@ -3570,3 +3570,11 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   detail timer end → ORDER_EXPIRED; shown as InlineError (2.5 s). Tests updated (free-orders.db, nogo-spots.db).
 - Not changed: pre-bookings detail «gone» stays generic (operator told).
 - Full vitest 545 pass / 1 skipped; tsc clean. Live ready; home chunk 1wwua7mk19c2i.js has nogo-plate. Not phone-tested.
+
+## 2026-11-29 — Deployed: island outline includes Episkopi / Sotira / Avdimou (merge 98284a7a)
+- src/lib/cyprus-island.ts: geoBoundaries lacked ≈31 km² of the western Akrotiri base (Episkopi Cantonment, Sotira,
+  Avdimou) → filled from Natural Earth 10 m land (+150 m, simplified), 2713 points. Test in cyprus-island.test.ts.
+- Compared the whole outline with NE land: no other big inland holes; thin coastal slivers (largest at the Karpas tip,
+  Cape Apostolos Andreas) are probably NE inaccuracy — told the operator.
+- Full vitest: 559 pass / 1 skipped, 1 one-off failure in workers.db retention (passes on rerun, unrelated).
+- Live: ready; a quote from Episkopi (34.6745, 32.893) to Limassol Marina is accepted (17.3 km).
