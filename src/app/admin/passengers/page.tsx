@@ -19,7 +19,8 @@ export default function Page() {
 
 function Passengers() {
   const { t, fmt } = useT();
-  const [q, setQ] = useState('');
+  // Opened from the search «🔍» with ?q= (2026-11-29): the person is already found.
+  const [q, setQ] = useState(() => (typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('q') ?? ''));
   const [data, setData] = useState<{ total: number; passengers: PassengerRow[] } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [rides, setRides] = useState<Ride[] | null>(null);

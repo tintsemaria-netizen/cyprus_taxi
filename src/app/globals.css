@@ -153,3 +153,7 @@ input[type='time']::-webkit-date-and-time-value, input[type='date']::-webkit-dat
 
 /* A new order fills the driver's screen (2026-11-26): the menu button in the top bar hides meanwhile. */
 html[data-driver-offer] [data-testid="driver-menu-btn"] { visibility: hidden; }
+
+/* A tool opened from the staff search «🔍» (2026-11-29): lit up for a moment on its page. */
+@keyframes ily-spot { 0%, 70% { box-shadow: 0 0 0 3px #C8FF46; } 100% { box-shadow: 0 0 0 3px transparent; } }
+.ily-spot { animation: ily-spot 4s ease-out; border-radius: 10px; }
