@@ -45,6 +45,9 @@ Confirmed beta target: https://cyprustaxi.ackedberryes.store on 92.39.53.229. Cl
   `max-h-[50dvh]` for lists) and let the content scroll inside, header / title and its main button staying in view.
   If it loads data after opening, keep it in view when it grows (driver `MenuRow` does this with a ResizeObserver).
   Check new windows on a 320×480 screen before showing the operator.
+- Approvals never block (2026-11-29): when a change needs someone else's approval (superadmin, owner), the person
+  asking can send any number of requests one after another — never «wait until the first is decided». Each request
+  keeps only what it changes and is applied on top of what is active when it is approved.
 - Resumed apps (2026-11-22): installed phone apps are resumed, not reloaded. A screen that loads data or the position
   once must refresh when it comes back (`useRefreshOnReturn` from `src/components/useRefreshOnReturn.ts`).
 

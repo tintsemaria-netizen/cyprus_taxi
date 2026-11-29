@@ -1292,7 +1292,8 @@ model CarDocument {
 }
 
 // Tariffs in the admin (2026-11-29, operator): our own price settings, versioned. An admin proposes, the superadmin
-// approves (the superadmin's own change is active at once). The published Cyprus meter is NOT here — it is fixed in
+// approves (the superadmin's own change is active at once). A proposal keeps only the numbers it changes (a patch),
+// so any number of proposals can wait and each is applied on top of the tariff active when it is approved. The published Cyprus meter is NOT here — it is fixed in
 // src/lib/tariff.ts (regulated). Orders keep the price they were quoted with (quote snapshot carries the version).
 enum TariffStatus {
   PROPOSED

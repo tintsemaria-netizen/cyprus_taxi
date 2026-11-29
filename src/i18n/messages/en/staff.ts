@@ -683,7 +683,7 @@ const staff = {
     misc: 'Other', commissionPct: 'IL-Y commission, %', commissionHint: 'Not used yet.',
     note: 'Comment (why we change it)', propose: 'Send for approval', saveOwner: 'Save — active at once',
     sent: 'Sent to the superadmin for approval.', saved: 'Saved. The new prices are active.', same: 'Nothing changed.',
-    pendingExists: 'A tariff is already waiting for approval.', range: 'A number is out of the allowed range: {f}.',
+    range: 'A number is out of the allowed range: {f}.',
     pendingTitle: 'Waiting for approval', pendingBy: 'Proposed by {who} · {at}', approve: 'Approve', reject: 'Reject', waiting: 'Waiting for the superadmin',
     textsNote: 'The texts change with the price by themselves: ⓘ notes, /welcome, driver and passenger hints, push messages — in every language.',
     oldOrders: 'Orders already made keep their price and discount.', history: 'History', changedTo: '{from} → {to}',

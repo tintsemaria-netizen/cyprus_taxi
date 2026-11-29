@@ -24,6 +24,6 @@ CREATE UNIQUE INDEX "TariffVersion_version_key" ON "TariffVersion"("version");
 CREATE INDEX "TariffVersion_status_idx" ON "TariffVersion"("status");
 
 
--- At most one active tariff and one waiting for approval (raw SQL: Prisma cannot express partial indexes).
+-- At most one active tariff (raw SQL: Prisma cannot express partial indexes). Any number may wait for approval
+-- (operator 2026-11-29: an admin never waits for the superadmin before making the next change).
 CREATE UNIQUE INDEX "TariffVersion_one_active" ON "TariffVersion"("status") WHERE "status" = 'ACTIVE';
-CREATE UNIQUE INDEX "TariffVersion_one_proposed" ON "TariffVersion"("status") WHERE "status" = 'PROPOSED';

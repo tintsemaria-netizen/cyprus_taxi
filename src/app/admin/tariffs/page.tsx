@@ -20,7 +20,7 @@ interface Page {
   active: { version: number; values: TariffValues };
   limits: Record<Key, [number, number]>;
   canDecide: boolean;
-  pending: { id: string; version: number; note: string | null; proposedAt: string; proposedBy: string; values: TariffValues; diff: Diff[] } | null;
+  pending: { id: string; version: number; note: string | null; proposedAt: string; proposedBy: string; diff: Diff[] }[];
   history: { id: string; version: number; status: 'ACTIVE' | 'SUPERSEDED' | 'REJECTED'; note: string | null; proposedBy: string; decidedBy: string | null; at: string; diff: Diff[] }[];
 }
 
@@ -66,14 +66,13 @@ function Tariffs() {
     } catch (e) {
       if (e instanceof ApiRequestError) {
         const f = Object.keys(e.body.fieldErrors ?? {})[0];
-        setMsg({ ok: false, text: e.status === 409 ? t('staff.tariffs.pendingExists') : f && f !== '_' ? t('staff.tariffs.range', { f: t(`staff.tariffs.${f}` as MsgKey) }) : t('staff.tariffs.same') });
+        setMsg({ ok: false, text: f && f !== '_' ? t('staff.tariffs.range', { f: t(`staff.tariffs.${f}` as MsgKey) }) : t('staff.tariffs.same') });
       }
     } finally { setBusy(false); }
   }
-  async function decide(action: 'approve' | 'reject') {
-    if (!p?.pending) return;
+  async function decide(id: string, action: 'approve' | 'reject') {
     setBusy(true); setMsg(null);
-    try { await api(`/admin/tariffs/${p.pending.id}`, { method: 'POST', body: { action } }); await load(); }
+    try { await api(`/admin/tariffs/${id}`, { method: 'POST', body: { action } }); await load(); }
     catch { /* shown by the reload */ } finally { setBusy(false); }
   }
 
@@ -92,21 +91,22 @@ function Tariffs() {
       </h1>
       <p className="mt-1 text-sm text-muted">{t('staff.tariffs.sub')}</p>
 
-      {p.pending && (
-        <section className="card mt-4 border-warn/60 p-4" data-testid="tariff-pending">
+      {/* Any number of proposals can wait (operator 2026-11-29): each shows only what it changes. */}
+      {p.pending.map((pp) => (
+        <section key={pp.id} className="card mt-4 border-warn/60 p-4" data-testid="tariff-pending">
           <div className="text-xs font-semibold uppercase tracking-wide text-warn">{t('staff.tariffs.pendingTitle')}</div>
-          <div className="mt-1 text-sm">{t('staff.tariffs.pendingBy', { who: p.pending.proposedBy, at: when(p.pending.proposedAt) })}</div>
-          {p.pending.note && <div className="mt-1 text-sm text-muted">«{p.pending.note}»</div>}
-          <div className="mt-2 divide-y divide-edge">{diffRows(p.pending.diff)}</div>
+          <div className="mt-1 text-sm">{t('staff.tariffs.pendingBy', { who: pp.proposedBy, at: when(pp.proposedAt) })}</div>
+          {pp.note && <div className="mt-1 text-sm text-muted">«{pp.note}»</div>}
+          <div className="mt-2 divide-y divide-edge">{diffRows(pp.diff)}</div>
           <p className="mt-2 text-xs text-muted">{t('staff.tariffs.textsNote')} {t('staff.tariffs.oldOrders')}</p>
           {p.canDecide ? (
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" className="btn-primary" disabled={busy} onClick={() => void decide('approve')} data-testid="tariff-approve">{t('staff.tariffs.approve')}</button>
-              <button type="button" className="rounded-[12px] border border-danger px-4 py-2.5 font-medium text-danger" disabled={busy} onClick={() => void decide('reject')} data-testid="tariff-reject">{t('staff.tariffs.reject')}</button>
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => void decide(pp.id, 'approve')} data-testid="tariff-approve">{t('staff.tariffs.approve')}</button>
+              <button type="button" className="rounded-[12px] border border-danger px-4 py-2.5 font-medium text-danger" disabled={busy} onClick={() => void decide(pp.id, 'reject')} data-testid="tariff-reject">{t('staff.tariffs.reject')}</button>
             </div>
           ) : <div className="mt-3 text-sm text-warn">⏳ {t('staff.tariffs.waiting')}</div>}
         </section>
-      )}
+      ))}
 
       <section className="card mt-4 p-4">
         <div className="text-xs font-semibold uppercase tracking-wide text-muted">{t('staff.tariffs.regulated')}</div>
@@ -149,7 +149,7 @@ function Tariffs() {
           <input className="field mt-1" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} data-testid="tariff-note" /></label>
         {changed.length > 0 && <p className="mt-2 text-xs text-muted">{t('staff.tariffs.textsNote')} {t('staff.tariffs.oldOrders')}</p>}
         {msg && <p className={`mt-3 rounded-[12px] border px-3 py-2 text-sm ${msg.ok ? 'border-accent/40 bg-accent/10' : 'border-danger/50 bg-danger/10 text-danger'}`} data-testid="tariff-msg">{msg.text}</p>}
-        <button type="button" className="btn-primary mt-3 w-full" disabled={busy || changed.length === 0 || (!!p.pending && !p.canDecide)} onClick={() => void submit()} data-testid="tariff-submit">
+        <button type="button" className="btn-primary mt-3 w-full" disabled={busy || changed.length === 0} onClick={() => void submit()} data-testid="tariff-submit">
           {t(p.canDecide ? 'staff.tariffs.saveOwner' : 'staff.tariffs.propose')}
         </button>
       </section>

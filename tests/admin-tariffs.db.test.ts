@@ -37,18 +37,23 @@ describe('admin tariffs', () => {
     expect(await proposeTariff(adminId, false, { ...DEFAULT_TARIFF_VALUES }, null)).toMatchObject({ ok: false, code: 'SAME' });
   });
 
-  it('an admin proposal changes nothing until the superadmin approves; only one waits', async () => {
-    const r = await proposeTariff(adminId, false, { ...DEFAULT_TARIFF_VALUES, shareDiscountPct: 25 }, 'test');
-    expect(r).toMatchObject({ ok: true, status: 'PROPOSED' });
+  it('an admin proposal changes nothing until approved; many can wait; approving one does not undo another', async () => {
+    const r1 = await proposeTariff(adminId, false, { ...DEFAULT_TARIFF_VALUES, shareDiscountPct: 25 }, 'test');
+    expect(r1).toMatchObject({ ok: true, status: 'PROPOSED' });
     expect(config.share.discountPct).toBe(DEFAULT_TARIFF_VALUES.shareDiscountPct);
-    expect(await proposeTariff(adminId, false, { ...DEFAULT_TARIFF_VALUES, shareDiscountPct: 20 }, null)).toMatchObject({ ok: false, code: 'PENDING' });
+    // A second one at once (operator: never wait for the first approval).
+    const r2 = await proposeTariff(adminId, false, { ...DEFAULT_TARIFF_VALUES, lateCancelFeeCents: 450 }, null);
+    expect(r2).toMatchObject({ ok: true, status: 'PROPOSED' });
     const page = await tariffPage(true);
-    expect(page.pending?.diff).toEqual([{ key: 'shareDiscountPct', from: DEFAULT_TARIFF_VALUES.shareDiscountPct, to: 25 }]);
-    expect(page.pending?.proposedBy).toBe('Tariff Admin');
-    expect(await decideTariff(ownerId, page.pending!.id, true)).toBe('OK');
-    expect(config.share.discountPct).toBe(25);
+    expect(page.pending).toHaveLength(2);
+    expect(page.pending[0].diff).toEqual([{ key: 'shareDiscountPct', from: DEFAULT_TARIFF_VALUES.shareDiscountPct, to: 25 }]);
+    expect(page.pending[0].proposedBy).toBe('Tariff Admin');
+    expect(await decideTariff(ownerId, page.pending[0].id, true)).toBe('OK');
+    expect(await decideTariff(ownerId, page.pending[1].id, true)).toBe('OK');
+    expect(config.share.discountPct).toBe(25); // the second approval kept the first one's change
+    expect(config.dispatch.lateCancelFeeCents).toBe(450);
     expect(activeTariff().version).toBeGreaterThan(0);
-    expect(await decideTariff(ownerId, page.pending!.id, true)).toBe('NOT_FOUND');
+    expect(await decideTariff(ownerId, page.pending[0].id, true)).toBe('NOT_FOUND');
   });
 
   it('the superadmin change is active at once and moves the meter and the quote version', async () => {
@@ -66,7 +71,7 @@ describe('admin tariffs', () => {
   it('a rejected proposal changes nothing', async () => {
     const r = await proposeTariff(adminId, false, { ...activeTariff().values, xlPct: 50 }, null);
     expect(r.ok).toBe(true);
-    const id = (await tariffPage(true)).pending!.id;
+    const id = (await tariffPage(true)).pending[0].id;
     expect(await decideTariff(ownerId, id, false)).toBe('OK');
     expect(TARIFF.xlPct).toBe(0.4);
   });

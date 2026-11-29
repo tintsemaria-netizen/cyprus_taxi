@@ -19,8 +19,7 @@ export async function POST(req: Request) {
   const r = await proposeTariff(ctx.user.id, !!ctx.user.isOwner, body.values, typeof body.note === 'string' ? body.note : null);
   if (!r.ok) {
     if (r.code === 'FIELD') return Errors.validation({ [r.field ?? '_']: 'Out of range.' });
-    if (r.code === 'SAME') return Errors.validation({ _: 'Nothing changed.' });
-    return Errors.conflict('A tariff is already waiting for approval.');
+    return Errors.validation({ _: 'Nothing changed.' });
   }
   return apiOk(r);
 }

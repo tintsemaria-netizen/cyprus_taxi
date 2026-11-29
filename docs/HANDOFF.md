@@ -1,5 +1,12 @@
 # Session handoff
 
+## 2026-11-29 — Staff search «🔍» and admin «Тарифы»
+
+- Search: magnifier in the staff top bar (admin, dispatcher, fleet owner) → src/components/staff/StaffSearch.tsx, /api/v1/staff/search (src/server/staff-search.ts). Groups: tools, menu, orders, drivers, clients, cars, fleets, applications, zones. Roles: fleet owner only own drivers/cars/orders, no tools; dispatcher only /dispatch links. Phones «•••• 1234» except the superadmin (full). Cyrillic/Greek → Latin (src/lib/translit.ts). Tools list src/components/staff/searchTools.ts, spotlight via sessionStorage `ily-search-find`. Searches that find people → AuditEvent STAFF_SEARCH (count only).
+- Tariffs: /admin/tariffs, model TariffVersion (migration 20261129150000_tariff_versions). Admin proposals are patches, any number may wait (operator rule, CLAUDE.md «Approvals never block»); superadmin approves/rejects; his own change is active at once. src/server/tariff-store.ts applies the active version to TARIFF (markup, XL) and config.dispatch / config.share (fees, co-rider discount) in every process (instrumentation, 30 s refresh); apps via TariffSync (/public/config `tariff`). Published meter, luggage and holiday read-only. Commission % stored, not used yet (operator: undecided).
+- Next (operator-approved mockups, in order): complaints/tickets + support bot + lost item flow (no money offers), temporary block with reason, driver announcements + bell (banner during a trip), view-as-driver (superadmin only, no warning), our accountant (company turnover, own periods) + driver's accountant (by e-mail, own periods), fleet payouts + expiring documents. Mockups /tmp/mk (not in Git).
+- Tests: tsc, build, full vitest; tests/staff-search.db, search-tools, admin-tariffs.db.
+
 ## 2026-11-29 — Driver trip detail: end reasons, km, waiting
 
 - Trip list/detail: `endKind` (PASSENGER / NO_SHOW / DRIVER / SYSTEM) replaces raw `cancelled` releaseReason; RouteLines address frame; class badge translated (also driver register page).
