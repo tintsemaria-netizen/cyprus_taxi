@@ -22,6 +22,8 @@ import type { MsgKey } from '@/i18n/I18nProvider';
 import { useSheetDrag } from '@/components/useSheetDrag';
 import { PlacesInput, type Selected } from '@/components/booking/PlacesInput';
 import { fareRangeText } from '@/lib/price-type';
+import { InlineError } from '@/components/InlineError';
+import { loadNoGo, areaBlock, dropTerritoryAt, dropLabel, type Territory } from '@/lib/area-client';
 import { DoneReceipt } from '@/components/track/DoneReceipt';
 import { ShareProposalCard, SharedBadge, type ShareProposalView, type SharedView } from '@/components/share/SharePassenger';
 
@@ -723,6 +725,15 @@ function TrackRoute({ view, editable, canAddStop = true, canChangeDropoff = fals
   ];
   // «Добавить остановку» is a button under the box now, not a row inside it (operator 2026-11-26: «занимает много места»).
   const canAdd = !view.stop && editable && canAddStop;
+  const [stopZone, setStopZone] = useState<Territory | null>(null);
+  async function pickStop(x: Selected | null) {
+    setSel(null); setErr(null); setStopZone(null);
+    if (!x) return;
+    const c = await rideSpotCheck('stop', x);
+    if ('zone' in c) { setStopZone(c.zone); return; }
+    if ('block' in c) { setErr(t(`errors.${c.block}` as MsgKey)); return; }
+    setSel(c.label ? { ...x, label: c.label } : x);
+  }
   async function save(stop: Selected | null) {
     setBusy(true); setErr(null);
     try {
@@ -775,7 +786,7 @@ function TrackRoute({ view, editable, canAddStop = true, canChangeDropoff = fals
             className="ms-auto shrink-0 rounded-full border border-danger/50 px-3 py-1 text-xs font-medium text-danger hover:bg-danger/10">{t('track.cancelShort')}</button>}
         </div>
       )}
-      {err && !picking && <p className="mt-1 text-xs text-danger">{err}</p>}
+      {err && !picking && <div className="relative"><InlineError key={err} text={err} onClose={() => setErr(null)} /></div>}
       {changingDrop && <ChangeDropoffSheet onClose={() => setChangingDrop(false)} onDone={() => { setChangingDrop(false); onChanged(); }} />}
       {picking && (
         <div className="fixed inset-0 z-[70] [&>*]:max-h-[calc(100dvh-1.5rem)] [&>*]:overflow-y-auto flex items-end justify-center bg-black/55 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={t('booking.form.addStop')}
@@ -785,15 +796,52 @@ function TrackRoute({ view, editable, canAddStop = true, canChangeDropoff = fals
               <h2 className="text-lg font-bold">{t('booking.form.addStop')}</h2>
               <button type="button" onClick={() => setPicking(false)} aria-label={t('track.closeToStart')} className="flex h-10 w-10 items-center justify-center rounded-full text-2xl text-muted">×</button>
             </div>
-            <div className="mt-3">
-              <PlacesInput kind="Stop" value={sel} text={text} onText={setText} onSelect={setSel} autoFocus />
+            <div className="relative mt-3">
+              <PlacesInput kind="Stop" value={sel} text={text} onText={setText} onSelect={(x) => void pickStop(x)} autoFocus />
+              {err && <InlineError key={err} text={err} onClose={() => setErr(null)} />}
             </div>
+            {stopZone && <ZonePointChooser zone={stopZone} onPick={(x) => { setText(x.label); void pickStop(x); }} />}
             <p className="mt-2 text-xs text-muted">{t('track.stopRepriceNote')}</p>
-            {err && <p className="mt-1 text-xs text-danger">{err}</p>}
             <button type="button" className="btn-primary mt-3 w-full" disabled={!sel || busy} onClick={() => sel && void save(sel)}>{busy ? t('common.loading') : t('track.stopAdd')}</button>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Where a new drop-off / stop in the ride may go (2026-11-29, operator): a zone with drop-off and pickup points →
+ * «у этой зоны есть точки высадки и посадки», the map zoomed on them, pick one; a bare no-go zone → «запретная
+ * зона»; anywhere else → fine. A stop in an airport territory (not a no-go zone) stays where it is.
+ */
+async function rideSpotCheck(kind: 'dropoff' | 'stop', p: { lat: number; lng: number }): Promise<{ zone: Territory } | { block: 'NO_GO_ZONE' | 'OFF_ISLAND' } | { label: string | null }> {
+  await loadNoGo();
+  const dz = dropTerritoryAt(p);
+  if (dz && (kind === 'dropoff' || dz.t.nogo)) return dz.on >= 0 ? { label: dropLabel(dz.t, dz.on) } : { zone: dz.t };
+  const b = areaBlock(p);
+  return b ? { block: b } : { label: null };
+}
+
+function ZonePointChooser({ zone, onPick }: { zone: Territory; onPick: (s: Selected) => void }) {
+  const { t } = useT();
+  const pts = zone.dropPoints ?? [];
+  const markers = useMemo<MapMarker[]>(() => pts.map((x, i) => ({ id: `z${i}`, kind: 'dropoff', lat: x.lat, lng: x.lng, label: x.name || zone.name, noFit: true })), [pts, zone.name]);
+  // Centred on the points, close in (the markers do not «fit» — that would stop at city zoom).
+  const mid = useMemo(() => ({ lat: pts.reduce((a, x) => a + x.lat, 0) / Math.max(1, pts.length), lng: pts.reduce((a, x) => a + x.lng, 0) / Math.max(1, pts.length) }), [pts]);
+  return (
+    <div className="mt-3 rounded-[12px] border border-[#FFC83D]/60 bg-[#FFC83D]/10 p-3" data-testid="zone-points">
+      <p className="text-sm font-medium text-ink">{t('track.zonePoints', { name: zone.name })}</p>
+      {/* The map zoomed on the zone's points (operator: «камера увеличена на точку высадки»). */}
+      <div className="mt-2 h-40 overflow-hidden rounded-[10px] border border-edge">
+        <AutoMapView markers={markers} center={mid} zoom={pts.length > 1 ? 16 : 17} interactive fitPadding={{ top: 30, right: 30, bottom: 30, left: 30 }} className="h-full w-full" />
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {pts.map((x, i) => (
+          <button key={i} type="button" data-testid="zone-point" onClick={() => onPick({ lat: x.lat, lng: x.lng, label: dropLabel(zone, i) } as Selected)}
+            className="rounded-full border border-[#FFC83D] px-3 py-1.5 text-sm font-semibold text-ink hover:bg-[#FFC83D]/20">{x.name || zone.name}</button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -808,10 +856,16 @@ function ChangeDropoffSheet({ onClose, onDone }: { onClose: () => void; onDone: 
   const [prev, setPrev] = useState<DropPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const pick = async (s: Selected | null) => {
-    setSel(s); setPrev(null); setErr(null);
-    if (!s) return;
+  const [zone, setZone] = useState<Territory | null>(null);
+  const pick = async (s0: Selected | null) => {
+    setSel(s0); setPrev(null); setErr(null); setZone(null);
+    if (!s0) return;
     setBusy(true);
+    const c = await rideSpotCheck('dropoff', s0);
+    if ('zone' in c) { setZone(c.zone); setSel(null); setBusy(false); return; }
+    if ('block' in c) { setErr(t(`errors.${c.block}` as MsgKey)); setSel(null); setBusy(false); return; }
+    const s = c.label ? { ...s0, label: c.label } : s0;
+    setSel(s);
     try { setPrev(await api<DropPreview>('/tracking/dropoff', { method: 'POST', body: { lat: s.lat, lng: s.lng, label: s.label } })); }
     catch (e) { setErr(e instanceof ApiRequestError ? tError(e) : t('common.somethingWrong')); }
     finally { setBusy(false); }
@@ -832,9 +886,11 @@ function ChangeDropoffSheet({ onClose, onDone }: { onClose: () => void; onDone: 
           <h2 className="text-lg font-bold">{t('track.dropoffTitle')}</h2>
           <button type="button" onClick={onClose} aria-label={t('common.close')} className="flex h-10 w-10 items-center justify-center rounded-full text-2xl text-muted">×</button>
         </div>
-        <div className="mt-3">
+        <div className="relative mt-3">
           <PlacesInput kind="To" value={sel} text={text} onText={setText} onSelect={(s) => void pick(s)} autoFocus />
+          {err && <InlineError key={err} text={err} onClose={() => setErr(null)} />}
         </div>
+        {zone && <ZonePointChooser zone={zone} onPick={(x) => { setText(x.label); void pick(x); }} />}
         {busy && !prev && <p className="mt-3 text-sm text-muted">{t('common.loading')}</p>}
         {prev && (
           <div className="mt-3 rounded-[12px] border border-edge-strong bg-elevated p-3" data-testid="dropoff-price">
@@ -843,7 +899,6 @@ function ChangeDropoffSheet({ onClose, onDone }: { onClose: () => void; onDone: 
             <p className="mt-2 text-xs text-muted">{t('track.dropoffNote')}</p>
           </div>
         )}
-        {err && <p className="mt-2 text-xs text-danger">{err}</p>}
         <button type="button" className="btn-primary mt-3 min-h-[52px] w-full" disabled={!prev || busy} onClick={() => void confirm()} data-testid="dropoff-confirm">
           {busy && prev ? t('common.loading') : t('track.dropoffConfirm')}
         </button>

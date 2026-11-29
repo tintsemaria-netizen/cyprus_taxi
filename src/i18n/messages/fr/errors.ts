@@ -63,6 +63,7 @@ const errors: Catalog<typeof en> = {
   DECLINED_BEFORE: 'ce passager a déjà refusé',
   BUSY: 'ce trajet a déjà une proposition',
   DRIVER_ACCOUNT: "le covoyage est réservé aux passagers",
+  PAIRED_ELSEWHERE: "Ce co-passager voyage déjà avec un autre co-passager.",
   GONE: "ce trajet n’est plus disponible",
   PREBOOK_STARTED: 'Le trajet réservé a commencé — l’arrêt ne peut plus être modifié.',
   QUOTE_EXPIRED: "L’estimation du prix a expiré. Veuillez vérifier la nouvelle estimation.",

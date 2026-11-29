@@ -98,6 +98,17 @@ async function activeGroupOf(db: Tx | typeof prisma, bookingId: string) {
   return db.shareGroup.findFirst({ where: { OR: [{ activeHostBookingId: bookingId }, { activeGuestBookingId: bookingId }] } });
 }
 
+/** Is this ride already with ANOTHER co-rider — paired, or in an open proposal with someone else? (2026-11-29,
+ *  operator: say «этот попутчик уже занят другим попутчиком» instead of a vague «no longer open».) */
+export async function pairedElsewhere(bookingId: string, notGroupId?: string): Promise<boolean> {
+  const g = await prisma.shareGroup.findFirst({ where: {
+    ...(notGroupId ? { id: { not: notGroupId } } : {}),
+    OR: [{ activeHostBookingId: bookingId }, { activeGuestBookingId: bookingId },
+      { status: 'PROPOSED', OR: [{ hostBookingId: bookingId }, { guestBookingId: bookingId }] }],
+  }, select: { id: true } });
+  return !!g;
+}
+
 // ---------------------------------------------------------------------------------------------
 // LIVE: propose a running trip to a new searching booking
 // ---------------------------------------------------------------------------------------------
@@ -332,7 +343,11 @@ export async function answerShare(groupId: string, party: ShareParty, accept: bo
     } else if (party.bookingId === grp.hostBookingId) field = 'hostAnswer';
     else if (party.bookingId === grp.guestBookingId && grp.mode === 'PREBOOK') field = 'guestAnswer';
     else return fail(403, 'FORBIDDEN', 'Not your proposal.');
-    if (grp.status !== 'PROPOSED') return fail(409, 'GONE', 'This proposal is no longer open.');
+    if (grp.status !== 'PROPOSED') {
+      const other = party.kind === 'DRIVER' || party.bookingId === grp.hostBookingId ? grp.guestBookingId : grp.hostBookingId;
+      if (await pairedElsewhere(other, grp.id)) return fail(409, 'PAIRED_ELSEWHERE', 'This co-rider is already riding with another co-rider.');
+      return fail(409, 'GONE', 'This proposal is no longer open.');
+    }
     if (grp.expiresAt <= now) {
       await closeGroupTx(tx, grp.id, 'EXPIRED', 'no answer in time');
       return fail(409, 'EXPIRED', 'Time to answer is over.');

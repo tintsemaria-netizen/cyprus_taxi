@@ -20,6 +20,7 @@ const track: Catalog<typeof en> = {
   stopAdd: "Dodaj przystanek",
   stopRepriceNote: "Wycena zostanie przeliczona dla nowej trasy; ostateczną kwotę płacisz według taksometru.",
   dropoffChange: "Zmień",
+  zonePoints: "Ta strefa ma własne punkty wysiadania i wsiadania — wybierz punkt «{name}»:",
   dropoffTitle: "Dokąd teraz?",
   dropoffNewPrice: "Nowa cena: {fare}",
   dropoffWas: "było {fare}",

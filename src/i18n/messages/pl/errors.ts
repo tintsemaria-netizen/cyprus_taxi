@@ -63,6 +63,7 @@ const errors: Catalog<typeof en> = {
   DECLINED_BEFORE: 'ten pasażer już odmówił',
   BUSY: 'ten przejazd ma już propozycję',
   DRIVER_ACCOUNT: "wspólne przejazdy są dla pasażerów",
+  PAIRED_ELSEWHERE: "Ten współpasażer jedzie już z innym współpasażerem.",
   GONE: "ten przejazd nie jest już dostępny",
   PREBOOK_STARTED: 'Zarezerwowany przejazd już się zaczął — przystanku nie można zmienić.',
   QUOTE_EXPIRED: "Wycena wygasła. Sprawdź nową wycenę.",

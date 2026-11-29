@@ -20,6 +20,7 @@ const track: Catalog<typeof en> = {
   stopAdd: "إضافة التوقف",
   stopRepriceNote: "يُعاد حساب التقدير للمسار الجديد؛ تدفع المبلغ النهائي وفق العدّاد.",
   dropoffChange: "تغيير",
+  zonePoints: "لهذه المنطقة نقاط نزول وصعود خاصة — اختر نقطة «{name}»:",
   dropoffTitle: "إلى أين الآن؟",
   dropoffNewPrice: "السعر الجديد: {fare}",
   dropoffWas: "كان {fare}",
