@@ -3551,3 +3551,15 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
 - Not changed: «Свободные» «заказ уже взяли» plate (operator did not choose it yet).
 - Full vitest 545 pass / 1 skipped; tsc clean. Live ready; track chunk 20yl7e3qbh0h-.js has zone-points.
   Checked locally with screenshots (drop-off at Larnaca airport → chooser → Вылет → price). Not phone-tested.
+
+## 2026-11-29 — Deployed: red no-go plate + free-order reasons (merge 637b080c)
+- BookingApp: destination in a no-go zone → red plate 2.5 s, no button: with points «Это запретная зона — высадим в
+  ближайшей точке высадки для этой зоны» (snapped to the nearest), bare «… такси туда не ездит. Выберите другое
+  место» (destination cleared). The zone is drawn red (#E5484D) and the camera shows zone + point (area-client
+  `viewOf`, `noGoZoneAt`) until another destination. RouteEditor lets a no-go DESTINATION through (pickup/stop still
+  refused there). Passenger labels: a no-go zone's point name only (client dropLabel/spotLabel, server nearestOf).
+- TrackApp ZonePointChooser: red + track.zonePointsNogo for no-go zones.
+- Free orders: claim/detail return ORDER_TAKEN / ORDER_EXPIRED / ORDER_GONE (`goneReason`, `goneReasonOf`);
+  detail timer end → ORDER_EXPIRED; shown as InlineError (2.5 s). Tests updated (free-orders.db, nogo-spots.db).
+- Not changed: pre-bookings detail «gone» stays generic (operator told).
+- Full vitest 545 pass / 1 skipped; tsc clean. Live ready; home chunk 1wwua7mk19c2i.js has nogo-plate. Not phone-tested.
