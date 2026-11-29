@@ -832,7 +832,7 @@ function ZonePointChooser({ zone, place, onPick }: { zone: Territory; place: str
   return (
     // A no-go zone is RED and says why (2026-11-29, operator); an airport-type zone stays yellow.
     <div className={`mt-3 rounded-[12px] border p-3 ${zone.nogo ? 'border-[#E5484D] bg-[#3A1416]/90' : 'border-[#FFC83D]/60 bg-[#FFC83D]/10'}`} data-testid="zone-points">
-      <p className="text-sm font-medium text-ink">{zone.nogo ? `⛔ ${t('track.zonePointsNogo', { place })}` : t('track.zonePoints', { name: zone.name })}</p>
+      <p className="text-sm font-medium text-ink">{zone.nogo ? `⛔ ${t('track.zonePointsNogo')}` : t('track.zonePoints', { name: zone.name })}</p>
       {/* The map zoomed on the zone's points (operator: «камера увеличена на точку высадки»). */}
       <div className="mt-2 h-40 overflow-hidden rounded-[10px] border border-edge">
         <AutoMapView markers={markers} center={mid} zoom={pts.length > 1 ? 16 : 17} interactive fitPadding={{ top: 30, right: 30, bottom: 30, left: 30 }} className="h-full w-full" />

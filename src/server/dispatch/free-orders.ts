@@ -170,8 +170,8 @@ export async function claimFreeOrder(bookingId: string, driverId: string, now: D
       const booking = await tx.booking.findUnique({ where: { id: bookingId } });
       if (!booking) return err(404, 'NOT_FOUND', 'Ride not found.');
       const job = await tx.dispatchJob.findUnique({ where: { bookingId } });
-      if (booking.status !== 'SEARCHING' || !job?.openedAt || job.deadlineAt < now) return err(409, 'ORDER_GONE', 'This ride is no longer available.');
-      if (await tx.driverOffer.findFirst({ where: { activeBookingId: bookingId } })) return err(409, 'ORDER_GONE', 'This ride is no longer available.');
+      if (booking.status !== 'SEARCHING' || !job?.openedAt || job.deadlineAt < now) { const w = goneReason(booking.status, job?.deadlineAt ?? null, now); return err(409, w, GONE_TEXT[w]); }
+      if (await tx.driverOffer.findFirst({ where: { activeBookingId: bookingId } })) return err(409, 'ORDER_TAKEN', GONE_TEXT.ORDER_TAKEN); // being offered to another driver right now
 
       const driver = await tx.driver.findUnique({ where: { id: driverId }, include: { user: true } });
       if (!driver || !driver.active || !driver.user.active || !driver.onDuty || !canWork(driver)) return err(409, 'DRIVER_INELIGIBLE', 'Go online to take rides.');
@@ -207,4 +207,23 @@ export async function claimFreeOrder(bookingId: string, driverId: string, now: D
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') return err(409, 'DRIVER_BUSY', 'Capacity was just taken.');
     throw e;
   }
+}
+
+/** Why a free order can no longer be taken (2026-11-29, operator: «взяли — пиши взяли, недоступен — недоступен,
+ *  время истекло — время истекло»). */
+export type GoneCode = 'ORDER_TAKEN' | 'ORDER_EXPIRED' | 'ORDER_GONE';
+export const GONE_TEXT: Record<GoneCode, string> = {
+  ORDER_TAKEN: 'Another driver has taken this ride.',
+  ORDER_EXPIRED: 'The time for this ride has run out.',
+  ORDER_GONE: 'This ride is no longer available.',
+};
+export function goneReason(status: string, deadlineAt: Date | null, now: Date): GoneCode {
+  if (['ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS', 'COMPLETED'].includes(status)) return 'ORDER_TAKEN';
+  if (status === 'NO_DRIVER' || (status === 'SEARCHING' && deadlineAt && deadlineAt < now)) return 'ORDER_EXPIRED';
+  return 'ORDER_GONE'; // cancelled by the passenger, or not open any more
+}
+/** The reason for a ride id that is not on the board (for the details screen). */
+export async function goneReasonOf(bookingId: string): Promise<GoneCode> {
+  const [b, job] = await Promise.all([prisma.booking.findUnique({ where: { id: bookingId }, select: { status: true } }), prisma.dispatchJob.findUnique({ where: { bookingId }, select: { deadlineAt: true } })]);
+  return b ? goneReason(b.status, job?.deadlineAt ?? null, new Date()) : 'ORDER_GONE';
 }

@@ -684,6 +684,7 @@ export default function BookingApp() {
   const [nogo, setNogo] = useState<{ place: string; zone: Territory | null; polygon: [number, number][] } | null>(null);
   const [nogoView, setNogoView] = useState<{ polygon: [number, number][]; point: { lat: number; lng: number } | null } | null>(null);
   const shortPlace = (l: string) => l.split(',')[0].trim();
+  const dropoffRef2 = useRef(dropoff); dropoffRef2.current = dropoff;
   useEffect(() => {
     if (dropTerr && dropTerr.on < 0) {
       if (dropTerr.t.nogo && dropoff) { setNogo({ place: shortPlace(dropoff.label), zone: dropTerr.t, polygon: dropTerr.t.polygon }); setNogoView(null); }
@@ -703,11 +704,15 @@ export default function BookingApp() {
     const pt = nogoView.point;
     if (pt ? !dropoff || Math.abs(dropoff.lat - pt.lat) > 1e-6 || Math.abs(dropoff.lng - pt.lng) > 1e-6 : !!dropoff) setNogoView(null);
   }, [dropoff, nogoView]);
-  const nogoOk = () => {
+  // The plate goes after 2.5 s; the red zone and the point stay on the map.
+  useEffect(() => {
     if (!nogo) return;
-    setNogoView({ polygon: nogo.polygon, point: nogo.zone && dropoff ? { lat: dropoff.lat, lng: dropoff.lng } : null });
-    setNogo(null);
-  };
+    const id = window.setTimeout(() => {
+      setNogoView({ polygon: nogo.polygon, point: nogo.zone && dropoffRef2.current ? { lat: dropoffRef2.current.lat, lng: dropoffRef2.current.lng } : null });
+      setNogo(null);
+    }, 2500);
+    return () => window.clearTimeout(id);
+  }, [nogo]);
   const nogoCam = useMemo(() => {
     const v = nogoView ?? (nogo ? { polygon: nogo.polygon, point: nogo.zone && dropoff ? { lat: dropoff.lat, lng: dropoff.lng } : null } : null);
     if (!v) return null;
@@ -1494,18 +1499,9 @@ export default function BookingApp() {
             <AutoMapView markers={spotFocus || nogoCam ? mapMarkersNoFit : mapMarkers} areas={mapAreas} route={route?.line} fitRoute={!spotFocus} fleet={fleet} fleetLikeSelf focus={nogoCam ?? spotFocus ?? (pickup && dropoff ? null : camFocus)} focusZoom={nogoCam ? nogoCam.zoom : spotFocus ? 17 : pickup && dropoff ? undefined : camZoom} center={myLoc ?? { lat: 34.92, lng: 33.2 }} zoom={myLoc ? 14 : 9} interactive fitPadding={fitPadding} recenterTick={recenterTick} holdCamera={onSpot && !landing} onGlideEnd={() => { if (landTimer.current) window.clearTimeout(landTimer.current); setLanding(false); }} glideMs={landing ? SPOT_GLIDE_MS : undefined} onUserMove={() => { setMapMoved(true); if (centerModeRef.current) setPinLift(true); }} onCenterPick={onCenterPick} className="h-full w-full" />
           )}
           {nogo && (
-            <div className="absolute inset-x-3 top-[18%] z-[8] mx-auto max-w-sm rounded-[16px] border-2 border-[#E5484D] bg-[#3A1416]/95 p-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.5)]" role="alertdialog" data-testid="nogo-plate">
-              <div className="text-[15px] font-semibold leading-snug">⛔ {t(nogo.zone ? ((nogo.zone.dropPoints ?? []).length > 1 ? 'booking.nogoDropMany' : 'booking.nogoDrop') : 'booking.nogoBare', { place: nogo.place, point: (nogo.zone?.dropPoints ?? [])[0]?.name || nogo.zone?.name || '' })}</div>
-              {nogo.zone && (nogo.zone.dropPoints ?? []).length > 1 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {(nogo.zone.dropPoints ?? []).map((sp, i) => {
-                    const on = !!dropoff && Math.abs(dropoff.lat - sp.lat) < 1e-6 && Math.abs(dropoff.lng - sp.lng) < 1e-6;
-                    return <button key={i} type="button" onClick={() => { const l = dropLabel(nogo.zone!, i); setDropoff({ lat: sp.lat, lng: sp.lng, label: l }); setDropoffText(l); }} data-testid="nogo-spot"
-                      className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? 'border-white bg-white text-[#3A1416]' : 'border-white/60 text-ink'}`}>{sp.name || `${i + 1}`}</button>;
-                  })}
-                </div>
-              )}
-              <button type="button" onClick={nogoOk} data-testid="nogo-ok" className="mt-3 min-h-[44px] w-full rounded-[12px] bg-[#E5484D] font-semibold text-white">{t('booking.nogoOk')}</button>
+            // A plate for 2.5 s, no button (2026-11-29, operator); the zone and the point are on the map already.
+            <div className="pointer-events-none absolute inset-x-3 top-[18%] z-[8] mx-auto max-w-sm rounded-[16px] border-2 border-[#E5484D] bg-[#3A1416]/90 p-4 text-ink shadow-[0_8px_24px_rgba(0,0,0,0.5)]" role="alert" data-testid="nogo-plate">
+              <div className="text-[15px] font-semibold leading-snug">⛔ {t(nogo.zone ? 'booking.nogoDrop' : 'booking.nogoBare')}</div>
             </div>
           )}
           {step === 'form' && (showTerr || showDropTerr) && !nogo && (

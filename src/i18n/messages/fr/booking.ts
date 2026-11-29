@@ -211,10 +211,8 @@ const booking: Catalog<typeof en> = {
   },
   pickupPoint: 'Ici, la prise en charge se fait à un seul point : {name}',
   pickupPoints: 'Ici, prise en charge uniquement aux points «{name}» — choisissez-en un :',
-  nogoDrop: "«{place}» est en zone interdite — les taxis n’y entrent pas. Dépose au point le plus proche «{point}», puis à pied.",
-  nogoDropMany: "«{place}» est en zone interdite — les taxis n’y entrent pas. Choisissez un point de dépose proche, puis à pied :",
-  nogoBare: "«{place}» est en zone interdite — les taxis n’y vont pas. Choisissez un autre lieu.",
-  nogoOk: "OK",
+  nogoDrop: "C’est une zone interdite — dépose au point de dépose le plus proche de cette zone.",
+  nogoBare: "C’est une zone interdite — les taxis n’y vont pas. Choisissez un autre lieu.",
   dropPoint: 'Ici, dépose uniquement à un point : {point}',
   dropPoints: 'Ici, dépose uniquement aux points «{name}» — choisissez-en un :',
   pickupAt: {

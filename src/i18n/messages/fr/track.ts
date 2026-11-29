@@ -20,7 +20,7 @@ const track: Catalog<typeof en> = {
   stopAdd: "Ajouter l’arrêt",
   stopRepriceNote: "L’estimation est recalculée pour le nouvel itinéraire ; vous payez le montant final au taximètre.",
   dropoffChange: "Modifier",
-  zonePointsNogo: "«{place}» est en zone interdite — les taxis n’y entrent pas. Choisissez un point de dépose proche, puis à pied :",
+  zonePointsNogo: "C’est une zone interdite — choisissez un point de dépose de cette zone :",
   zonePoints: "Cette zone a ses propres points de dépose et de prise en charge — choisissez un point «{name}» :",
   dropoffTitle: "Où allons-nous maintenant ?",
   dropoffNewPrice: "Nouveau prix : {fare}",

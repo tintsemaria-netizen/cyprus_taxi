@@ -953,7 +953,7 @@ function FreeOrdersSection({ pos, onDuty, onTaken }: { pos: { lat: number; lng: 
   // Review first, then decide (2026-11-12): a card opens the full details over the map.
   if (viewId) {
     return <FreeOrderDetailView id={viewId} pos={pos} onDuty={onDuty} busy={busyId === viewId}
-      onBack={(gone) => { setViewId(null); if (gone) { setMsg(t('errors.ORDER_GONE')); void load(); } }} onTake={() => take(viewId)} />;
+      onBack={(gone) => { setViewId(null); if (gone) { setMsg(t(`errors.${gone === true ? 'ORDER_GONE' : gone}` as MsgKey)); void load(); } }} onTake={() => take(viewId)} />;
   }
 
   return (
@@ -1001,7 +1001,7 @@ interface FreeOrderDetail extends FreeOrder {
 // Free order review screen: map with the driver's car and the client, then time/km to the client,
 // destination, client name and fare, with the breakdown on demand. Back or Take.
 function FreeOrderDetailView({ id, pos, onDuty, busy, onBack, onTake }: {
-  id: string; pos: { lat: number; lng: number } | null; onDuty: boolean; busy: boolean; onBack: (gone: boolean) => void; onTake: () => void;
+  id: string; pos: { lat: number; lng: number } | null; onDuty: boolean; busy: boolean; onBack: (gone: boolean | 'ORDER_TAKEN' | 'ORDER_EXPIRED' | 'ORDER_GONE') => void; onTake: () => void;
 }) {
   const { t, fmt } = useT();
   const { money, km } = useDriverFmt();
@@ -1012,14 +1012,14 @@ function FreeOrderDetailView({ id, pos, onDuty, busy, onBack, onTake }: {
     let alive = true;
     api<{ order: FreeOrderDetail }>(`/driver/free-orders/${id}`)
       .then((r) => { if (alive) setO({ ...r.order, localDeadline: Date.now() + r.order.expiresInMs }); })
-      .catch(() => { if (alive) onBack(true); });
+      .catch((e) => { if (alive) { const c = e instanceof ApiRequestError ? e.body.code : null; onBack(c === 'ORDER_TAKEN' || c === 'ORDER_EXPIRED' ? c : true); } });
     const tick = setInterval(() => setNowMs(Date.now()), 1000);
     return () => { alive = false; clearInterval(tick); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   const leftSec = o ? Math.max(0, Math.ceil((o.localDeadline - nowMs) / 1000)) : null;
-  useEffect(() => { if (leftSec === 0) onBack(true); }, [leftSec, onBack]);
+  useEffect(() => { if (leftSec === 0) onBack('ORDER_EXPIRED'); }, [leftSec, onBack]); // its time ran out while looking
 
   return (
     <>
