@@ -5,7 +5,7 @@ import { Logo } from '@/components/Brand';
 import { BackArrow } from '@/components/BackArrow';
 import { compressImageForUpload, UPLOAD_TARGET_BYTES } from '@/lib/image-compress';
 import { api, ApiRequestError } from '@/lib/api-client';
-import { useT } from '@/i18n/I18nProvider';
+import { useT, type MsgKey } from '@/i18n/I18nProvider';
 import { ThemePicker } from '@/components/ThemePicker';
 
 export const dynamic = 'force-dynamic';
@@ -284,7 +284,7 @@ function ReviewStep({ app, reload, setErr }: { app: AppData; reload: () => void;
     <div className="space-y-3">
       <div className="rounded-[12px] border border-edge bg-elevated p-3 text-sm">
         <div>{app.identity.legalName || '—'} · {app.phone}</div>
-        <div className="text-muted">{app.vehicle.make} {app.vehicle.model} · {app.vehicle.plate} · {app.vehicle.vClass}</div>
+        <div className="text-muted">{app.vehicle.make} {app.vehicle.model} · {app.vehicle.plate} · {t(`common.vClass.${app.vehicle.vClass}` as MsgKey)}</div>
         <div className="mt-1 text-xs text-muted">{tp('driverReg.review.documentsUploaded', uploaded)}</div>
       </div>
       <label className="flex items-start gap-2 text-xs text-muted"><input type="checkbox" id="ack" className="mt-0.5" /> {t('driverReg.review.declaration')}</label>

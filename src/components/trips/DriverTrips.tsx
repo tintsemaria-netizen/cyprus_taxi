@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RouteLines } from '@/components/driver/OrderBits';
 import { api, ApiRequestError } from '@/lib/api-client';
 import { useT, MsgKey } from '@/i18n/I18nProvider';
 import { INTL_TAG } from '@/i18n/config';
@@ -15,8 +16,11 @@ export interface TripCard {
   bookingId: string; reference: string; at: string; pickupLabel: string; dropoffLabel: string; vClass: string; passengerCount: number;
   driverStatus: string; fare: { label: string; cents: number | null; currency: string }; payment: string | null;
   car?: { plate: string; label: string };
+  endKind?: 'PASSENGER' | 'NO_SHOW' | 'DRIVER' | 'SYSTEM' | null;
 }
 
+
+const mss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
 export function useDriverFmt() {
   const { t, fmt } = useT();
@@ -28,7 +32,8 @@ export function useDriverFmt() {
   const km = (m: number) => (m < 1000 ? t('driver.units.meters', { n: Math.round(m) }) : t('driver.units.km', { n: (m / 1000).toFixed(1) }));
   // Translate a dynamic key, falling back to the given text when the catalog has no entry.
   const tOr = (key: string, fallback: string) => { const v = t(key as MsgKey); return v === key ? fallback : v; };
-  const statusLabel = (st: string) => (st === 'RELEASED' ? t('driver.status.RELEASED') : tOr(`common.status.${st}`, st.replace(/_/g, ' ')));
+  // A released trip says why (2026-11-29): «Клиент отменил», «Клиент не явился», «Вы отказались», «Передан другому водителю».
+  const statusLabel = (st: string, end?: string | null) => (st === 'RELEASED' ? (end ? t(`driver.trips.end.${end}` as MsgKey) : t('driver.status.RELEASED')) : tOr(`common.status.${st}`, st.replace(/_/g, ' ')));
   const fareLabel = (l: string) => tOr(`driver.fareLabel.${l}`, l);
   const paymentLabel = (pm: string) => tOr(`driver.payment.${pm}`, pm);
   return { money, dur, km, tOr, statusLabel, fareLabel, paymentLabel };
@@ -44,7 +49,7 @@ function TripRow({ t, onClick }: { t: TripCard; onClick?: () => void }) {
     <button onClick={onClick} className="flex w-full items-center justify-between gap-2 rounded-[10px] border border-edge p-2 text-start text-sm">
       <div className="min-w-0">
         <div className="truncate">{t.pickupLabel} → {t.dropoffLabel}</div>
-        <div className="text-xs text-muted">{fmt.time(t.at)}{t.car ? <> · <span className="font-mono" data-testid="trip-plate">{t.car.plate}</span></> : null} · <span className={badge}>{statusLabel(t.driverStatus)}</span></div>
+        <div className="text-xs text-muted">{fmt.time(t.at)}{t.car ? <> · <span className="font-mono" data-testid="trip-plate">{t.car.plate}</span></> : null} · <span className={badge}>{statusLabel(t.driverStatus, t.endKind)}</span></div>
       </div>
       <div className="shrink-0 text-end"><div className="font-medium">{t.fare.cents != null ? money(t.fare.cents, t.fare.currency) : (t.fare.label === 'Pending' ? fareLabel('Pending') : '—')}</div><div className="text-xs text-muted">{fareLabel(t.fare.label)}{t.payment ? ` · ${paymentLabel(t.payment)}` : ''}</div></div>
     </button>
@@ -126,8 +131,9 @@ export function TripsSection({ onOpen, activeDetail, onCloseDetail, onSettled, p
 
 interface Detail extends TripCard {
   timestamps: { assignedAt: string; endedAt: string | null; startedAt?: string | null; finishedAt?: string | null }; fareBreakdown: { label?: string; amountCents?: number }[] | null;
-  releaseReason: string | null; settlement: { current: { revision: number; reportedFinalCents: number; currency: string; paymentReceived: boolean } | null; history: unknown[] } | null; canResume: boolean; canSettle: boolean;
-  route?: { pickup: TripPt; stop: TripPt | null; dropoff: TripPt; path: [number, number][]; driven: boolean };
+  releaseReason: string | null; stopLabel?: string | null; settlement: { current: { revision: number; reportedFinalCents: number; currency: string; paymentReceived: boolean } | null; history: unknown[] } | null; canResume: boolean; canSettle: boolean;
+  route?: { pickup: TripPt; stop: TripPt | null; dropoff: TripPt; path: [number, number][]; driven: boolean; km: number };
+  waiting?: { pickupSec: number | null; pickupPaidCents: number; stopSec: number | null; stopPaidCents: number } | null;
 }
 type TripPt = { lat: number; lng: number; label: string };
 
@@ -155,7 +161,7 @@ export function TripRouteMap({ r }: { r: NonNullable<Detail['route']> }) {
 
 function TripDetailModal({ bookingId, apiBase, onClose, onSettled }: { bookingId: string; apiBase?: string; onClose: () => void; onSettled: () => void }) {
   const { t, tError, fmt, locale } = useT();
-  const { money, dur, statusLabel, fareLabel, paymentLabel } = useDriverFmt();
+  const { money, dur, km, statusLabel, fareLabel, paymentLabel } = useDriverFmt();
   const [d, setD] = useState<Detail | null>(null);
   const [amount, setAmount] = useState('');
   const [received, setReceived] = useState(false);
@@ -185,8 +191,8 @@ function TripDetailModal({ bookingId, apiBase, onClose, onSettled }: { bookingId
         {err && <p className="mb-2 text-sm text-danger">{err}</p>}
         {!d ? <p className="text-muted">{t('common.loading')}</p> : (
           <div className="space-y-3 text-sm">
-            <div className="flex flex-wrap items-center gap-2"><span className="chip">{statusLabel(d.driverStatus)}</span>{d.car && <span className="text-xs text-muted">{d.car.label} · <span className="font-mono text-ink">{d.car.plate}</span></span>}</div>
-            <div className="space-y-1"><div>{d.pickupLabel} → {d.dropoffLabel}</div><div className="text-xs text-muted">{d.vClass}</div></div>
+            <div className="flex flex-wrap items-center gap-2"><span className="chip">{statusLabel(d.driverStatus, d.endKind)}</span>{d.car && <span className="text-xs text-muted">{d.car.label} · <span className="font-mono text-ink">{d.car.plate}</span></span>}</div>
+            <div>{/* Our standard route frame and class badge (2026-11-29, operator), as on every order card. */}<RouteLines pickup={{ label: d.pickupLabel }} stop={d.stopLabel ? { label: d.stopLabel } : null} dropoff={{ label: d.dropoffLabel }} /><div className="mt-2"><span className="rounded-md border-2 border-white/25 px-1.5 py-px text-[12px] font-bold uppercase tracking-wide text-ink/80">{t(`common.vClass.${d.vClass}` as MsgKey)}</span></div></div>
             {/* The date of the trip (2026-11-29, operator: «а число?») — the day it started, else the day it was taken. */}
             <div className="font-semibold" data-testid="trip-date">{(() => { const x = new Date(d.timestamps.startedAt ?? d.timestamps.assignedAt).toLocaleDateString(INTL_TAG[locale], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Nicosia' }); return x.charAt(0).toUpperCase() + x.slice(1); })()}</div>
             {/* Start, time on the way, end (2026-11-29, operator) — no passenger count, no assignment time. */}
@@ -197,7 +203,15 @@ function TripDetailModal({ bookingId, apiBase, onClose, onSettled }: { bookingId
                 <div><div className="text-[11px] text-muted">{t('driver.detail.finished')}</div><div className="font-semibold">{d.timestamps.finishedAt ? fmt.time(d.timestamps.finishedAt) : '—'}</div></div>
               </div>
             )}
-            {d.releaseReason && <p className="text-xs text-muted">{t('driver.detail.released', { reason: d.releaseReason })}</p>}
+            {/* m:ss like the driver's stop counter. */}
+            {/* Km and waiting (2026-11-29, operator): km of the line on the map, the waiting time when there was any. */}
+            {(d.route || d.waiting) && (
+              <div className="divide-y divide-edge rounded-[12px] border border-edge bg-elevated px-3" data-testid="trip-km-wait">
+                {d.route && d.route.km > 0 && <div className="flex items-center justify-between py-2"><span className="text-muted">{t('driver.detail.km')}</span><span className="font-medium">{km(d.route.km * 1000)} <span className="text-xs font-normal text-muted">· {t(d.route.driven ? 'driver.detail.kmGps' : 'driver.detail.kmPlanned')}</span></span></div>}
+                {d.waiting?.pickupSec != null && d.waiting.pickupSec > 0 && <div className="flex items-center justify-between py-2"><span className="text-muted">{t('driver.detail.waitPickup')}</span><span className="font-medium">{mss(d.waiting.pickupSec)}{d.waiting.pickupPaidCents > 0 && <span className="text-xs font-normal text-muted"> · {t('driver.detail.waitPaid', { sum: money(d.waiting.pickupPaidCents, d.fare.currency) })}</span>}</span></div>}
+                {d.waiting?.stopSec != null && d.waiting.stopSec > 0 && <div className="flex items-center justify-between py-2"><span className="text-muted">{t('driver.detail.waitStop')}</span><span className="font-medium">{mss(d.waiting.stopSec)}{d.waiting.stopPaidCents > 0 && <span className="text-xs font-normal text-muted"> · {t('driver.detail.waitPaid', { sum: money(d.waiting.stopPaidCents, d.fare.currency) })}</span>}</span></div>}
+              </div>
+            )}
             <div className="rounded-[12px] border border-edge bg-elevated p-3">
               <div className="flex items-center justify-between"><span className="text-muted">{t('driver.detail.fare')}</span><span className="font-medium">{d.fare.cents != null ? money(d.fare.cents, d.fare.currency) : fareLabel(d.fare.label)}</span></div>
               <div className="text-xs text-muted">{fareLabel(d.fare.label)}{d.payment ? t('driver.detail.paymentSuffix', { payment: paymentLabel(d.payment) }) : ''}</div>

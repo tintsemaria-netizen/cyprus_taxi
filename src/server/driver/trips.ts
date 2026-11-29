@@ -21,6 +21,23 @@ export interface TripCard {
   payment: 'received' | 'pending' | null;
   /** The car this trip was driven in (2026-11-29, operator): he may have changed cars. */
   car: { plate: string; label: string };
+  /** Why a RELEASED trip ended for him (2026-11-29, operator: «Отказ: canceled» was a raw code and said «refusal»
+   *  even when the passenger cancelled) — the same split as the analytics (driver re-match = his own refusal). */
+  endKind?: 'PASSENGER' | 'NO_SHOW' | 'DRIVER' | 'SYSTEM' | null;
+}
+
+/** Driver's own refusals among these bookings: a REMATCH event by this driver. */
+async function driverRefusals(driverId: string, bookingIds: string[]): Promise<Set<string>> {
+  if (!bookingIds.length) return new Set();
+  const ev = await prisma.bookingEvent.findMany({ where: { bookingId: { in: bookingIds }, type: 'REMATCH', actorType: 'DRIVER', actorId: driverId }, select: { bookingId: true } });
+  return new Set(ev.map((e) => e.bookingId));
+}
+function endKindOf(ds: TripCard['driverStatus'], reason: string | null, bookingStatus: string, byDriver: boolean): TripCard['endKind'] {
+  if (ds !== 'RELEASED') return null;
+  if (reason === 'no-show') return 'NO_SHOW';
+  if (byDriver) return 'DRIVER';
+  if (reason === 'canceled' || bookingStatus === 'CANCELED') return 'PASSENGER';
+  return 'SYSTEM';
 }
 
 function driverStatus(reason: string | null, endedAt: Date | null, bookingStatus: string): TripCard['driverStatus'] {
@@ -49,6 +66,7 @@ export async function listDriverTrips(driverId: string, opts: { from?: Date; to?
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
   const settle = await settlementsFor(page.filter((r) => r.reason === 'completed').map((r) => r.bookingId));
+  const refused = await driverRefusals(driverId, page.filter((r) => r.endedAt && r.reason !== 'completed').map((r) => r.bookingId));
 
   const items: TripCard[] = page.map((r) => {
     const ds = driverStatus(r.reason, r.endedAt, r.booking.status);
@@ -66,6 +84,7 @@ export async function listDriverTrips(driverId: string, opts: { from?: Date; to?
       bookingId: r.bookingId, reference: r.booking.reference, at: r.assignedAt.toISOString(),
       pickupLabel: r.booking.pickupLabel, dropoffLabel: r.booking.dropoffLabel,
       vClass: r.booking.vClass, passengerCount: r.booking.passengerCount, driverStatus: ds, fare, payment,
+      endKind: endKindOf(ds, r.reason, r.booking.status, refused.has(r.bookingId)),
     };
   });
   return { items, nextCursor: hasMore ? page[page.length - 1].id : null };
@@ -84,6 +103,10 @@ export interface TripDetail extends TripCard {
   timestamps: { assignedAt: string; endedAt: string | null; startedAt: string | null; finishedAt: string | null };
   fareBreakdown: unknown | null;
   releaseReason: string | null;
+  stopLabel: string | null;
+  /** Waiting on this trip (2026-11-29, operator): at the pickup (arrival → start/cancel) and at the stop
+   *  (arrival → leaving); paid amounts when any. Null when there was none. */
+  waiting: { pickupSec: number | null; pickupPaidCents: number; stopSec: number | null; stopPaidCents: number } | null;
   settlement: { current: unknown | null; history: unknown[] } | null;
   canResume: boolean;
   canSettle: boolean;
@@ -123,6 +146,9 @@ export async function driverTripDetail(driverId: string, bookingId: string): Pro
     bookingId, reference: asg.booking.reference, at: asg.assignedAt.toISOString(),
     pickupLabel: asg.booking.pickupLabel, dropoffLabel: asg.booking.dropoffLabel,
     vClass: asg.booking.vClass, passengerCount: asg.booking.passengerCount, driverStatus: ds, fare, payment,
+    endKind: endKindOf(ds, asg.reason, asg.booking.status, (await driverRefusals(driverId, ds === 'RELEASED' ? [bookingId] : [])).has(bookingId)),
+    stopLabel: asg.booking.stopLabel ?? null,
+    waiting: await tripWaiting(bookingId, asg.endedAt),
     timestamps: {
       assignedAt: asg.assignedAt.toISOString(), endedAt: asg.endedAt?.toISOString() ?? null,
       startedAt: (await prisma.bookingEvent.findFirst({ where: { bookingId, type: 'TRIP_STARTED' }, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }))?.createdAt.toISOString() ?? null,
@@ -138,3 +164,16 @@ export async function driverTripDetail(driverId: string, bookingId: string): Pro
 
 function safeParse(s: string): unknown { try { return JSON.parse(s); } catch { return null; } }
 
+/** Waiting time of one trip (2026-11-29): the pickup wait (arrival → «Начать поездку» or the end) and the stop
+ *  (arrival → leaving), with what was paid for it. */
+async function tripWaiting(bookingId: string, endedAt: Date | null): Promise<TripDetail['waiting']> {
+  const [w, b] = await Promise.all([
+    prisma.waitingSession.findUnique({ where: { bookingId }, select: { arrivedAt: true, endedAt: true, accruedCents: true } }),
+    prisma.booking.findUnique({ where: { id: bookingId }, select: { stopArrivedAt: true, stopDepartedAt: true, stopWaitCents: true } }),
+  ]);
+  const sec = (a: Date, z: Date | null | undefined) => (z ? Math.max(0, Math.round((z.getTime() - a.getTime()) / 1000)) : null);
+  const pickupSec = w ? sec(w.arrivedAt, w.endedAt ?? endedAt) : null;
+  const stopSec = b?.stopArrivedAt ? sec(b.stopArrivedAt, b.stopDepartedAt ?? endedAt) : null;
+  if (pickupSec == null && stopSec == null) return null;
+  return { pickupSec, pickupPaidCents: w?.accruedCents ?? 0, stopSec, stopPaidCents: b?.stopWaitCents ?? 0 };
+}

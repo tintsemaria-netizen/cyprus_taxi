@@ -1,5 +1,12 @@
 # Session handoff
 
+## 2026-11-29 — Driver trip detail: end reasons, km, waiting
+
+- Trip list/detail: `endKind` (PASSENGER / NO_SHOW / DRIVER / SYSTEM) replaces raw `cancelled` releaseReason; RouteLines address frame; class badge translated (also driver register page).
+- Detail shows km (`TripRoute.km`: GPS km when driven, else planned road km via `lineKm`) and waiting rows (pickup / stop, m:ss, paid sum) from `tripWaiting` in src/server/driver/trips.ts. Shared by driver, admin per-driver and fleet views.
+- Map caption `detail.routePlanned` reworded. 8 languages.
+- Tests: tsc, build, full vitest 544/546 (privacy flaky, passes alone). Screens checked 390 px and 320×480 with mocks.
+
 ## 2026-11-28 — driver «Поездки» full page (operator)
 
 - New tab 'trips' (full screen, back arrow): TripsSection with `initialRange`/`onRange` (period shared with the menu
