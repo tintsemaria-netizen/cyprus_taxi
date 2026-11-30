@@ -27,7 +27,7 @@ const patchSchema = z.object({
   minStopDistanceMeters: z.number().int().min(0).max(100000).optional(),
   dispatcherDriverPhones: z.boolean().optional(), // superadmin only (2026-11-29)
   dispatcherClientPhones: z.boolean().optional(),
-  serviceAreaPolygon: z.array(z.object({ lat: z.number(), lng: z.number() })).min(3).optional(),
+  serviceAreaPolygon: z.array(z.object({ lat: z.number(), lng: z.number() })).min(3).max(5000).optional(), // bounded: zod memory advisory 2026
 });
 
 export async function PATCH(req: Request) {
