@@ -3696,3 +3696,10 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   vhosts (deploy/nginx-*.conf), systemd autodeploy units (deploy/systemd), Cloudflare DNS switch for il-y.taxi,
   a short write freeze during the final copy. Old server 92.39.53.229 kept until the new one is verified.
 - Next action when he has the server: write the step-by-step migration runbook (offered in chat).
+- 2026-11-30 23:58 migration plan given in chat (8 steps). Key points: GitHub holds code only — the DB, the
+  `taxicy_uploads` volume and deploy/.env.production must come from the OLD server, so the operator must regain
+  access to 92.39.53.229 (hosting panel: root password reset / web console). Copy the env file unchanged (VAPID keys →
+  existing push subscriptions keep working; SESSION_SECRET / OTP_PEPPER → logins and codes stay valid). Rehearsal on the
+  new server runs with the worker OFF and a test hostname (no real offers/pushes from two servers). Final cut: stop
+  old app+worker, final pg_dump + uploads rsync, restore, start, Cloudflare A record → new IP, verify; keep the old
+  server 1–2 weeks. Also decide the old domain cyprustaxi.ackedberryes.store.
