@@ -217,6 +217,16 @@ function AreaZones({ kind }: { kind: Kind }) {
     } catch (err) { setMsg(err instanceof ApiRequestError ? err.body.message : String(err)); }
   }
 
+  // A whole no-go group on / off (operator 2026-11-30), after a confirm that names the group and the count.
+  async function toggleGroup(g: NoGoGroup, list: Zone[], active: boolean) {
+    const ids = list.filter((z) => z.active !== active).map((z) => z.id);
+    if (!ids.length || !window.confirm(t(active ? 'staff.noGo.groupOnAsk' : 'staff.noGo.groupOffAsk', { group: t(`staff.noGo.group_${g}` as 'staff.noGo.group_other'), n: ids.length }))) return;
+    setMsg(null); setBusy(true);
+    await api('/admin/no-go', { method: 'PATCH', body: { ids, active } }).catch(() => null);
+    setBusy(false);
+    await load();
+  }
+
   async function toggle(z: Zone) {
     setMsg(null);
     await api(`/admin/no-go/${z.id}`, { method: 'PUT', body: { name: z.name, kind: z.kind, polygon: z.polygon, points: z.points, dropPoints: z.dropPoints ?? [], active: !z.active, ...(z.kind === 'STAND' ? { airport: z.airport ?? null, forZoneId: z.forZoneId ?? null } : {}) } }).catch(() => null);
@@ -387,12 +397,17 @@ function AreaZones({ kind }: { kind: Kind }) {
             const on = list.filter((z) => z.active).length;
             return (
               <div key={g} data-testid={`nogo-group-${g}`}>
-                <button type="button" onClick={() => setOpenGroups({ ...openGroups, [g]: !open })} aria-expanded={open}
-                  className="flex w-full items-center gap-2 rounded-[10px] px-1 py-2 text-start font-bold">
-                  <span className={`inline-block w-4 text-muted transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
-                  <span className="min-w-0 flex-1 truncate">{t(`staff.noGo.group_${g}` as 'staff.noGo.group_other')}</span>
-                  <span className="shrink-0 text-xs font-normal text-muted">{t('staff.noGo.groupCount', { n: list.length, on })}</span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => setOpenGroups({ ...openGroups, [g]: !open })} aria-expanded={open}
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] px-1 py-2 text-start font-bold">
+                    <span className={`inline-block w-4 shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`}>›</span>
+                    <span className="min-w-0 flex-1 truncate">{t(`staff.noGo.group_${g}` as 'staff.noGo.group_other')}</span>
+                    <span className="shrink-0 text-xs font-normal text-muted">{t('staff.noGo.groupCount', { n: list.length, on })}</span>
+                  </button>
+                  {/* Whole group on / off (2026-11-30). */}
+                  {on < list.length && <button type="button" disabled={busy} onClick={() => void toggleGroup(g, list, true)} className="shrink-0 text-xs font-semibold text-accent" data-testid={`nogo-group-on-${g}`}>{t('staff.noGo.groupOn')}</button>}
+                  {on > 0 && <button type="button" disabled={busy} onClick={() => void toggleGroup(g, list, false)} className="shrink-0 text-xs text-muted" data-testid={`nogo-group-off-${g}`}>{t('staff.noGo.groupOff')}</button>}
+                </div>
                 {open && <div className="space-y-3">{list.map(zoneRow)}</div>}
               </div>
             );

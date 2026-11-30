@@ -13,6 +13,20 @@ export async function GET() {
   return apiOk({ zones: rows.map(zoneView) });
 }
 
+// Switch a whole group of no-go zones on or off at once (operator 2026-11-30): { ids, active }.
+// Only no-go zones (kind NOGO) change; one audit line names the count and the zones.
+export async function PATCH(req: Request) {
+  const ctx = await requireStaff(['ADMIN']);
+  if (!isStaffCtx(ctx)) return ctx.error === 401 ? Errors.unauthorized() : Errors.forbidden();
+  const b = (await req.json().catch(() => null)) as { ids?: unknown; active?: unknown } | null;
+  const ids = Array.isArray(b?.ids) ? b.ids.filter((x): x is string => typeof x === 'string').slice(0, 1000) : [];
+  if (!ids.length || typeof b?.active !== 'boolean') return Errors.validation({ _: 'ids and active are required.' });
+  const r = await prisma.noGoZone.updateMany({ where: { id: { in: ids }, kind: 'NOGO', active: !b.active }, data: { active: b.active } });
+  invalidateNoGoCache();
+  await prisma.auditEvent.create({ data: { actorId: ctx.user.id, actorRole: 'ADMIN', action: 'NO_GO_ZONES_BULK', target: `${r.count} zones`, detail: `${b.active ? 'on' : 'off'}: ${ids.join(',')}`.slice(0, 4000) } });
+  return apiOk({ changed: r.count });
+}
+
 export async function POST(req: Request) {
   const ctx = await requireStaff(['ADMIN']);
   if (!isStaffCtx(ctx)) return ctx.error === 401 ? Errors.unauthorized() : Errors.forbidden();
