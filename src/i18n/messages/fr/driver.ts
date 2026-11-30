@@ -447,7 +447,7 @@ const driver: Catalog<typeof en> = {
     relGoodStaff: "Tout est dans la norme.",
     emailCodeSubject: "IL-Y : code pour changer d’e-mail",
     emailCodeBody: "Votre code IL-Y pour changer d’e-mail : {code}. Il est valable 10 minutes. Si ce n’était pas vous, ignorez ce message.",
-    tone: { chime: "Double", bell: "Cloche", pulse: "Bips" },
+    tone: { xylophone: "Xylophone", bells: "Clochettes", trill: "Trille" },
   },
   nav: {
     myData: "Mes informations",

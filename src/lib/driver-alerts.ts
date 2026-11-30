@@ -13,21 +13,26 @@ export function unlockOfferSound(): void {
     if (!AC) return;
     if (!ctx) ctx = new AC();
     if (ctx.state === 'suspended') void ctx.resume();
+    void melody(readOfferSound().tone); // fetched and decoded now, so the first offer rings at once
   } catch { /* audio unavailable — vibration still works */ }
 }
 
 // Sound of a new order (2026-11-27, operator: tone, volume, vibration and «Прослушать» in the driver's settings).
-// Kept on this phone (localStorage), like the navigator choice. Tones are synthesised — no audio files.
-export type OfferTone = 'chime' | 'bell' | 'pulse';
+// Kept on this phone (localStorage), like the navigator choice.
+// 2026-11-30 (operator): three melodies instead of the synthesised beeps — «Ксилофон» (default), «Колокольчики»,
+// «Ксилофон-трель». Each is one short phrase (public/sounds/offer-*.mp3, made by scripts/ringtones/offer_melodies.py)
+// that loops until the offer is answered or expires. An older saved choice (chime / bell / pulse) becomes «Ксилофон».
+export type OfferTone = 'xylophone' | 'bells' | 'trill';
+export const OFFER_TONES: OfferTone[] = ['xylophone', 'bells', 'trill'];
 export interface OfferSoundPrefs { tone: OfferTone; volume: number; vibrate: boolean }
 const PREFS_KEY = 'ily-offer-sound';
-export const DEFAULT_OFFER_SOUND: OfferSoundPrefs = { tone: 'chime', volume: 0.7, vibrate: true };
+export const DEFAULT_OFFER_SOUND: OfferSoundPrefs = { tone: 'xylophone', volume: 0.7, vibrate: true };
 
 export function readOfferSound(): OfferSoundPrefs {
   try {
     const j = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null') as Partial<OfferSoundPrefs> | null;
     if (!j) return DEFAULT_OFFER_SOUND;
-    const tone: OfferTone = j.tone === 'bell' || j.tone === 'pulse' ? j.tone : 'chime';
+    const tone: OfferTone = OFFER_TONES.includes(j.tone as OfferTone) ? (j.tone as OfferTone) : DEFAULT_OFFER_SOUND.tone;
     const volume = typeof j.volume === 'number' ? Math.max(0, Math.min(1, j.volume)) : DEFAULT_OFFER_SOUND.volume;
     return { tone, volume, vibrate: j.vibrate !== false };
   } catch { return DEFAULT_OFFER_SOUND; }
@@ -36,43 +41,59 @@ export function writeOfferSound(p: OfferSoundPrefs): void {
   try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* private mode */ }
 }
 
-// [frequency Hz, start s, length s] per tone.
-const TONES: Record<OfferTone, [number, number, number][]> = {
-  chime: [[880, 0, 0.16], [1320, 0.18, 0.16]],
-  bell: [[1046, 0, 0.5], [1568, 0.02, 0.45], [784, 0.55, 0.5]],
-  pulse: [[990, 0, 0.09], [990, 0.14, 0.09], [990, 0.28, 0.09], [990, 0.42, 0.09]],
-};
+// Phrase length in seconds: the loop restarts exactly here (the mp3 may carry a few ms of encoder padding).
+const PHRASE_SEC: Record<OfferTone, number> = { xylophone: 2.4, bells: 2.25, trill: 2.25 };
+const buffers = new Map<OfferTone, Promise<AudioBuffer | null>>();
+function melody(tone: OfferTone): Promise<AudioBuffer | null> {
+  let b = buffers.get(tone);
+  if (!b) {
+    b = fetch(`/sounds/offer-${tone}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((data) => (ctx ? ctx.decodeAudioData(data) : null))
+      .catch(() => { buffers.delete(tone); return null; });
+    buffers.set(tone, b);
+  }
+  return b;
+}
 
-function play(tone: OfferTone, volume: number): void {
+let ringing: { stop: () => void } | null = null;
+/** Plays the melody once, or (loop) over and over until stopOfferRing(). */
+async function play(tone: OfferTone, volume: number, loop: boolean): Promise<void> {
   try {
     if (!ctx || ctx.state !== 'running' || volume <= 0) return;
-    const now = ctx.currentTime;
-    const peak = 0.6 * volume;
-    TONES[tone].forEach(([freq, at, len]) => {
-      const osc = ctx!.createOscillator();
-      const gain = ctx!.createGain();
-      osc.type = tone === 'pulse' ? 'square' : 'sine';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, now + at);
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, tone === 'pulse' ? peak * 0.4 : peak), now + at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + at + len);
-      osc.connect(gain).connect(ctx!.destination);
-      osc.start(now + at);
-      osc.stop(now + at + len + 0.02);
-    });
+    const buf = await melody(tone);
+    if (!buf || !ctx) return;
+    const src = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    src.buffer = buf;
+    if (loop) { src.loop = true; src.loopStart = 0; src.loopEnd = Math.min(PHRASE_SEC[tone], buf.duration); }
+    gain.gain.value = volume;
+    src.connect(gain).connect(ctx.destination);
+    src.start();
+    if (loop) {
+      ringing?.stop();
+      const me = { stop: () => { try { src.stop(); } catch { /* already stopped */ } if (ringing === me) ringing = null; } };
+      ringing = me;
+    }
   } catch { /* ignore */ }
 }
 
-// The new-order sound with the driver's choice.
+/** One phrase with the driver's choice (drop-off changed, auto-accepted order…). */
 export function playOfferChime(): void {
   const p = readOfferSound();
-  play(p.tone, p.volume);
+  void play(p.tone, p.volume, false);
 }
+
+/** A new offer: the melody repeats until the offer is answered or gone (stopOfferRing). */
+export function startOfferRing(): void {
+  const p = readOfferSound();
+  void play(p.tone, p.volume, true);
+}
+export function stopOfferRing(): void { ringing?.stop(); }
 
 /** «Прослушать» in the settings: a tap is a user gesture, so audio can start here. */
 export function previewOfferSound(p: OfferSoundPrefs): void {
   unlockOfferSound();
-  window.setTimeout(() => play(p.tone, p.volume), 60);
+  window.setTimeout(() => { void play(p.tone, p.volume, false); }, 60);
   if (p.vibrate) { try { navigator.vibrate?.([300, 150, 300]); } catch { /* unsupported */ } }
 }
 

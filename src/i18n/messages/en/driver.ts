@@ -444,7 +444,7 @@ const driver = {
     relGoodStaff: "All within the norm.",
     emailCodeSubject: "IL-Y: code to change your e-mail",
     emailCodeBody: "Your IL-Y code to change your e-mail: {code}. It is valid for 10 minutes. If this was not you, ignore this e-mail.",
-    tone: { chime: "Double", bell: "Bell", pulse: "Beeps" },
+    tone: { xylophone: "Xylophone", bells: "Bells", trill: "Trill" },
   },
   nav: {
     myData: "My details",
