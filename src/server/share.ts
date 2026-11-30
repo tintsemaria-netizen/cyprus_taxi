@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { config } from '@/lib/config';
 import { getSettings } from '@/lib/settings';
 import { haversineMeters, type LatLng } from '@/lib/geo';
-import { arrivalFits, isShareRoute, sharedCents, approxLegMin, bestSharePlan, bestPrebookPlan, shareFits, prebookTiming, comparePairs, STOP_OF, type SharePlan, type LegFn } from '@/lib/share';
+import { sameAirport, arrivalFits, isShareRoute, sharedCents, approxLegMin, bestSharePlan, bestPrebookPlan, shareFits, prebookTiming, comparePairs, STOP_OF, type SharePlan, type LegFn } from '@/lib/share';
 import { googleConfigured, googleRoute } from '@/server/google';
 import { enqueueDriver, enqueuePassenger, enqueuePassengerDriverNews } from '@/server/push';
 import { recordEvent, driverPseudo } from '@/server/events';
@@ -416,8 +416,8 @@ async function applySharedPriceTx(tx: Tx, bookingId: string, cents: number) {
 async function restoreFullPriceTx(tx: Tx, bookingId: string) {
   const b = await tx.booking.findUnique({ where: { id: bookingId }, select: { status: true, shareFullCents: true, shareFullPriceType: true, shareOrigScheduledAt: true, shareOrigPickupLat: true, shareOrigPickupLng: true, shareOrigPickupLabel: true } });
   if (!b || ['COMPLETED', 'CANCELED'].includes(b.status)) return false;
-  // Not picked up yet: the passenger's own pickup point comes back (a pair matched while the airport
-  // meeting point was live, 2026-11-19 18:30–19:10, had it moved; the feature is off until airports are set up).
+  // Not picked up yet: the passenger's own pickup point comes back (it was moved to the co-rider's point at the
+  // same airport, 2026-11-30).
   if (b.shareOrigPickupLabel != null && b.shareOrigPickupLat != null && b.shareOrigPickupLng != null && ['REQUESTED', 'SEARCHING', 'ASSIGNED', 'EN_ROUTE'].includes(b.status)) {
     await tx.booking.update({ where: { id: bookingId }, data: { pickupLat: b.shareOrigPickupLat, pickupLng: b.shareOrigPickupLng, pickupLabel: b.shareOrigPickupLabel, shareOrigPickupLat: null, shareOrigPickupLng: null, shareOrigPickupLabel: null } });
   }
@@ -483,6 +483,18 @@ async function finalizePrebookTx(tx: Tx, groupId: string): Promise<ShareResult> 
         await tx.booking.update({ where: { id: b.id }, data: { shareOrigScheduledAt: b.shareOrigScheduledAt ?? b.scheduledAt, scheduledAt: at } });
       }
     }
+  }
+  // Same airport (2026-11-30): the co-rider meets the first passenger at that passenger's pickup point; their own
+  // point comes back if the pair breaks up (restoreFullPriceTx).
+  await ensureAirportAreas();
+  if (sameAirport(pt(h.pickupLat, h.pickupLng), pt(gu.pickupLat, gu.pickupLng)) && !(gu.pickupLat === h.pickupLat && gu.pickupLng === h.pickupLng && gu.pickupLabel === h.pickupLabel)) {
+    await tx.booking.update({
+      where: { id: gu.id },
+      data: {
+        shareOrigPickupLat: gu.shareOrigPickupLat ?? gu.pickupLat, shareOrigPickupLng: gu.shareOrigPickupLng ?? gu.pickupLng, shareOrigPickupLabel: gu.shareOrigPickupLabel ?? gu.pickupLabel,
+        pickupLat: h.pickupLat, pickupLng: h.pickupLng, pickupLabel: h.pickupLabel,
+      },
+    });
   }
   await tx.shareGroup.update({ where: { id: g.id }, data: { status: 'MATCHED', decidedAt: new Date() } });
   for (const id of [h.id, gu.id]) await tx.bookingEvent.create({ data: { bookingId: id, type: 'SHARE_MATCHED', actorType: 'SYSTEM', beforeStatus: 'REQUESTED', afterStatus: 'REQUESTED' } });
@@ -567,7 +579,10 @@ function startRange(h: PairInput, g: PairInput, pl: SharePlan, slack: number, fl
 export function fitPair<T extends PairInput>(a: T, b: T, leg: LegFn, slack = 0, flexId?: string): PairFit<T> | null {
   let best: PairFit<T> | null = null;
   for (const [h, g] of [[a, b], [b, a]] as const) {
-    const pts = { Hp: pt(h.pickupLat, h.pickupLng), Hd: pt(h.dropoffLat, h.dropoffLng), Gp: pt(g.pickupLat, g.pickupLng), Gd: pt(g.dropoffLat, g.dropoffLng) };
+    // One airport: the co-rider is picked up at the first passenger's point, at the same time (2026-11-30).
+    const Hp = pt(h.pickupLat, h.pickupLng);
+    const Gp = sameAirport(Hp, pt(g.pickupLat, g.pickupLng)) ? Hp : pt(g.pickupLat, g.pickupLng);
+    const pts = { Hp, Hd: pt(h.dropoffLat, h.dropoffLng), Gp, Gd: pt(g.dropoffLat, g.dropoffLng) };
     const plan = bestPrebookPlan(pts, leg, { hostMaxExtra: maxExtra(h) + slack, guestMaxExtra: maxExtra(g) + slack, accept: (pl) => !!startRange(h, g, pl, slack, flexId) });
     if (!plan) continue;
     const r = startRange(h, g, plan, slack, flexId)!;

@@ -18,7 +18,9 @@ import { coRiderNext } from '@/lib/pair-stops';
 // Ride-share «Попутчик» (Task 022).
 const MIN = 60_000;
 const lca = { lat: 34.8751, lng: 33.6249, label: 'Larnaca Airport (LCA)' };
-const lcaNear = { lat: 34.8790, lng: 33.6200, label: 'Larnaca Airport parking' };
+const lcaNear = { lat: 34.8790, lng: 33.6200, label: 'Larnaca Airport parking' }; // inside the LCA airport
+// Just outside the airport (Larnaca town): a pair with LCA still has two pickup points (2026-11-30: a pair inside one airport meets at one point).
+const lcaOut = { lat: 34.8990, lng: 33.6230, label: 'Larnaca, Dekelias Ave' };
 const marina = { lat: 35.1667, lng: 33.3667, label: 'Nicosia, Eleftheria Sq.' }; // "marina" = the host's destination
 const limCentre = { lat: 35.1750, lng: 33.3500, label: 'Nicosia, Makariou' };
 const limassol = { lat: 34.6786, lng: 33.0440, label: 'Limassol centre' };
@@ -493,7 +495,7 @@ describe('pre-booked ride-share', () => {
 
   it('pairs two pre-bookings, both passengers agree, one order for a co-rider driver, guest joins on conversion', async () => {
     const a = await scheduled(lca, marina, 180, { pax: 2, bags: 2 });
-    const b = await scheduled(lcaNear, limCentre, 195, { pax: 1, kids: 0, bags: 1, fare: 5000 });
+    const b = await scheduled(lcaOut, limCentre, 195, { pax: 1, kids: 0, bags: 1, fare: 5000 });
     expect(await matchPrebookings()).toBe(1);
     const g = (await prisma.shareGroup.findFirst({ where: { hostBookingId: a.id } }))!;
     expect([g.mode, g.guestBookingId]).toEqual(['PREBOOK', b.id]);
@@ -643,10 +645,10 @@ describe('pre-booked ride-share', () => {
 
   it('TZ: an exact pickup time is kept; a pair that would move it is not made', async () => {
     const a = await scheduled(lca, marina, 300, { wait: 0, early: 0 }); // exact time
-    const b = await scheduled(lcaNear, limCentre, 300 - 3, { wait: 0, early: 0 }); // would need a 3+ min earlier start
+    const b = await scheduled(lcaOut, limCentre, 300 - 3, { wait: 0, early: 0 }); // would need a 3+ min earlier start
     expect(await matchPrebookings()).toBe(0);
     await prisma.booking.update({ where: { id: b.id }, data: { status: 'CANCELED' } });
-    const c = await scheduled(lcaNear, limCentre, 310, { wait: 0, early: 20 }); // can be picked up up to 20 min earlier
+    const c = await scheduled(lcaOut, limCentre, 310, { wait: 0, early: 20 }); // can be picked up up to 20 min earlier
     expect(await matchPrebookings()).toBe(1);
     const g = (await prisma.shareGroup.findFirst({ where: { hostBookingId: a.id } }))!;
     expect(g.guestBookingId).toBe(c.id);
@@ -674,10 +676,13 @@ describe('pre-booked ride-share', () => {
   });
 
   it('no-show on a pre-booked pair: a part of the no-show’s price, the other pays in full', async () => {
-    const a = await scheduled(lca, marina, 180);
-    const b = await scheduled(lcaNear, limCentre, 190);
+    const a0 = await scheduled(lca, marina, 180);
+    const b0 = await scheduled(lcaNear, limCentre, 190); // both at the airport: one meeting point (2026-11-30)
+    const full = new Map([[a0.id, [a0.fareCents, a0.priceType]], [b0.id, [b0.fareCents, b0.priceType]]]);
     await matchPrebookings();
-    const g = (await prisma.shareGroup.findFirst({ where: { hostBookingId: a.id } }))!;
+    const g = (await prisma.shareGroup.findFirst({ where: { OR: [{ hostBookingId: a0.id }, { hostBookingId: b0.id }] } }))!;
+    // At one meeting point either can be «first»: the host is who the driver takes, the co-rider does not show up.
+    const a = g.hostBookingId === a0.id ? a0 : b0, b = a === a0 ? b0 : a0;
     await answerShare(g.id, { kind: 'PASSENGER', bookingId: a.id }, true);
     await answerShare(g.id, { kind: 'PASSENGER', bookingId: b.id }, true);
     const d = await driver('Andreas');
@@ -699,10 +704,31 @@ describe('pre-booked ride-share', () => {
     expect(ns.ok && ns.extra).toEqual({ noShowFeeCents: 1000 }); // flat €10
     expect((await fresh(b.id)).status).toBe('CANCELED');
     const ha = await fresh(a.id);
-    expect([ha.fareCents, ha.priceType]).toEqual([6000, 'REGULATED_FIXED']);
+    expect([ha.fareCents, ha.priceType]).toEqual(full.get(a.id)); // back to the full price
     const grp = await prisma.shareGroup.findUniqueOrThrow({ where: { id: g.id } });
     expect([grp.status, grp.noShowBookingId, grp.noShowFeeCents]).toEqual(['ENDED', b.id, 1000]);
     expect((await prisma.assignment.findFirst({ where: { activeBookingId: a.id } }))!.activeDriverId).toBe(d.driverId);
+  });
+
+  it('2026-11-30: a pair at one airport meets at the first passenger’s point, at one time; own point back on a break-up', async () => {
+    const a0 = await scheduled(lca, marina, 180);
+    const b0 = await scheduled(lcaNear, limCentre, 190);
+    expect(await matchPrebookings()).toBe(1);
+    const g = (await prisma.shareGroup.findFirst({ where: { OR: [{ hostBookingId: a0.id }, { hostBookingId: b0.id }] } }))!;
+    const host = g.hostBookingId === a0.id ? a0 : b0, guest = host === a0 ? b0 : a0;
+    await answerShare(g.id, { kind: 'PASSENGER', bookingId: host.id }, true);
+    await answerShare(g.id, { kind: 'PASSENGER', bookingId: guest.id }, true);
+    expect((await prisma.shareGroup.findUniqueOrThrow({ where: { id: g.id } })).status).toBe('MATCHED');
+    const [h2, g2] = [await fresh(host.id), await fresh(guest.id)];
+    expect([g2.pickupLat, g2.pickupLng, g2.pickupLabel]).toEqual([h2.pickupLat, h2.pickupLng, h2.pickupLabel]); // one point
+    expect(g2.scheduledAt!.getTime()).toBe(h2.scheduledAt!.getTime()); // one time
+    expect(g2.shareOrigPickupLabel).toBe(guest.pickupLabel);
+    expect((await trackingView(guest.id))!.shared!.meetLabel).toBe(h2.pickupLabel); // told where to meet
+    // The first passenger cancels: the co-rider gets their own point and time back.
+    expect((await changeStatus({ bookingId: host.id, to: 'CANCELED', expectedRevision: h2.revision, actor: 'PASSENGER' })).ok).toBe(true);
+    const g3 = await fresh(guest.id);
+    expect([g3.pickupLat, g3.pickupLng, g3.pickupLabel, g3.shareOrigPickupLabel]).toEqual([guest.pickupLat, guest.pickupLng, guest.pickupLabel, null]);
+    expect(g3.scheduledAt!.getTime()).toBe(guest.scheduledAt!.getTime());
   });
 
   it('rides further apart than the passengers can wait are not paired', async () => {
@@ -713,7 +739,7 @@ describe('pre-booked ride-share', () => {
 
   it('2026-11-21: the later passenger agreed to leave earlier → the same two rides are paired, at the earlier time', async () => {
     const a = await scheduled(lca, marina, 180, { wait: 0 });
-    const b = await scheduled(lcaNear, limCentre, 200, { wait: 0, early: 30 });
+    const b = await scheduled(lcaOut, limCentre, 200, { wait: 0, early: 30 });
     expect(await matchPrebookings()).toBe(1);
     const g = (await prisma.shareGroup.findFirst({ where: { hostBookingId: a.id } }))!;
     expect(g.guestBookingId).toBe(b.id);
@@ -722,7 +748,7 @@ describe('pre-booked ride-share', () => {
 
   async function matchedPair() {
     const a = await scheduled(lca, marina, 180);
-    const b = await scheduled(lcaNear, limCentre, 190);
+    const b = await scheduled(lcaOut, limCentre, 190);
     await matchPrebookings();
     const g = (await prisma.shareGroup.findFirst({ where: { hostBookingId: a.id } }))!;
     await answerShare(g.id, { kind: 'PASSENGER', bookingId: a.id }, true);
@@ -763,7 +789,7 @@ describe('pre-booked ride-share', () => {
 
   it('a pair’s pre-assigned driver who is busy is waited for until 20 min before, then online search', async () => {
     const a = await scheduled(lca, marina, 180);
-    const b = await scheduled(lcaNear, limCentre, 190);
+    const b = await scheduled(lcaOut, limCentre, 190);
     await matchPrebookings();
     const g = (await prisma.shareGroup.findFirst({ where: { hostBookingId: a.id } }))!;
     await answerShare(g.id, { kind: 'PASSENGER', bookingId: a.id }, true);
