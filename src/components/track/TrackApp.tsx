@@ -1,5 +1,6 @@
 'use client';
 
+import { RouteConfirm } from '@/components/track/RouteConfirm';
 import { useKeyboardViewport } from '@/components/useKeyboardViewport';
 import { useDeadReckoning } from '@/components/useDeadReckoning';
 import { DR } from '@/lib/nav';
@@ -46,6 +47,8 @@ interface TrackView {
   fareWording: string;
   vehicle: null | { driverName: string; make: string; model: string; color: string; plate: string; vClass: string; phone: string | null; rating: { average: number; count: number } | null; photos?: { driver: string | null; car: string | null } };
   location: null | { lat: number; lng: number; freshness: string; poorAccuracy: boolean; sampledAt: string };
+  /** «Подтверждать маршрут поездки» (2026-11-30): false = switched off in the account. */
+  routeConsent?: boolean | null;
   pickupEta: string | null;
   pickupEtaMin: number | null;
   dropoffEtaMin?: number | null;
@@ -434,6 +437,7 @@ export default function TrackApp() {
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-page" style={kbBox}>
       <FixedTop top={kbBox?.top}><PassengerTopBar sticky={false} back={false} account={false} /></FixedTop>{/* no «‹» and no account button on the ride screen (operator 2026-11-26) */}
+      <RouteConfirm status={view.status} consent={view.routeConsent} />
 
       <div className="relative flex-1">
         <div className="absolute inset-0">

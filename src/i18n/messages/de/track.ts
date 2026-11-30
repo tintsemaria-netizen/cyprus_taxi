@@ -2,6 +2,10 @@ import type { Catalog } from '../../types';
 import type en from '../en/track';
 
 const track: Catalog<typeof en> = {
+  routeGps: {
+    account: "Fahrtstrecke bestätigen",
+    accountHint: "Während der Fahrt, vom Einsteigen bis zum Aussteigen, sendet Ihr Telefon etwa alle 2 Minuten den Standort — genutzt nur, wenn das GPS des Fahrers ausfällt. Nach einem Tag gelöscht, wenn es nicht nötig war.",
+  },
   done: {
     toPay: "Zu zahlen",
     share: "Teilen",

@@ -1,4 +1,8 @@
 const track = {
+  routeGps: {
+    account: "Confirm the ride's route",
+    accountHint: "During the ride, from pickup to drop-off, your phone sends its location about every 2 minutes — used only if the driver's GPS is lost. Deleted after a day when it was not needed.",
+  },
   done: {
     toPay: "To pay",
     share: "Share",

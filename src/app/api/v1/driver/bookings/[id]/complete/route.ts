@@ -13,5 +13,5 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (typeof body.expectedRevision !== 'number') return Errors.validation({ expectedRevision: 'Required.' });
   const r = await completeTrip(id, ctx.driver.id, body.expectedRevision, typeof body.meterCents === 'number' ? body.meterCents : null);
   if (!r.ok) return apiError(r.status, r.code, r.message);
-  return apiOk({ ok: true, status: r.status, revision: r.revision });
+  return apiOk({ ok: true, status: r.status, revision: r.revision, ...(r.extra ?? {}) });
 }

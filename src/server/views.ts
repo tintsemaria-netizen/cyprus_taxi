@@ -130,6 +130,9 @@ export async function trackingView(bookingId: string) {
     }
   }
 
+  const routeConsent = ['ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS'].includes(booking.status)
+    ? await (await import('@/server/trip-gps')).routeConsentFor(booking) : null;
+
   // M3: reveal the start code to the authorized passenger once a driver is assigned
   // (they show it to the driver at pickup); expose waiting state and the final receipt.
   const showCode = ['ASSIGNED', 'EN_ROUTE', 'ARRIVED'].includes(booking.status);
@@ -184,6 +187,8 @@ export async function trackingView(bookingId: string) {
     fareWording: 'Metered fare estimate — settled with the driver',
     vehicle,
     location,
+    // «Подтверждать маршрут поездки» (2026-11-30): true = the phone gives a position every ~2 min during the ride.
+    routeConsent,
     pickupEta: pickupEta ?? (booking.status === 'EN_ROUTE' || booking.status === 'ASSIGNED' ? 'ETA unavailable' : null),
     pickupEtaMin,
     pickupEtaApprox,
@@ -448,6 +453,8 @@ export async function dispatchQueue(f: QueueFilters) {
     }),
     prisma.booking.count({ where }),
   ]);
+  // Live «нет GPS» mark on a ride in progress (2026-11-30): only while the gap is open.
+  const openGaps = await prisma.tripGpsGap.findMany({ where: { endedAt: null, bookingId: { in: rows.map((b) => b.id) } }, select: { bookingId: true, kind: true, startedAt: true } });
   return {
     page,
     pageSize,
@@ -467,6 +474,7 @@ export async function dispatchQueue(f: QueueFilters) {
       createdAt: b.createdAt.toISOString(),
       assignedDriver: b.assignments[0]?.driverPublicName ?? null,
       dueSoon: b.scheduledAt ? b.scheduledAt.getTime() - Date.now() < 30 * 60 * 1000 : false,
+      gpsGap: ((g) => (g ? { kind: g.kind, since: g.startedAt.toISOString() } : null))(openGaps.find((g) => g.bookingId === b.id)),
     })),
   };
 }
@@ -481,8 +489,14 @@ export async function dispatchDetail(id: string) {
   });
   if (!b) return null;
   const active = b.assignments.find((a) => a.activeBookingId);
+  // Driver GPS gaps on this ride (2026-11-30): a record — kind, from, to (open = still lost).
+  const gpsGaps = (await prisma.tripGpsGap.findMany({ where: { bookingId: b.id }, orderBy: { startedAt: 'asc' } }))
+    .map((g) => ({ kind: g.kind, from: g.startedAt.toISOString(), to: g.endedAt?.toISOString() ?? null }));
+  const noGps = await prisma.fare.findUnique({ where: { bookingId: b.id }, select: { noGpsSec: true, noGpsCapped: true } });
   return {
     id: b.id,
+    gpsGaps,
+    noGps: noGps?.noGpsSec != null ? { sec: noGps.noGpsSec, capped: noGps.noGpsCapped } : null,
     route: await (await import('@/server/trip-route')).bookingRoute(b.id), // the whole route on the map (2026-11-28)
     reference: b.reference,
     status: b.status,

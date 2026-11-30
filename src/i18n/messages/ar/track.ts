@@ -2,6 +2,10 @@ import type { Catalog } from '../../types';
 import type en from '../en/track';
 
 const track: Catalog<typeof en> = {
+  routeGps: {
+    account: "تأكيد مسار الرحلة",
+    accountHint: "أثناء الرحلة، من الصعود حتى النزول، يرسل هاتفك موقعه كل دقيقتين تقريبًا — يُستخدم فقط إذا فُقد GPS السائق. يُحذف بعد يوم إن لم يلزم.",
+  },
   done: {
     toPay: "المبلغ المستحق",
     share: "مشاركة",

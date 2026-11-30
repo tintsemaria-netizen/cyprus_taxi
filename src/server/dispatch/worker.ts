@@ -8,7 +8,6 @@ import { FREE_BOARD_SEC } from './free-orders';
 export const OFFER_ROUNDS = 2;
 import { runPreassignments } from './preassign';
 import { createOffer, expireOffer, acceptOffer } from './offers';
-import { rematchBooking } from './lifecycle';
 import { enqueuePassenger } from '@/server/push';
 import { recordEvent } from '@/server/events';
 import { heartbeat } from '@/server/workers/heartbeat';
@@ -98,6 +97,7 @@ export async function runOnce(): Promise<void> {
         try { const { runKycRetention } = await import('@/server/kyc-retention'); await runKycRetention(now); } catch (e) { console.error('[kyc-retention] error', e); }
         // Weekly / monthly receipt summaries (2026-11-26).
         try { const { scheduleReceiptDigests } = await import('@/server/email/receipt-digest'); await scheduleReceiptDigests(now); } catch (e) { console.error('[receipt-digest] schedule error', e); }
+        try { const { purgePassengerRoutes } = await import('@/server/trip-gps'); await purgePassengerRoutes(now); } catch (e) { console.error('[trip-gps] purge error', e); }
         try { const { rescanPendingDocuments } = await import('@/server/scan'); await rescanPendingDocuments(); } catch (e) { console.error('[rescan] error', e); }
         // Own Cyprus address base: weekly OpenStreetMap refresh in a child process (2026-11-19).
         try { const { maybeStartOsmImport } = await import('@/server/osm/schedule'); const s = await maybeStartOsmImport(now); if (s === 'started') console.log('[osm-import] started'); } catch (e) { console.error('[osm-import] error', e); }
@@ -122,7 +122,9 @@ async function runDispatchSection(now: Date): Promise<void> {
   await runPassengerReminders(now); // passenger "ride in ~1 hour" push for pre-bookings
   await purgePassengerLocations(now); // shared passenger location: kept only until pickup
   await promoteScheduled(now);
-  await rematchOnGpsLoss(now);
+  // Driver GPS before the pickup: no automatic hand-over any more — the passenger decides (operator 2026-11-30).
+  // On the trip: gap records, a push to the driver and the admin's live mark (src/server/trip-gps.ts).
+  try { const { guardTripsGps } = await import('@/server/trip-gps'); await guardTripsGps(now); } catch (e) { console.error('[trip-gps] error', e); }
   await repairSearchWithoutJob(now);
   // Ride-share (Task 022): unanswered proposals lapse; pre-bookings are paired every ~30 s.
   await expireShares(now);
@@ -316,32 +318,4 @@ export async function promoteScheduled(now: Date): Promise<void> {
   }
 }
 
-// Prolonged pre-pickup GPS loss expires the assignment and rematches. Only ASSIGNED /
-// EN_ROUTE (never ARRIVED or IN_PROGRESS — an in-trip GPS drop must not reassign anyone).
-async function rematchOnGpsLoss(now: Date): Promise<void> {
-  const cutoff = now.getTime() - config.dispatch.gpsLossRematchSeconds * 1000;
-  const active = await prisma.assignment.findMany({
-    where: { activeBookingId: { not: null }, booking: { status: { in: ['ASSIGNED', 'EN_ROUTE'] } } },
-    select: { id: true, activeBookingId: true, driverId: true, assignedAt: true },
-  });
-  for (const a of active) {
-    const loc = await prisma.latestDriverLocation.findUnique({ where: { driverId: a.driverId } });
-    const lastAt = loc ? Math.max(loc.sampledAt.getTime(), loc.receivedAt.getTime()) : a.assignedAt.getTime();
-    if (lastAt >= cutoff) continue; // still fresh enough (cheap pre-check)
-    const rematched = await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT 1 FROM "Booking" WHERE id = ${a.activeBookingId!} FOR UPDATE`;
-      const b = await tx.booking.findUnique({ where: { id: a.activeBookingId! } });
-      if (!b || !['ASSIGNED', 'EN_ROUTE'].includes(b.status)) return false; // never ARRIVED/IN_PROGRESS
-      // Guard against a stale observation: the active assignment must still be the exact
-      // one we sampled (not a fresh replacement), and its driver's GPS still lost.
-      const cur = await tx.assignment.findFirst({ where: { activeBookingId: b.id } });
-      if (!cur || cur.id !== a.id || cur.driverId !== a.driverId) return false;
-      const loc2 = await tx.latestDriverLocation.findUnique({ where: { driverId: cur.driverId } });
-      const lastAt2 = loc2 ? Math.max(loc2.sampledAt.getTime(), loc2.receivedAt.getTime()) : cur.assignedAt.getTime();
-      if (lastAt2 >= now.getTime() - config.dispatch.gpsLossRematchSeconds * 1000) return false; // GPS recovered under lock
-      await rematchBooking(tx, b.id, cur.driverId, 'prolonged pre-pickup GPS loss', 'SYSTEM');
-      return true;
-    });
-    void rematched; // passenger rematch notification is enqueued inside rematchBooking (atomic)
-  }
-}
+// (Pre-pickup GPS-loss rematch removed 2026-11-30: the passenger decides — see src/server/trip-gps.ts.)

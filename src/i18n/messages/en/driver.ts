@@ -391,6 +391,13 @@ const driver = {
     save: "Save PDF / Print",
     saveHint: "The print dialog opens — choose «Save as PDF».",
   },
+  gpsGuard: {
+    capped: "The ride's route was not confirmed by GPS — the amount is {sum} (top of the range).",
+    offTitle: "Turn location on",
+    offBody: "A ride is in progress — the passenger and the office cannot see the car. This is recorded. If the route is not confirmed, a meter ride is charged at the top of the range.",
+    offFix: "Open the phone settings → Location → turn it on and allow it for the browser.",
+    retry: "It's on — check again",
+  },
   me: {
     name: "Name",
     phone: "Phone",
@@ -437,6 +444,9 @@ const driver = {
     relLateHint: "Expected: fewer than {n}. Late = less than an hour before pickup.",
     relRating: "Passenger rating",
     relRatingHint: "Expected: {min} or more (counted from {n} ratings).",
+    relGpsOff: "Location turned off on a ride",
+    relGpsSilent: "No contact with the phone on a ride (3 min+)",
+    relGpsHint: "Recorded every time. If a meter ride's route is not confirmed by anyone's GPS, the price is the top of the range.",
     relGood: "All good — keep it up!",
     relAttention: "Some figures are red — IL-Y staff may contact you.",
     relPeriodStaff: "The last {days} days. A reason to talk to the driver, not automatic sanctions.",

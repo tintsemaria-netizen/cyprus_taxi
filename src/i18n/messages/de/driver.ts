@@ -394,6 +394,13 @@ const driver: Catalog<typeof en> = {
     save: "PDF speichern / Drucken",
     saveHint: "Der Druckdialog öffnet sich — wählen Sie «Als PDF speichern».",
   },
+  gpsGuard: {
+    capped: "Die Strecke wurde nicht per GPS bestätigt — der Betrag ist {sum} (oberer Wert der Spanne).",
+    offTitle: "Standort einschalten",
+    offBody: "Eine Fahrt läuft — Fahrgast und Büro sehen das Auto nicht. Das wird erfasst. Ist die Strecke nicht bestätigt, gilt bei Taxameterfahrten der obere Wert der Spanne.",
+    offFix: "Telefoneinstellungen → Standort → einschalten und dem Browser erlauben.",
+    retry: "Ist an — erneut prüfen",
+  },
   me: {
     name: "Name",
     phone: "Telefon",
@@ -440,6 +447,9 @@ const driver: Catalog<typeof en> = {
     relLateHint: "Erwartet: weniger als {n}. Spät = weniger als eine Stunde vor Abholung.",
     relRating: "Bewertung der Fahrgäste",
     relRatingHint: "Erwartet: ab {min} (gezählt ab {n} Bewertungen).",
+    relGpsOff: "Standort während einer Fahrt aus",
+    relGpsSilent: "Keine Verbindung zum Telefon während einer Fahrt (ab 3 Min.)",
+    relGpsHint: "Wird jedes Mal erfasst. Ist die Strecke einer Taxameterfahrt durch kein GPS bestätigt, gilt der obere Wert der Spanne.",
     relGood: "Alles in Ordnung — weiter so!",
     relAttention: "Einige Werte sind rot — IL-Y kann sich bei Ihnen melden.",
     relPeriodStaff: "Letzte {days} Tage. Ein Anlass für ein Gespräch, keine automatischen Sanktionen.",

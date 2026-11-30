@@ -2,6 +2,10 @@ import type { Catalog } from '../../types';
 import type en from '../en/track';
 
 const track: Catalog<typeof en> = {
+  routeGps: {
+    account: "אישור מסלול הנסיעה",
+    accountHint: "בזמן הנסיעה, מהאיסוף עד ההורדה, הטלפון שולח מיקום בערך כל 2 דקות — משמש רק אם ה-GPS של הנהג אובד. נמחק אחרי יום אם לא נדרש.",
+  },
   done: {
     toPay: "לתשלום",
     share: "שיתוף",

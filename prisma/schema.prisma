@@ -39,26 +39,26 @@ enum BookingStatus {
 }
 
 model StaffUser {
-  id                String    @id @default(uuid())
-  login             String    @unique
-  passwordHash      String
-  role              Role
-  active            Boolean   @default(true)
-  sessionVersion    Int       @default(1)
-  displayName       String
+  id                 String    @id @default(uuid())
+  login              String    @unique
+  passwordHash       String
+  role               Role
+  active             Boolean   @default(true)
+  sessionVersion     Int       @default(1)
+  displayName        String
   // A password made by the system (new account / reset by an admin) must be replaced at the next sign-in (2026-11-29).
-  mustChangePassword Boolean  @default(false)
+  mustChangePassword Boolean   @default(false)
   // TOTP two-factor (2026-10-01 audit Stage 1.2) for ADMIN/DISPATCHER. Secrets are AES-GCM
   // encrypted at rest. totpLastStep blocks replay of an already-used code.
-  totpSecret        String?
-  totpPendingSecret String?
-  totpEnabledAt     DateTime?
-  totpLastStep      Int?
+  totpSecret         String?
+  totpPendingSecret  String?
+  totpEnabledAt      DateTime?
+  totpLastStep       Int?
   // The business owner (2026-11-23, operator: «только я»): an ADMIN who also sees «Бухгалтерия».
   // Never set from the admin UI — only by the migration / `npm run owner:set`.
-  isOwner           Boolean   @default(false)
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
+  isOwner            Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   driver   Driver?
   sessions AuthSession[]
@@ -102,16 +102,16 @@ model Driver {
   // Aggregate passenger rating (Task 020). ratingTotal is the SUM of stars (integer, no float
   // drift); the displayed average is ratingTotal / ratingCount. Both are maintained in the same
   // transaction that writes a TripRating, so they are always consistent with the rating rows.
-  ratingTotal   Int     @default(0)
-  ratingCount   Int     @default(0)
+  ratingTotal    Int     @default(0)
+  ratingCount    Int     @default(0)
   // Driver takes co-riders on airport/intercity rides (Task 022). Off by default.
-  acceptsShared Boolean @default(false)
+  acceptsShared  Boolean @default(false)
   // An XL car takes Comfort orders too (2026-11-25, operator); its driver can switch that off in settings.
-  takesComfort  Boolean @default(true)
+  takesComfort   Boolean @default(true)
   // XL car: also take XL orders (2026-11-26, operator: separate «Comfort» / «XL» switches; one stays on).
-  takesXl       Boolean @default(true)
+  takesXl        Boolean @default(true)
   // «Автопринятие заказов» (2026-11-28, operator): an offer to this driver is accepted by the server at once.
-  autoAccept    Boolean @default(false)
+  autoAccept     Boolean @default(false)
   // Driver profile (2026-11-27, operator): who to call if something happens to him on the road, and where
   // payouts would go once card payments exist (IBAN, checksum-validated; holder as on the bank account).
   emergencyName  String?
@@ -392,31 +392,33 @@ model GpsSample {
 
 // Passenger account (Task 014). Verified phone; owns booking history / saved destinations.
 model Passenger {
-  id              String    @id @default(uuid())
+  id                 String    @id @default(uuid())
   // A temporary password from an admin reset must be replaced at the next sign-in (2026-11-29).
-  mustChangePassword Boolean @default(false)
+  mustChangePassword Boolean   @default(false)
   // Null for email-only accounts (sign-up without SMS). Only an SMS-verified number is stored.
-  phone           String?   @unique
-  phoneVerifiedAt DateTime?
-  name            String?
+  phone              String?   @unique
+  phoneVerifiedAt    DateTime?
+  name               String?
   // Bolt-style consumer account (Task 018): email + password sign-in. Phone stays the verified
   // identity (SMS OTP); email is a second unique identifier, password is optional (phone-OTP-only
   // accounts have none). No KYC for passengers.
-  email           String?   @unique
-  passwordHash    String?
+  email              String?   @unique
+  passwordHash       String?
   // «Продолжить с Google / Apple» (2026-11-22): the provider's PERMANENT account id (OIDC «sub»). It never changes,
   // even when Apple hides the real e-mail — so a blocked passenger is recognised by it and cannot sign up again.
-  googleSub       String?   @unique
-  appleSub        String?   @unique
+  googleSub          String?   @unique
+  appleSub           String?   @unique
   // Last UI language seen when booking (2026-11-17) — used for e-mailed receipts.
-  locale          String?
+  locale             String?
   // E-mailed receipts (2026-11-26, operator): EACH = one e-mail per completed ride (default),
   // WEEKLY / MONTHLY = one summary e-mail per period, OFF = none (the receipts stay in the app).
-  receiptMode      String    @default("EACH")
+  receiptMode        String    @default("EACH")
   // When receiptMode last changed — a summary only lists rides completed after it (no double e-mails).
-  receiptModeSince DateTime?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  receiptModeSince   DateTime?
+  // «Подтверждать маршрут поездки» (2026-11-30): null = not asked yet; asked once, changeable in the account.
+  routeConsent       Boolean?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   sessions    PassengerSession[]
   savedPlaces SavedPlace[]
@@ -464,23 +466,23 @@ model ApplicationEvent {
 }
 
 model Vehicle {
-  id        String       @id @default(uuid())
-  plate     String       @unique
+  id            String       @id @default(uuid())
+  plate         String       @unique
   /// VIN, upper-case without spaces (2026-11-24): the same car can't be registered twice.
-  vin       String?      @unique
+  vin           String?      @unique
   /// The driver whose car this is (2026-11-24): his application or «Мои машины» added it. Another driver
   /// may work on it only with his and the admin's yes; a fleet car — with the fleet owner's yes.
   ownerDriverId String?
-  make      String
-  model     String
-  color     String
-  vClass    VehicleClass
-  seats     Int
-  active    Boolean      @default(true)
-  fleet     Fleet?       @relation(fields: [fleetId], references: [id], onDelete: SetNull)
-  fleetId   String?
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+  make          String
+  model         String
+  color         String
+  vClass        VehicleClass
+  seats         Int
+  active        Boolean      @default(true)
+  fleet         Fleet?       @relation(fields: [fleetId], references: [id], onDelete: SetNull)
+  fleetId       String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   bindings    DriverVehicleBinding[]
   assignments Assignment[]
@@ -528,6 +530,8 @@ model Booking {
   passengerLng          Float?
   passengerLocAccuracyM Float?
   passengerLocAt        DateTime?
+  // Route-confirmation answer for this ride (a guest without an account is asked per ride; 2026-11-30).
+  routeConsent          Boolean?
   // One optional intermediate stop (2026-11-15) and the paid waiting there.
   stopLat               Float?
   stopLng               Float?
@@ -677,6 +681,10 @@ model Fare {
   gpsMeterKm       Float?
   gpsMeterSlowSec  Int?
   gpsMeterGapSec   Int?
+  // Trip without route data (2026-11-30): seconds with neither the driver's nor the passenger's GPS, and whether
+  // the meter price was therefore set to the top of the estimate range.
+  noGpsSec         Int?
+  noGpsCapped      Boolean  @default(false)
   createdAt        DateTime @default(now())
 }
 
@@ -718,21 +726,21 @@ model MinFareZone {
 // destination inside an active one. Edited in admin «Запретная зона».
 // kind POINT (2026-11-24, operator): a territory with its pickup point(s) — any pickup inside goes to the nearest one.
 model NoGoZone {
-  id        String   @id @default(uuid())
-  name      String
-  kind      String   @default("NOGO") // NOGO | POINT | STAND (2026-11-25: «Стоянка с очередью» — see src/server/stands.ts)
-  polygon   Json // [[lat, lng], …] ≥ 3 points
-  points    Json? // POINT: [{ lat, lng, name }] — one or more pickup points (e.g. airport exits)
-  dropPoints Json? // POINT: [{ lat, lng, name }] — drop-off points (2026-11-24), separate from the pickup points
+  id              String   @id @default(uuid())
+  name            String
+  kind            String   @default("NOGO") // NOGO | POINT | STAND (2026-11-25: «Стоянка с очередью» — see src/server/stands.ts)
+  polygon         Json // [[lat, lng], …] ≥ 3 points
+  points          Json? // POINT: [{ lat, lng, name }] — one or more pickup points (e.g. airport exits)
+  dropPoints      Json? // POINT: [{ lat, lng, name }] — drop-off points (2026-11-24), separate from the pickup points
   minComfortCents Int? // POINT (2026-11-25): «минимальный заказ отсюда» — a ride picked up here costs at least this; above it the meter
   minXlCents      Int?
-  pointsActive    Boolean @default(true) // «Точки подачи и высадки» switch (2026-11-25): off keeps the points, moves nobody
-  minActive       Boolean @default(true) // the switch (operator 2026-11-25): off keeps the amounts but does not apply them
-  airport   String? // POINT (2026-11-25): «это аэропорт» — LCA | PFO. The territory IS the airport (fixed fares, arrival at the terminal, ride-share place); no 2.5 km circle any more
-  forZoneId String? // STAND (2026-11-25): the pickup territory (kind POINT) whose orders its queue takes; null = by `airport`
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  pointsActive    Boolean  @default(true) // «Точки подачи и высадки» switch (2026-11-25): off keeps the points, moves nobody
+  minActive       Boolean  @default(true) // the switch (operator 2026-11-25): off keeps the amounts but does not apply them
+  airport         String? // POINT (2026-11-25): «это аэропорт» — LCA | PFO. The territory IS the airport (fixed fares, arrival at the terminal, ride-share place); no 2.5 km circle any more
+  forZoneId       String? // STAND (2026-11-25): the pickup territory (kind POINT) whose orders its queue takes; null = by `airport`
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
 }
 
 // «Стоянка с очередью» (2026-11-25, operator): a driver on duty who drives into a switched-on stand (NoGoZone kind
@@ -802,24 +810,24 @@ model ReceiptDigest {
 // Durable per-booking dispatch attempt (Task 012 §4). The background worker leases a
 // job, offers eligible drivers one at a time, and gives up at the deadline (NO_DRIVER).
 model DispatchJob {
-  id             String    @id @default(uuid())
-  booking        Booking   @relation(fields: [bookingId], references: [id])
-  bookingId      String    @unique
-  deadlineAt     DateTime
-  triedDriverIds String[]  @default([])
-  radiusStage    Int       @default(0)
+  id               String    @id @default(uuid())
+  booking          Booking   @relation(fields: [bookingId], references: [id])
+  bookingId        String    @unique
+  deadlineAt       DateTime
+  triedDriverIds   String[]  @default([])
+  radiusStage      Int       @default(0)
   // Two rounds of offers (operator 2026-11-27): when every nearby driver has declined / missed it, the ride is
   // offered to them all once more, nearest first, before it goes to the free-orders board. Drivers in
   // blockedDriverIds (the one who released or lost this ride) are never offered it again, in any round.
-  offerRound       Int      @default(1)
-  blockedDriverIds String[] @default([])
+  offerRound       Int       @default(1)
+  blockedDriverIds String[]  @default([])
   // Set when automatic offers to nearby drivers are exhausted: the ride is then on the drivers'
   // free-orders board until deadlineAt (FREE_BOARD_SEC), after which it becomes NO_DRIVER.
-  openedAt       DateTime?
-  leaseOwner     String?
-  leaseUntil     DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  openedAt         DateTime?
+  leaseOwner       String?
+  leaseUntil       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   @@index([leaseUntil])
   @@index([openedAt])
@@ -1261,8 +1269,8 @@ model CarRequest {
   id           String        @id @default(uuid())
   driverId     String
   status       String        @default("DRAFT") // DRAFT | SUBMITTED | CHANGES | APPROVED | REJECTED
-  vehicle      String        // JSON: plate, vin, make, model, year, color, seats, vClass
-  vehicleId    String?       // set on approval
+  vehicle      String // JSON: plate, vin, make, model, year, color, seats, vClass
+  vehicleId    String? // set on approval
   decisionNote String?
   createdAt    DateTime      @default(now())
   submittedAt  DateTime?
@@ -1319,4 +1327,44 @@ model TariffVersion {
   activatedAt  DateTime?
 
   @@index([status])
+}
+
+// Driver GPS lost during a trip (operator 2026-11-30). OFF = the app is alive but the phone's location is off;
+// SILENT = no contact with the phone at all (switched off, airplane mode, no internet, app closed). Opened after
+// 10 s, closed when GPS is back. A record only — never a sanction by itself.
+model TripGpsGap {
+  id        String    @id @default(uuid())
+  bookingId String
+  driverId  String
+  kind      String
+  startedAt DateTime
+  endedAt   DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([bookingId])
+  @@index([driverId, startedAt])
+  @@index([endedAt])
+}
+
+// The driver app's heartbeat while on a trip (every 5 s, with or without a GPS fix): tells «location off»
+// from «no contact with the phone». One row per driver.
+model DriverAppPulse {
+  driverId String   @id
+  at       DateTime
+  gpsState String // ok | off | nofix
+}
+
+// Passenger phone positions during the ride, only with «Подтверждать маршрут поездки» (2026-11-30). Used only to
+// fill a gap in the driver's GPS; purged by maintenance.
+model PassengerGpsSample {
+  id         String   @id @default(uuid())
+  bookingId  String
+  lat        Float
+  lng        Float
+  accuracyM  Float
+  sampledAt  DateTime
+  receivedAt DateTime @default(now())
+
+  @@unique([bookingId, sampledAt])
+  @@index([receivedAt])
 }

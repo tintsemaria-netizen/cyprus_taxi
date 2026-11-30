@@ -33,6 +33,8 @@ interface Detail {
   allowedNext: string[];
   activeAssignment: null | { driverName: string; plate: string; make: string; model: string; color: string };
   timeline: { type: string; at: string; before: string | null; after: string | null; actorType: string; reason: string | null }[];
+  gpsGaps?: { kind: string; from: string; to: string | null }[];
+  noGps?: { sec: number; capped: boolean } | null;
 }
 interface AvailDriver { driverId: string; name: string; vehicle: null | { vehicleId: string; plate: string; vClass: string; seats: number; label: string }; gpsFreshness: string; }
 
@@ -203,6 +205,22 @@ function BookingDetail() {
               )}
             </div>
           </div>
+
+          {/* Driver GPS during the ride (2026-11-30): a record of every gap; the price note when it applied. */}
+          {(d.gpsGaps?.length || d.noGps) ? (
+            <div className="card p-4" data-testid="gps-gaps">
+              <h2 className="label mb-2">{t('staff.gps.title')}</h2>
+              <ul className="space-y-1 text-sm">
+                {(d.gpsGaps ?? []).map((g, i) => (
+                  <li key={i} className={g.to ? 'text-muted' : 'text-danger'}>
+                    {t(g.kind === 'OFF' ? 'staff.gps.OFF' : 'staff.gps.SILENT')} · {fmt.time(g.from)}–{g.to ? fmt.time(g.to) : t('staff.gps.now')}
+                    {g.to ? ` · ${Math.max(1, Math.round((Date.parse(g.to) - Date.parse(g.from)) / 1000))} ${t('staff.gps.sec')}` : ''}
+                  </li>
+                ))}
+              </ul>
+              {d.noGps && <p className="mt-2 text-xs text-muted">{t('staff.gps.uncovered', { sec: d.noGps.sec })}{d.noGps.capped ? ` · ${t('staff.gps.capped')}` : ''}</p>}
+            </div>
+          ) : null}
 
           {/* Timeline */}
           <div className="card p-4">

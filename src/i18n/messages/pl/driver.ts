@@ -394,6 +394,13 @@ const driver: Catalog<typeof en> = {
     save: "Zapisz PDF / Drukuj",
     saveHint: "Otworzy się drukowanie — wybierz «Zapisz jako PDF».",
   },
+  gpsGuard: {
+    capped: "Trasy nie potwierdził GPS — kwota to {sum} (górna granica widełek).",
+    offTitle: "Włącz lokalizację",
+    offBody: "Trwa przejazd — pasażer i biuro nie widzą auta. To jest zapisywane. Jeśli trasa nie zostanie potwierdzona, przejazd z taksometrem kosztuje górną granicę widełek.",
+    offFix: "Ustawienia telefonu → Lokalizacja → włącz i zezwól przeglądarce.",
+    retry: "Włączone — sprawdź",
+  },
   me: {
     name: "Imię",
     phone: "Telefon",
@@ -440,6 +447,9 @@ const driver: Catalog<typeof en> = {
     relLateHint: "Oczekiwane: mniej niż {n}. Późna = mniej niż godzinę przed odbiorem.",
     relRating: "Ocena pasażerów",
     relRatingHint: "Oczekiwane: od {min} (liczone od {n} ocen).",
+    relGpsOff: "Lokalizacja wyłączona w trakcie przejazdu",
+    relGpsSilent: "Brak kontaktu z telefonem w trakcie przejazdu (od 3 min)",
+    relGpsHint: "Zapisywane za każdym razem. Jeśli trasy przejazdu z taksometrem nie potwierdza żaden GPS, cena to górna granica widełek.",
     relGood: "Wszystko w porządku — tak trzymaj!",
     relAttention: "Niektóre liczby są na czerwono — zespół IL-Y może się z Tobą skontaktować.",
     relPeriodStaff: "Ostatnie {days} dni. Powód do rozmowy z kierowcą, nie automatyczne sankcje.",

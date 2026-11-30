@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 interface Row {
   driverId: string; name: string; eligibility: string; onlineHours: number;
   offers: { total: number; accepted: number; rejected: number; missed: number; acceptancePct: number | null; missedPct: number | null };
-  trips: { completed: number; preCancels: number; gpsReleases: number };
+  trips: { completed: number; preCancels: number; gpsReleases: number; gpsOff?: number; gpsSilent?: number };
   prebook: { taken: number; converted: number; lateReleases: number; releases: number; lapsed: number };
   rating: { average: number | null; count: number; low: number };
   state: { onDuty: boolean; vehicle: string | null; gpsAgeSec: number | null };
@@ -109,7 +109,7 @@ function Reliability() {
               </button>
               <div className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
                 <Stat label={t('staff.rel.offers')} value={`${r.offers.total}`} sub={r.offers.total ? t('staff.rel.offersSub', { a: r.offers.acceptancePct ?? 0, m: r.offers.missedPct ?? 0 }) : t('staff.rel.none')} />
-                <Stat label={t('staff.rel.trips')} value={t('staff.rel.tripsDone', { n: r.trips.completed })} sub={t('staff.rel.tripsSub', { c: r.trips.preCancels, g: r.trips.gpsReleases })} />
+                <Stat label={t('staff.rel.trips')} value={t('staff.rel.tripsDone', { n: r.trips.completed })} sub={t('staff.rel.tripsSub', { c: r.trips.preCancels, g: r.trips.gpsReleases, o: r.trips.gpsOff ?? 0, s: r.trips.gpsSilent ?? 0 })} />
                 <Stat label={t('staff.rel.prebooked')} value={`${r.prebook.taken}`} sub={t('staff.rel.prebookSub', { c: r.prebook.converted, l: r.prebook.lateReleases, x: r.prebook.lapsed })} />
                 <Stat label={t('staff.rel.rating')} value={r.rating.average != null ? `★ ${r.rating.average.toFixed(1)}` : '—'} sub={t('staff.rel.ratingSub', { n: r.rating.count, l: r.rating.low })} />
               </div>

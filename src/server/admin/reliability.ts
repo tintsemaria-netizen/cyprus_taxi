@@ -24,12 +24,25 @@ export interface ReliabilityRow {
   eligibility: string;
   onlineHours: number;
   offers: { total: number; accepted: number; rejected: number; missed: number; acceptancePct: number | null; missedPct: number | null };
-  trips: { completed: number; preCancels: number; gpsReleases: number };
+  /** gpsOff: rides with location turned off on the trip; gpsSilent: rides with ≥ 3 min of no contact (2026-11-30, a record only). */
+  trips: { completed: number; preCancels: number; gpsReleases: number; gpsOff: number; gpsSilent: number };
   prebook: { taken: number; converted: number; lateReleases: number; releases: number; lapsed: number };
   rating: { average: number | null; count: number; low: number };
   // Live state right now (not windowed): explains "online but gets no offers".
   state: { onDuty: boolean; vehicle: string | null; gpsAgeSec: number | null };
   flags: string[];
+}
+
+/** A gap of «no contact with the phone» shorter than this is not counted (a short network hiccup). */
+export const SILENT_COUNT_SEC = 180; // operator 2026-11-30: three minutes
+type Gap = { bookingId: string; driverId: string; kind: string; startedAt: Date; endedAt: Date | null };
+const gapSec = (g: Gap, now: number) => ((g.endedAt?.getTime() ?? now) - g.startedAt.getTime()) / 1000;
+/** Rides with location turned off, and rides with ≥ SILENT_COUNT_SEC of silence in total. */
+export function gpsRideCounts(gaps: Gap[], now = Date.now()): { off: number; silent: number } {
+  const off = new Set(gaps.filter((g) => g.kind === 'OFF').map((g) => g.bookingId));
+  const silentSec = new Map<string, number>();
+  for (const g of gaps.filter((x) => x.kind === 'SILENT')) silentSec.set(g.bookingId, (silentSec.get(g.bookingId) ?? 0) + gapSec(g, now));
+  return { off: off.size, silent: [...silentSec.values()].filter((s) => s >= SILENT_COUNT_SEC).length };
 }
 
 const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : null);
@@ -52,6 +65,7 @@ export async function driverReliability(from: Date, to: Date, onlyDriverId?: str
     prisma.preAssignment.findMany({ where: { committedAt: range }, select: { driverId: true, status: true, endReason: true } }),
     prisma.tripRating.findMany({ where: { createdAt: range }, select: { driverId: true, stars: true } }),
   ]);
+  const gaps = await prisma.tripGpsGap.findMany({ where: { startedAt: range, ...(onlyDriverId ? { driverId: onlyDriverId } : {}) }, select: { bookingId: true, driverId: true, kind: true, startedAt: true, endedAt: true } });
 
   const rows: ReliabilityRow[] = [];
   for (const d of drivers) {
@@ -72,6 +86,7 @@ export async function driverReliability(from: Date, to: Date, onlyDriverId?: str
         completed: completed.find((c) => c.driverId === d.id)?._count._all ?? 0,
         preCancels: preCancels.find((c) => c.actorId === d.id)?._count._all ?? 0,
         gpsReleases: gpsReleases.find((c) => c.driverId === d.id)?._count._all ?? 0,
+        ...((c) => ({ gpsOff: c.off, gpsSilent: c.silent }))(gpsRideCounts(gaps.filter((g) => g.driverId === d.id), nowMs)),
       },
       prebook: {
         taken: pre.length,
@@ -117,7 +132,13 @@ export async function driverReliabilityDetail(driverId: string, from: Date, to: 
     prisma.assignment.findMany({ where: { driverId, reason: GPS_LOSS_REASON, endedAt: range }, include: { booking: { select: { reference: true } } }, orderBy: { endedAt: 'desc' }, take: 20 }),
     prisma.tripRating.findMany({ where: { driverId, createdAt: range, stars: { lte: 2 } }, include: { booking: { select: { reference: true } } }, orderBy: { createdAt: 'desc' }, take: 20 }),
   ]);
+  const gpsGaps = await prisma.tripGpsGap.findMany({ where: { driverId, startedAt: range }, orderBy: { startedAt: 'desc' }, take: 60 });
+  const refs = new Map((await prisma.booking.findMany({ where: { id: { in: [...new Set(gpsGaps.map((g) => g.bookingId))] } }, select: { id: true, reference: true } })).map((b) => [b.id, b.reference]));
+  const nowMs = Date.now();
   const ev: ReliabilityEvent[] = [
+    // Driver GPS on the trip (2026-11-30): location off — every time; no contact — from three minutes.
+    ...gpsGaps.filter((g) => g.kind === 'OFF' || gapSec(g, nowMs) >= SILENT_COUNT_SEC)
+      .map((g) => ({ at: g.startedAt.toISOString(), kind: g.kind === 'OFF' ? 'GPS_OFF' : 'GPS_SILENT', detail: `${Math.round(gapSec(g, nowMs))} s`, bookingRef: refs.get(g.bookingId) ?? null })),
     ...pre.map((p) => ({ at: (p.endedAt ?? p.committedAt).toISOString(), kind: p.status === 'LAPSED' ? 'PREBOOK_LAPSED' : p.endReason === LATE_RELEASE_REASON ? 'PREBOOK_LATE_RELEASE' : 'PREBOOK_RELEASE', detail: p.endReason ?? '', bookingRef: p.booking.reference })),
     ...cancels.map((c) => ({ at: c.createdAt.toISOString(), kind: 'PRE_PICKUP_CANCEL', detail: c.reason ?? '', bookingRef: c.booking.reference })),
     ...gps.map((a) => ({ at: (a.endedAt ?? a.assignedAt).toISOString(), kind: 'GPS_RELEASE', detail: GPS_LOSS_REASON, bookingRef: a.booking.reference })),
