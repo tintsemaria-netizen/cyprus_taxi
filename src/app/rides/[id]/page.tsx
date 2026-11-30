@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from 'react';
 import { PassengerTopBar } from '@/components/PassengerTopBar';
 import { BackArrow } from '@/components/BackArrow';
+import { ProblemLinks } from '@/components/support/TicketParts';
 import AutoMapView, { type MapMarker } from '@/components/AutoMapView';
 import { RateTripModal } from '@/components/booking/RateTripModal';
 import { api, ApiRequestError } from '@/lib/api-client';
@@ -133,6 +134,8 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
             {ride.status === 'COMPLETED' && (
               <a href={`/rides/${ride.id}/receipt`} className="btn-primary mt-3 w-full" data-testid="ride-receipt">🧾 {t('rides.detail.receipt')}</a>
             )}
+            {/* «Report a problem» about this trip (2026-11-30, operator mockup s04). */}
+            {ride.status === 'COMPLETED' && <ProblemLinks viewer="PASSENGER" bookingId={ride.id} href={(k) => `/support/new?kind=${k}&booking=${ride.id}`} />}
           </>
         )}
       </div>

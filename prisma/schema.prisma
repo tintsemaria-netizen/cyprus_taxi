@@ -1367,4 +1367,70 @@ model PassengerGpsSample {
 
   @@unique([bookingId, sampledAt])
   @@index([receivedAt])
+
+// Support tickets (2026-11-30, operator mockups s03/s04/t01–t04). A passenger or a driver writes about a trip (lost /
+// found item, price, complaint) or anything else; a bot answers common questions first. A lost / found item is a thread
+// between the passenger and the driver of that trip (no money in it — operator) and reaches the staff only when one of
+// them asks («needsStaff»); every other kind goes to the staff at once.
+enum TicketKind {
+  LOST_ITEM
+  FOUND_ITEM
+  PRICE
+  COMPLAINT_DRIVER
+  COMPLAINT_PASSENGER
+  OTHER
+}
+
+enum TicketStatus {
+  NEW
+  IN_PROGRESS
+  RESOLVED
+}
+
+model SupportTicket {
+  id            String          @id @default(uuid())
+  number        Int             @unique @default(autoincrement())
+  kind          TicketKind
+  status        TicketStatus    @default(NEW)
+  openedBy      String // PASSENGER | DRIVER
+  bookingId     String?
+  passengerId   String?
+  driverId      String?
+  needsStaff    Boolean         @default(true)
+  assigneeId    String?
+  // What the bot already answered before «talk to a person» (shown to the staff).
+  botTopic      String?
+  // Lost / found item: what, where in the car, where / when to pick it up, optional photo (data URL, small JPEG).
+  itemWhat      String?
+  itemWhere     String?
+  itemPickup    String?
+  itemPhoto     String?
+  createdAt     DateTime        @default(now())
+  lastMessageAt DateTime        @default(now())
+  resolvedAt    DateTime?
+  messages      SupportMessage[]
+
+  @@index([status, needsStaff, lastMessageAt])
+  @@index([passengerId, lastMessageAt])
+  @@index([driverId, lastMessageAt])
+  @@index([bookingId])
+}
+
+model SupportMessage {
+  id           String        @id @default(uuid())
+  ticket       SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  ticketId     String
+  author       String // PASSENGER | DRIVER | STAFF | BOT
+  staffId      String?
+  body         String
+  // A staff note the passenger and the driver never see.
+  internal     Boolean       @default(false)
+  lang         String?
+  translations Json?
+  createdAt    DateTime      @default(now())
+  readByPassengerAt DateTime?
+  readByDriverAt    DateTime?
+  readByStaffAt     DateTime?
+
+  @@index([ticketId, createdAt])
 }

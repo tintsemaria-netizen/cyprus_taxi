@@ -7,7 +7,7 @@ const staff = {
     groupDrivers: 'Drivers & cars', groupPrices: 'Prices', groupReports: 'Reports', groupOwner: 'Superadmin', groupSettings: 'Settings',
     fleets: 'Fleets', myFleet: 'My fleet',
     dispatch: 'Dispatch', analytics: 'Analytics', reliability: 'Reliability', applications: 'Applications',
-    passengers: 'Clients', drivers: 'Drivers', vehicles: 'Vehicles', settings: 'Settings', tariffs: 'Tariffs', fixedPrices: 'Fixed prices', minFares: 'Pre-booking minimum', noGo: 'No-go zone', pickupPoints: "Territories", stands: 'Queue stands', accounting: 'Accounting', changes: 'Not your changes', staff: 'Staff', security: 'Security',
+    passengers: 'Clients', drivers: 'Drivers', vehicles: 'Vehicles', settings: 'Settings', groupClients: 'Clients', tickets: 'Tickets', tariffs: 'Tariffs', fixedPrices: 'Fixed prices', minFares: 'Pre-booking minimum', noGo: 'No-go zone', pickupPoints: "Territories", stands: 'Queue stands', accounting: 'Accounting', changes: 'Not your changes', staff: 'Staff', security: 'Security',
   },
   role: { OWNER: 'Superadmin', ADMIN: 'Admin', DISPATCHER: 'Dispatcher', DRIVER: 'Driver', FLEET_OWNER: 'Fleet owner' },
   status: {
@@ -694,6 +694,17 @@ const staff = {
       REJECTED: "Refused",
       APPROVED: "Approved",
     },
+  },
+  tickets: {
+    title: 'Tickets', f: { NEW: 'New', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', MINE: 'Mine', ITEMS: 'Items between people' },
+    itemsHint: 'Lost / found items the passenger and the driver are sorting out themselves. Nobody asked for help yet — for a look only.',
+    none: 'Nothing here.', by: { PASSENGER: 'passenger', DRIVER: 'driver' },
+    kind: { LOST_ITEM: '🎒 Lost item', FOUND_ITEM: '🎒 Found item', PRICE: '💶 Price dispute', COMPLAINT_DRIVER: '😠 About the driver', COMPLAINT_PASSENGER: '🙅 About the passenger', OTHER: '✉️ Other' },
+    st: { NEW: 'new', IN_PROGRESS: 'in progress', RESOLVED: 'resolved' },
+    trip: 'Order', passenger: 'Passenger', driver: 'Driver', fare: 'Price (estimate)', status: 'Status', assignee: 'Handled by', nobody: '— nobody —',
+    bot: 'The bot answered «{topic}» — it did not help.', thread: 'Messages', internal: '🔒 Internal note (only the staff see it)',
+    reply: 'Reply to the person…', send: 'Send', note: 'Note for the staff', escalated: 'Asked for IL-Y support', pickup: 'Pick up',
+    from: { PASSENGER: 'Passenger', DRIVER: 'Driver', STAFF: 'Staff', BOT: 'IL-Y' },
   },
   tariffs: {
     title: 'Tariffs', sub: 'Our own price settings. An admin proposes, the superadmin approves.', version: 'version {v}', builtIn: 'built-in values',

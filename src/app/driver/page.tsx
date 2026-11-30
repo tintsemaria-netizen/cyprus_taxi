@@ -1380,6 +1380,10 @@ function HelpSection({ dash }: { dash: Dashboard | null }) {
           {dash.support.email && <a href={`mailto:${dash.support.email}`} className="block text-accent">✉️ {dash.support.email}</a>}
         </div>
       ) : <p className="text-sm text-muted">{t('driver.profile.noSupport')}</p>}
+      {/* «Мои обращения» (2026-11-30): lost / found items and requests to IL-Y. */}
+      <a href="/driver/support" className="mt-2 flex items-center justify-between rounded-[12px] border border-edge px-3 py-2.5 text-sm" data-testid="driver-my-tickets">
+        <span>✉️ {t('support.menu')}</span><span className="text-muted rtl:-scale-x-100" aria-hidden>›</span>
+      </a>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         <a href="/privacy" className="underline">{t('promo.privacy')}</a>
         <a href="/terms" className="underline">{t('promo.terms')}</a>

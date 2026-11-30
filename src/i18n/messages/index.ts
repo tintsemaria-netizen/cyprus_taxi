@@ -9,6 +9,7 @@ import enTrack from './en/track';
 import enAuth from './en/auth';
 import enDriver from './en/driver';
 import enDriverReg from './en/driverReg';
+import enSupport from './en/support';
 import enPromo from './en/promo';
 import enRides from './en/rides';
 import enStaff from './en/staff';
@@ -19,6 +20,7 @@ import elTrack from './el/track';
 import elAuth from './el/auth';
 import elDriver from './el/driver';
 import elDriverReg from './el/driverReg';
+import elSupport from './el/support';
 import elPromo from './el/promo';
 import elRides from './el/rides';
 import elStaff from './el/staff';
@@ -29,6 +31,7 @@ import ruTrack from './ru/track';
 import ruAuth from './ru/auth';
 import ruDriver from './ru/driver';
 import ruDriverReg from './ru/driverReg';
+import ruSupport from './ru/support';
 import ruPromo from './ru/promo';
 import ruRides from './ru/rides';
 import ruStaff from './ru/staff';
@@ -39,6 +42,7 @@ import heTrack from './he/track';
 import heAuth from './he/auth';
 import heDriver from './he/driver';
 import heDriverReg from './he/driverReg';
+import heSupport from './he/support';
 import hePromo from './he/promo';
 import heRides from './he/rides';
 import arCommon from './ar/common';
@@ -48,6 +52,7 @@ import arTrack from './ar/track';
 import arAuth from './ar/auth';
 import arDriver from './ar/driver';
 import arDriverReg from './ar/driverReg';
+import arSupport from './ar/support';
 import arPromo from './ar/promo';
 import arRides from './ar/rides';
 import plCommon from './pl/common';
@@ -57,6 +62,7 @@ import plTrack from './pl/track';
 import plAuth from './pl/auth';
 import plDriver from './pl/driver';
 import plDriverReg from './pl/driverReg';
+import plSupport from './pl/support';
 import plPromo from './pl/promo';
 import plRides from './pl/rides';
 import deCommon from './de/common';
@@ -66,6 +72,7 @@ import deTrack from './de/track';
 import deAuth from './de/auth';
 import deDriver from './de/driver';
 import deDriverReg from './de/driverReg';
+import deSupport from './de/support';
 import dePromo from './de/promo';
 import deRides from './de/rides';
 import frCommon from './fr/common';
@@ -75,6 +82,7 @@ import frTrack from './fr/track';
 import frAuth from './fr/auth';
 import frDriver from './fr/driver';
 import frDriverReg from './fr/driverReg';
+import frSupport from './fr/support';
 import frPromo from './fr/promo';
 import frRides from './fr/rides';
 
@@ -95,6 +103,7 @@ const en = {
   auth: enAuth,
   driver: enDriver,
   driverReg: enDriverReg,
+  support: enSupport,
   promo: enPromo,
   rides: enRides,
   staff: enStaff,
@@ -110,6 +119,7 @@ const el: Catalog<Messages> = {
   auth: elAuth,
   driver: elDriver,
   driverReg: elDriverReg,
+  support: elSupport,
   promo: elPromo,
   rides: elRides,
   staff: elStaff,
@@ -123,6 +133,7 @@ const ru: Catalog<Messages> = {
   auth: ruAuth,
   driver: ruDriver,
   driverReg: ruDriverReg,
+  support: ruSupport,
   promo: ruPromo,
   rides: ruRides,
   staff: ruStaff,
@@ -138,6 +149,7 @@ const he: Catalog<Messages> = {
   auth: heAuth,
   driver: heDriver,
   driverReg: heDriverReg,
+  support: heSupport,
   promo: hePromo,
   rides: heRides,
   staff: enStaff,
@@ -152,6 +164,7 @@ const ar: Catalog<Messages> = {
   auth: arAuth,
   driver: arDriver,
   driverReg: arDriverReg,
+  support: arSupport,
   promo: arPromo,
   rides: arRides,
   staff: enStaff,
@@ -166,6 +179,7 @@ const pl: Catalog<Messages> = {
   auth: plAuth,
   driver: plDriver,
   driverReg: plDriverReg,
+  support: plSupport,
   promo: plPromo,
   rides: plRides,
   staff: enStaff,
@@ -180,6 +194,7 @@ const de: Catalog<Messages> = {
   auth: deAuth,
   driver: deDriver,
   driverReg: deDriverReg,
+  support: deSupport,
   promo: dePromo,
   rides: deRides,
   staff: enStaff,
@@ -194,6 +209,7 @@ const fr: Catalog<Messages> = {
   auth: frAuth,
   driver: frDriver,
   driverReg: frDriverReg,
+  support: frSupport,
   promo: frPromo,
   rides: frRides,
   staff: enStaff,

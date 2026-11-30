@@ -9,7 +9,7 @@ const staff: Catalog<typeof en> = {
     groupDrivers: 'Водители и машины', groupPrices: 'Цены', groupReports: 'Отчёты', groupOwner: 'Суперадмин', groupSettings: 'Настройки',
     fleets: 'Автопарки', myFleet: 'Мой автопарк',
     dispatch: 'Диспетчерская', analytics: 'Аналитика', reliability: 'Надёжность', applications: 'Заявки',
-    passengers: 'Клиенты', drivers: 'Водители', vehicles: 'Автомобили', settings: 'Настройки', tariffs: 'Тарифы', fixedPrices: 'Фикс. цены', minFares: 'Минимум предзаказа', noGo: 'Запретная зона', pickupPoints: "Территории", stands: 'Стоянки с очередью', accounting: 'Бухгалтерия', changes: 'Не ваши изменения', staff: 'Сотрудники', security: 'Безопасность',
+    passengers: 'Клиенты', drivers: 'Водители', vehicles: 'Автомобили', settings: 'Настройки', groupClients: 'Клиенты', tickets: 'Обращения', tariffs: 'Тарифы', fixedPrices: 'Фикс. цены', minFares: 'Минимум предзаказа', noGo: 'Запретная зона', pickupPoints: "Территории", stands: 'Стоянки с очередью', accounting: 'Бухгалтерия', changes: 'Не ваши изменения', staff: 'Сотрудники', security: 'Безопасность',
   },
   role: { OWNER: 'Суперадмин', ADMIN: 'Администратор', DISPATCHER: 'Диспетчер', DRIVER: 'Водитель', FLEET_OWNER: 'Владелец автопарка' },
   status: {
@@ -696,6 +696,17 @@ const staff: Catalog<typeof en> = {
       REJECTED: "Отказано",
       APPROVED: "Одобрено",
     },
+  },
+  tickets: {
+    title: 'Обращения', f: { NEW: 'Новые', IN_PROGRESS: 'В работе', RESOLVED: 'Решено', MINE: 'Мои', ITEMS: 'Вещи между людьми' },
+    itemsHint: 'Забытые и найденные вещи, которые пассажир и водитель решают сами. Помощи ещё не просили — только посмотреть.',
+    none: 'Здесь пусто.', by: { PASSENGER: 'пассажир', DRIVER: 'водитель' },
+    kind: { LOST_ITEM: '🎒 Забытая вещь', FOUND_ITEM: '🎒 Найденная вещь', PRICE: '💶 Спор о цене', COMPLAINT_DRIVER: '😠 Жалоба на водителя', COMPLAINT_PASSENGER: '🙅 Жалоба на пассажира', OTHER: '✉️ Другое' },
+    st: { NEW: 'новое', IN_PROGRESS: 'в работе', RESOLVED: 'решено' },
+    trip: 'Заказ', passenger: 'Пассажир', driver: 'Водитель', fare: 'Цена (оценка)', status: 'Статус', assignee: 'Ответственный', nobody: '— никто —',
+    bot: 'Бот ответил на «{topic}» — не помогло.', thread: 'Переписка', internal: '🔒 Внутренняя заметка (видят только сотрудники)',
+    reply: 'Ответить человеку…', send: 'Отправить', note: 'Заметка для своих', escalated: 'Попросили помощь IL-Y', pickup: 'Забрать',
+    from: { PASSENGER: 'Пассажир', DRIVER: 'Водитель', STAFF: 'Сотрудник', BOT: 'IL-Y' },
   },
   tariffs: {
     title: 'Тарифы', sub: 'Наши настройки цен. Админ предлагает, суперадмин подтверждает.', version: 'версия {v}', builtIn: 'встроенные значения',

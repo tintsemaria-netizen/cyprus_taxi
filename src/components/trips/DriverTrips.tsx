@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RouteLines } from '@/components/driver/OrderBits';
 import { api, ApiRequestError } from '@/lib/api-client';
+import { ProblemLinks } from '@/components/support/TicketParts';
 import { useT, MsgKey } from '@/i18n/I18nProvider';
 import { INTL_TAG } from '@/i18n/config';
 import { useRefreshOnReturn } from '@/components/useRefreshOnReturn';
@@ -227,6 +228,10 @@ function TripDetailModal({ bookingId, apiBase, onClose, onSettled }: { bookingId
                 {d.settlement?.current && <input placeholder={t('driver.detail.reasonPlaceholder')} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-2 w-full rounded-[10px] border border-edge bg-page px-3 py-2 text-xs" />}
                 <button onClick={submitSettlement} disabled={busy || !amount} className="btn-primary mt-2 w-full">{busy ? t('driver.detail.saving') : t('driver.detail.save')}</button>
               </div>
+            )}
+            {/* «Report a problem» (2026-11-30, operator s04): only in the driver's own app, for a finished trip. */}
+            {!apiBase && (d.driverStatus === 'COMPLETED' || d.endKind) && (
+              <ProblemLinks viewer="DRIVER" bookingId={d.bookingId} href={(k) => `/driver/support/new?kind=${k}&booking=${d.bookingId}`} />
             )}
           </div>
         )}

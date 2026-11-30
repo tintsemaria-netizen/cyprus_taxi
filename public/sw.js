@@ -53,6 +53,47 @@ function shareText(tag, body, L) {
 // language missing here → the server's English title/body. `…C` values are euro cents.
 const MSG_TEXT = {
   // Chat (2026-11-24): the title in the reader's language, the message itself as written.
+  // Support tickets (2026-11-30): lost / found item, replies.
+  'support.lostItem': {
+    ru: ["Пассажир забыл вещь в вашей машине", "{what}"],
+    en: ["A passenger left something in your car", "{what}"],
+    el: ["Ένας επιβάτης ξέχασε κάτι στο αυτοκίνητό σας", "{what}"],
+    de: ["Ein Fahrgast hat etwas in Ihrem Auto vergessen", "{what}"],
+    fr: ["Un passager a oublié quelque chose dans votre voiture", "{what}"],
+    pl: ["Pasażer zostawił coś w Twoim samochodzie", "{what}"],
+    he: ["נוסע שכח משהו ברכב שלך", "{what}"],
+    ar: ["نسي راكب شيئًا في سيارتك", "{what}"],
+  },
+  'support.foundItem': {
+    ru: ["Водитель нашёл вашу вещь", "{what}"],
+    en: ["Your driver found your item", "{what}"],
+    el: ["Ο οδηγός βρήκε το αντικείμενό σας", "{what}"],
+    de: ["Ihr Fahrer hat Ihren Gegenstand gefunden", "{what}"],
+    fr: ["Votre chauffeur a trouvé votre objet", "{what}"],
+    pl: ["Kierowca znalazł Twoją rzecz", "{what}"],
+    he: ["הנהג מצא את החפץ שלך", "{what}"],
+    ar: ["وجد السائق غرضك", "{what}"],
+  },
+  'support.reply': {
+    ru: ["Новое сообщение о вещи", "{text}"],
+    en: ["New message about the item", "{text}"],
+    el: ["Νέο μήνυμα για το αντικείμενο", "{text}"],
+    de: ["Neue Nachricht zum Gegenstand", "{text}"],
+    fr: ["Nouveau message à propos de l’objet", "{text}"],
+    pl: ["Nowa wiadomość w sprawie rzeczy", "{text}"],
+    he: ["הודעה חדשה על החפץ", "{text}"],
+    ar: ["رسالة جديدة بشأن الغرض", "{text}"],
+  },
+  'support.staffReply': {
+    ru: ["Ответ поддержки IL-Y", "{text}"],
+    en: ["IL-Y support replied", "{text}"],
+    el: ["Απάντηση από την υποστήριξη IL-Y", "{text}"],
+    de: ["Antwort vom IL-Y-Support", "{text}"],
+    fr: ["Réponse du support IL-Y", "{text}"],
+    pl: ["Odpowiedź wsparcia IL-Y", "{text}"],
+    he: ["תשובה מהתמיכה של IL-Y", "{text}"],
+    ar: ["رد دعم IL-Y", "{text}"],
+  },
   'chat.fromDriver': {
     ru: ["Сообщение от водителя", "{text}"],
     en: ["Message from your driver", "{text}"],

@@ -21,7 +21,8 @@ export async function GET() {
     isOwner: ctx.user.role === 'ADMIN' && ctx.user.isOwner, // superadmin: «Бухгалтерия», «Сотрудники», «Изменения» (2026-11-23)
     unreadChanges: alerts.changes,
     pendingApplications: alerts.applications, // «Заявки» red (2026-11-23)
-    pendingTariffs: alerts.tariffs, // «Тарифы» red for the superadmin (2026-11-29)
+    pendingTariffs: alerts.tariffs,
+    newTickets: alerts.tickets, // «Обращения» red (2026-11-30) // «Тарифы» red for the superadmin (2026-11-29)
     docAlerts: alerts.docs, // «Водители» / «Машины» red for documents (2026-11-24)
     fleet: ctx.user.role === 'FLEET_OWNER' || ctx.user.role === 'DRIVER' ? await ownedFleet(ctx.user.id) : null,
     // A system-made password must be replaced first (2026-11-29): the apps show only the «new password» screen.
