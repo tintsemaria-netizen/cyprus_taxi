@@ -703,7 +703,7 @@ const staff = {
     st: { NEW: 'new', IN_PROGRESS: 'in progress', RESOLVED: 'resolved' },
     trip: 'Order', passenger: 'Passenger', driver: 'Driver', fare: 'Price (estimate)', status: 'Status', assignee: 'Handled by', nobody: '— nobody —',
     bot: 'The bot answered «{topic}» — it did not help.', thread: 'Messages', internal: '🔒 Internal note (only the staff see it)',
-    reply: 'Reply to the person…', send: 'Send', note: 'Note for the staff', escalated: 'Asked for IL-Y support', pickup: 'Pick up',
+    reply: 'Reply to the person…', send: 'Send', note: 'Note for the staff', escalated: 'Asked for IL-Y support',
     from: { PASSENGER: 'Passenger', DRIVER: 'Driver', STAFF: 'Staff', BOT: 'IL-Y' },
   },
   tariffs: {

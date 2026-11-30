@@ -1400,11 +1400,8 @@ model SupportTicket {
   assigneeId    String?
   // What the bot already answered before «talk to a person» (shown to the staff).
   botTopic      String?
-  // Lost / found item: what, where in the car, where / when to pick it up, optional photo (data URL, small JPEG).
+  // Lost / found item: only what it is (operator 2026-11-30: no details of where, no photos — they talk / call).
   itemWhat      String?
-  itemWhere     String?
-  itemPickup    String?
-  itemPhoto     String?
   createdAt     DateTime        @default(now())
   lastMessageAt DateTime        @default(now())
   resolvedAt    DateTime?

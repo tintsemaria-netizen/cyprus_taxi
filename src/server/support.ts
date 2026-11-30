@@ -5,26 +5,25 @@ import { googleConfigured, googleTranslate } from '@/server/google';
 // Support tickets (2026-11-30, operator mockups s03/s04/t01–t04).
 // - A passenger: price, complaint about the driver, lost item, other. A driver: complaint about the passenger, found
 //   item, other.
-// - Lost / found item = a thread between the passenger and the driver of that trip (no money — operator), within 48 h
-//   after the trip. It reaches the staff only when one of them presses «write to support» (needsStaff).
+// - Lost / found item = a thread between the passenger and the driver of that trip (no money, no details, no photos —
+//   operator), within 48 h after the trip. It reaches the staff only when one of them presses «write to support».
+// - Calls after a trip (operator 2026-11-30): the passenger may call the driver at once after reporting a lost item (and
+//   when the driver reports a found one); the driver may call the passenger only after he reported a found item.
+//   Otherwise a driver never calls a client after the trip.
 // - Every other kind goes to the staff at once. The other side of the trip never sees a complaint.
 // - Staff: status (new / in progress / resolved), who handles it, replies and internal notes nobody else sees.
 // Every reply is pushed to the person in their language (public/sw.js MSG_TEXT «support.*»).
 
 export type Actor = { type: 'PASSENGER'; passengerId: string } | { type: 'DRIVER'; driverId: string };
 export const ITEM_WINDOW_MS = 48 * 3600_000;
-/** After this long without an answer from the other side the app offers a phone call (operator t01). */
-export const CALL_AFTER_MS = 10 * 60_000;
 const MAX_LEN = 2000;
-const PHOTO_MAX = 600_000; // a small JPEG as a data URL
 
 const PAX_KINDS: TicketKind[] = ['LOST_ITEM', 'PRICE', 'COMPLAINT_DRIVER', 'OTHER'];
 const DRV_KINDS: TicketKind[] = ['FOUND_ITEM', 'COMPLAINT_PASSENGER', 'OTHER'];
 const ITEM: TicketKind[] = ['LOST_ITEM', 'FOUND_ITEM'];
 
 export interface NewTicket {
-  kind: TicketKind; bookingId?: string | null; text: string; botTopic?: string | null; lang?: string | null;
-  itemWhat?: string | null; itemWhere?: string | null; itemPickup?: string | null; itemPhoto?: string | null;
+  kind: TicketKind; bookingId?: string | null; text: string; botTopic?: string | null; lang?: string | null; itemWhat?: string | null;
 }
 type Err = { ok: false; status: number; code: string };
 
@@ -44,7 +43,6 @@ export async function createTicket(actor: Actor, input: NewTicket): Promise<{ ok
   const text = (input.text ?? '').trim().slice(0, MAX_LEN);
   const item = ITEM.includes(input.kind);
   if (!text && !(item && clean(input.itemWhat))) return { ok: false, status: 422, code: 'EMPTY' };
-  if (input.itemPhoto && (input.itemPhoto.length > PHOTO_MAX || !/^data:image\/(jpeg|png|webp);base64,/.test(input.itemPhoto))) return { ok: false, status: 422, code: 'PHOTO' };
 
   let passengerId: string | null = actor.type === 'PASSENGER' ? actor.passengerId : null;
   let driverId: string | null = actor.type === 'DRIVER' ? actor.driverId : null;
@@ -69,8 +67,7 @@ export async function createTicket(actor: Actor, input: NewTicket): Promise<{ ok
       data: {
         kind: input.kind, openedBy: actor.type, bookingId: input.bookingId ?? null, passengerId, driverId,
         needsStaff: !item, botTopic: clean(input.botTopic, 40),
-        itemWhat: item ? clean(input.itemWhat, 120) : null, itemWhere: item ? clean(input.itemWhere, 60) : null,
-        itemPickup: item ? clean(input.itemPickup, 200) : null, itemPhoto: item ? input.itemPhoto ?? null : null,
+        itemWhat: item ? clean(input.itemWhat, 120) : null,
       },
     });
     if (text) await tx.supportMessage.create({ data: { ticketId: row.id, author: actor.type, body: text, lang: clean(input.lang, 8) } });
@@ -128,25 +125,21 @@ export async function threadFor(actor: Actor, id: string, readerLang?: string | 
   const readField = actor.type === 'PASSENGER' ? 'readByPassengerAt' : 'readByDriverAt';
   await prisma.supportMessage.updateMany({ where: { ticketId: id, internal: false, [readField]: null, author: { not: actor.type } }, data: { [readField]: new Date() } });
   const tr = await translated(t.messages, actor.type, readerLang);
-  // A lost / found item: after 10 minutes without a word from the other side the phone number is offered.
-  let call: string | null = null;
+  // Calls (operator 2026-11-30): the passenger may call the driver at once on a lost / found item; the driver only on a
+  // found item he reported himself.
   const item = ITEM.includes(t.kind);
-  if (item && t.status !== 'RESOLVED') {
-    const other = actor.type === 'PASSENGER' ? 'DRIVER' : 'PASSENGER';
-    const answered = t.messages.some((m) => m.author === other);
-    if (!answered && Date.now() - t.createdAt.getTime() >= CALL_AFTER_MS) call = await phoneOfOther(actor, t);
-  }
+  const mayCall = item && t.status !== 'RESOLVED' && (actor.type === 'PASSENGER' || (t.kind === 'FOUND_ITEM' && t.openedBy === 'DRIVER'));
+  const call = mayCall ? await phoneOfOther(actor, t) : null;
   const booking = t.bookingId ? await prisma.booking.findUnique({ where: { id: t.bookingId }, select: { reference: true, pickupLabel: true, dropoffLabel: true, requestedAt: true } }) : null;
   return {
     id: t.id, number: t.number, kind: t.kind, status: t.status, mine: t.openedBy === actor.type, needsStaff: t.needsStaff,
-    createdAt: t.createdAt.toISOString(), callAfter: item ? new Date(t.createdAt.getTime() + CALL_AFTER_MS).toISOString() : null, call,
-    item: item ? { what: t.itemWhat, where: t.itemWhere, pickup: t.itemPickup, photo: t.itemPhoto } : null,
+    createdAt: t.createdAt.toISOString(), call, item: item ? { what: t.itemWhat } : null,
     trip: booking ? { reference: booking.reference, from: booking.pickupLabel, to: booking.dropoffLabel, at: booking.requestedAt.toISOString() } : null,
     messages: t.messages.map((m) => ({ id: m.id, author: m.author, body: m.body, translated: tr.get(m.id) ?? null, at: m.createdAt.toISOString() })),
   };
 }
 
-/** The other side's phone for a lost / found item — a direct call until Twilio calls are set up (operator t01). */
+/** The other side's phone for a lost / found item — a direct call until Twilio calls are set up (operator). */
 async function phoneOfOther(actor: Actor, t: { passengerId: string | null; driverId: string | null; bookingId: string | null }) {
   if (actor.type === 'PASSENGER') {
     const a = t.bookingId ? await prisma.assignment.findFirst({ where: { bookingId: t.bookingId }, orderBy: { assignedAt: 'desc' }, select: { driverPhone: true } }) : null;
@@ -247,7 +240,7 @@ export async function staffThread(id: string) {
     passenger: t.passengerId ? { id: t.passengerId, name: names.pax.get(t.passengerId) ?? '—' } : null,
     driver: t.driverId ? { id: t.driverId, name: names.drv.get(t.driverId) ?? '—' } : null,
     trip: booking && t.bookingId ? { id: t.bookingId, reference: booking.reference, from: booking.pickupLabel, to: booking.dropoffLabel, fareCents: booking.fareCents } : null,
-    item: ITEM.includes(t.kind) ? { what: t.itemWhat, where: t.itemWhere, pickup: t.itemPickup, photo: t.itemPhoto } : null,
+    item: ITEM.includes(t.kind) ? { what: t.itemWhat } : null,
     team,
     messages: t.messages.map((m) => ({ id: m.id, author: m.author, staff: m.staffId ? sn.get(m.staffId) ?? '—' : null, body: m.body, internal: m.internal, at: m.createdAt.toISOString() })),
   };

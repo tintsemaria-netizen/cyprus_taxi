@@ -67,27 +67,10 @@ export function ProblemLinks({ viewer, bookingId, href }: { viewer: Viewer; book
   );
 }
 
-/** Shrink a photo to a small JPEG (longest side 1024 px) so it fits the ticket. */
-async function smallPhoto(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    const k = Math.min(1, 1024 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.7);
-  } finally { URL.revokeObjectURL(url); }
-}
-
 export function TicketForm({ base, viewer, kind, bookingId, botTopic, done }: { base: string; viewer: Viewer; kind: Kind; bookingId: string | null; botTopic?: string | null; done: (id: string) => void }) {
   const { t, locale } = useT();
   const item = kind === 'LOST_ITEM' || kind === 'FOUND_ITEM';
   const [what, setWhat] = useState('');
-  const [where, setWhere] = useState<'front' | 'back' | 'trunk' | null>(null);
-  const [contact, setContact] = useState('');
-  const [pickWhere, setPickWhere] = useState('');
-  const [pickWhen, setPickWhen] = useState('');
-  const [photo, setPhoto] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -95,11 +78,8 @@ export function TicketForm({ base, viewer, kind, bookingId, botTopic, done }: { 
   async function send() {
     setBusy(true); setErr(null);
     try {
-      const body = item
-        ? { kind, bookingId, lang: locale, itemWhat: what, itemWhere: where ? t(`support.form.${where}`) : null,
-            itemPickup: kind === 'FOUND_ITEM' ? [pickWhere.trim(), pickWhen.trim()].filter(Boolean).join(' · ') || null : null,
-            itemPhoto: photo, text: kind === 'LOST_ITEM' ? [what.trim(), where ? t(`support.form.${where}`) : '', contact.trim()].filter(Boolean).join(' · ') : '' }
-        : { kind, bookingId, lang: locale, text, botTopic: botTopic ?? null };
+      // A lost / found item: only what it is (operator 2026-11-30: no details of where, no photos — they call / write).
+      const body = item ? { kind, bookingId, lang: locale, itemWhat: what, text: what } : { kind, bookingId, lang: locale, text, botTopic: botTopic ?? null };
       const r = await api<{ id: string }>(base, { method: 'POST', body });
       done(r.id);
     } catch (e) {
@@ -112,29 +92,6 @@ export function TicketForm({ base, viewer, kind, bookingId, botTopic, done }: { 
         <>
           <label className="block"><span className="label">{t('support.form.what')}</span>
             <input className="field mt-1" value={what} maxLength={120} onChange={(e) => setWhat(e.target.value)} data-testid="tf-what" autoFocus /></label>
-          {kind === 'LOST_ITEM' && (
-            <div><span className="label">{t('support.form.whereIn')}</span>
-              <div className="mt-1 flex flex-wrap gap-2">
-                {(['front', 'back', 'trunk'] as const).map((w) => (
-                  <button key={w} type="button" onClick={() => setWhere(where === w ? null : w)} data-testid={`tf-where-${w}`}
-                    className={`rounded-full border px-3 py-1.5 text-sm ${where === w ? 'border-accent bg-accent/10 text-accent' : 'border-edge'}`}>{t(`support.form.${w}`)}</button>
-                ))}
-              </div></div>
-          )}
-          {kind === 'LOST_ITEM' && <label className="block"><span className="label">{t('support.form.contact')}</span>
-            <input className="field mt-1" value={contact} maxLength={120} onChange={(e) => setContact(e.target.value)} /></label>}
-          {kind === 'FOUND_ITEM' && (
-            <>
-              <label className="block cursor-pointer rounded-[12px] border border-dashed border-edge p-3 text-center text-sm text-muted">
-                {photo ? <img src={photo} alt="" className="mx-auto max-h-40 rounded-[10px]" /> : '📷'} <span className="mt-1 block">{t(photo ? 'support.form.photoChange' : 'support.form.photo')}</span>
-                <input type="file" accept="image/*" className="hidden" data-testid="tf-photo" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setPhoto(await smallPhoto(f).catch(() => null)); }} />
-              </label>
-              <label className="block"><span className="label">{t('support.form.pickupWhere')}</span>
-                <input className="field mt-1" value={pickWhere} maxLength={120} onChange={(e) => setPickWhere(e.target.value)} data-testid="tf-pick-where" /></label>
-              <label className="block"><span className="label">{t('support.form.pickupWhen')}</span>
-                <input className="field mt-1" value={pickWhen} maxLength={80} onChange={(e) => setPickWhen(e.target.value)} data-testid="tf-pick-when" /></label>
-            </>
-          )}
           <p className="text-xs text-muted">{t('support.form.window')}</p>
         </>
       ) : (
@@ -150,8 +107,8 @@ export function TicketForm({ base, viewer, kind, bookingId, botTopic, done }: { 
 }
 
 interface Thread {
-  id: string; number: number; kind: Kind; status: string; mine: boolean; needsStaff: boolean; createdAt: string; callAfter: string | null; call: string | null;
-  item: { what: string | null; where: string | null; pickup: string | null; photo: string | null } | null;
+  id: string; number: number; kind: Kind; status: string; mine: boolean; needsStaff: boolean; createdAt: string; call: string | null;
+  item: { what: string | null } | null;
   trip: { reference: string; from: string; to: string; at: string } | null;
   messages: { id: string; author: string; body: string; translated: string | null; at: string }[];
 }
@@ -162,12 +119,11 @@ export function TicketThread({ base, viewer, id }: { base: string; viewer: Viewe
   const [missing, setMissing] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
   const end = useRef<HTMLDivElement>(null);
   const load = useCallback(() => {
     api<Thread>(`${base}/${id}?lang=${locale}`).then(setTh).catch((e) => { if (e instanceof ApiRequestError && e.status === 404) setMissing(true); });
   }, [base, id, locale]);
-  useEffect(() => { load(); const h = window.setInterval(() => { load(); setNow(Date.now()); }, 15_000); return () => window.clearInterval(h); }, [load]);
+  useEffect(() => { load(); const h = window.setInterval(load, 15_000); return () => window.clearInterval(h); }, [load]);
   useRefreshOnReturn(load);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [th?.messages.length]);
   if (missing) return <p className="text-muted">—</p>;
@@ -175,7 +131,6 @@ export function TicketThread({ base, viewer, id }: { base: string; viewer: Viewe
   const item = th.kind === 'LOST_ITEM' || th.kind === 'FOUND_ITEM';
   const other = viewer === 'PASSENGER' ? 'DRIVER' : 'PASSENGER';
   const answered = th.messages.some((m) => m.author === other);
-  const callIn = th.callAfter ? Math.max(0, Math.ceil((new Date(th.callAfter).getTime() - now) / 60_000)) : 0;
   const who = (a: string) => a === viewer ? t('support.thread.you') : a === 'DRIVER' ? t('support.thread.driver') : a === 'PASSENGER' ? t('support.thread.passenger') : a === 'STAFF' ? t('support.thread.staff') : t('support.thread.bot');
   async function send() {
     if (!text.trim()) return;
@@ -193,13 +148,6 @@ export function TicketThread({ base, viewer, id }: { base: string; viewer: Viewe
         <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${pill(th.status)}`}>{t(`support.status.${th.status}` as MsgKey)}</span>
       </div>
       {th.trip && <div className="text-sm text-muted">{t('support.thread.trip')} {th.trip.reference} · {th.trip.from} → {th.trip.to} · {new Date(th.trip.at).toLocaleString(INTL_TAG[locale], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>}
-      {th.item && (th.item.photo || th.item.pickup || th.item.where) && (
-        <div className="card p-3 text-sm" data-testid="ticket-item">
-          {th.item.photo && <img src={th.item.photo} alt="" className="mb-2 max-h-48 w-full rounded-[10px] object-cover" />}
-          {th.item.where && <div>📍 {th.item.where}</div>}
-          {th.item.pickup && <div><span className="text-muted">{t('support.thread.pickup')}:</span> <b>{th.item.pickup}</b></div>}
-        </div>
-      )}
       <div className="flex flex-col gap-2" data-testid="ticket-messages">
         {th.messages.map((m) => m.body.startsWith('escalated:') ? (
           <div key={m.id} className="rounded-[12px] border border-edge bg-elevated/60 px-3 py-2 text-center text-xs text-muted">{t('support.thread.escalated')}</div>
@@ -213,14 +161,11 @@ export function TicketThread({ base, viewer, id }: { base: string; viewer: Viewe
         <div ref={end} />
       </div>
       {th.status === 'RESOLVED' && <p className="text-center text-xs text-muted">{t('support.thread.resolved')}</p>}
-      {item && th.status !== 'RESOLVED' && !answered && (
-        <div className="card p-3 text-sm" data-testid="ticket-wait">
-          <div>⏳ {t('support.thread.waiting')}</div>
-          {th.call
-            ? <a href={`tel:${th.call}`} className="btn-primary mt-2 w-full" data-testid="ticket-call">📞 {t(viewer === 'PASSENGER' ? 'support.thread.callDriver' : 'support.thread.callPassenger')}</a>
-            : callIn > 0 && <div className="mt-1 text-xs text-muted">📞 {t('support.thread.callIn', { min: callIn })}</div>}
-        </div>
+      {/* A call right away (operator 2026-11-30): the passenger to the driver; the driver only on a found item he reported. */}
+      {th.call && (
+        <a href={`tel:${th.call}`} className="btn-primary w-full" data-testid="ticket-call">📞 {t(viewer === 'PASSENGER' ? 'support.thread.callDriver' : 'support.thread.callPassenger')}</a>
       )}
+      {item && th.status !== 'RESOLVED' && !answered && <p className="text-center text-xs text-muted" data-testid="ticket-wait">⏳ {t('support.thread.waiting')}</p>}
       {item && !th.needsStaff && (
         <button type="button" className="rounded-[12px] border border-edge px-4 py-2.5 text-sm" disabled={busy} onClick={() => void toSupport()} data-testid="ticket-escalate">{t('support.form.toSupport')}</button>
       )}

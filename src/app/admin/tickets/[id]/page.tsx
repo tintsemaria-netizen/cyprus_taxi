@@ -15,7 +15,7 @@ interface T {
   id: string; number: number; kind: string; status: string; openedBy: string; needsStaff: boolean; botTopic: string | null; createdAt: string; assigneeId: string | null;
   passenger: { id: string; name: string } | null; driver: { id: string; name: string } | null;
   trip: { id: string; reference: string; from: string; to: string; fareCents: number | null } | null;
-  item: { what: string | null; where: string | null; pickup: string | null; photo: string | null } | null;
+  item: { what: string | null } | null;
   team: { id: string; displayName: string }[];
   messages: { id: string; author: string; staff: string | null; body: string; internal: boolean; at: string }[];
 }
@@ -62,13 +62,7 @@ function Ticket({ id }: { id: string }) {
           </select></label>
       </div>
       {d.botTopic && <p className="mt-3 rounded-[12px] border border-edge bg-elevated/60 px-3 py-2 text-sm text-muted">🤖 {t('staff.tickets.bot', { topic: t(`support.bot.${d.botTopic}` as MsgKey) })}</p>}
-      {d.item && (
-        <div className="card mt-3 p-3 text-sm">
-          {d.item.photo && <img src={d.item.photo} alt="" className="mb-2 max-h-56 w-full rounded-[10px] object-cover" />}
-          <b>{d.item.what}</b>{d.item.where ? ` · ${d.item.where}` : ''}
-          {d.item.pickup && <div className="mt-1"><span className="text-muted">{t('staff.tickets.pickup')}:</span> {d.item.pickup}</div>}
-        </div>
-      )}
+      {d.item?.what && <div className="card mt-3 p-3 text-sm">🎒 <b>{d.item.what}</b></div>}
       <h2 className="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">{t('staff.tickets.thread')}</h2>
       <div className="mt-2 flex flex-col gap-2" data-testid="tk-messages">
         {d.messages.map((m) => m.body.startsWith('escalated:') ? (

@@ -3,7 +3,7 @@ import { prisma } from '@/lib/db';
 import { createBooking } from '@/server/bookings';
 import { createBookingSchema } from '@/lib/validation';
 import { hashPassword } from '@/lib/auth';
-import { createTicket, threadFor, postMine, escalate, listMine, staffList, staffReply, staffThread, CALL_AFTER_MS } from '@/server/support';
+import { createTicket, threadFor, postMine, escalate, listMine, staffList, staffReply, staffThread } from '@/server/support';
 
 // Support tickets (2026-11-30, operator): lost / found items between the passenger and the driver of the trip,
 // complaints the other side never sees, the 48-hour window, the call after 10 minutes, staff replies and notes.
@@ -46,7 +46,7 @@ afterAll(async () => {
 describe('support tickets', () => {
   it('a lost item: the driver of that trip hears at once and sees the thread; nobody else does; the staff only when asked', async () => {
     const b = await trip();
-    const r = await createTicket({ type: 'PASSENGER', passengerId: paxId }, { kind: 'LOST_ITEM', bookingId: b.id, text: 'Black backpack', itemWhat: 'Black backpack', itemWhere: 'Back seat' });
+    const r = await createTicket({ type: 'PASSENGER', passengerId: paxId }, { kind: 'LOST_ITEM', bookingId: b.id, text: 'Black backpack', itemWhat: 'Black backpack' });
     expect(r.ok).toBe(true);
     const id = (r as { id: string }).id;
     const push = await prisma.notificationOutbox.findFirst({ where: { tag: `support-${id}` } });
@@ -71,13 +71,14 @@ describe('support tickets', () => {
     expect(await createTicket({ type: 'PASSENGER', passengerId: otherPaxId }, { kind: 'LOST_ITEM', bookingId: b.id, text: 'x', itemWhat: 'x' })).toMatchObject({ ok: false, code: 'TRIP' });
   });
 
-  it('after 10 minutes without an answer the other side\'s phone is offered', async () => {
+  it('calls: the passenger may call the driver at once; the driver may call only on a found item he reported', async () => {
     const b = await trip();
-    const r = await createTicket({ type: 'PASSENGER', passengerId: paxId }, { kind: 'LOST_ITEM', bookingId: b.id, text: 'Phone', itemWhat: 'Phone' });
-    const id = (r as { id: string }).id;
-    expect((await threadFor({ type: 'PASSENGER', passengerId: paxId }, id))?.call).toBeNull();
-    await prisma.supportTicket.update({ where: { id }, data: { createdAt: new Date(Date.now() - CALL_AFTER_MS - 1000) } });
-    expect((await threadFor({ type: 'PASSENGER', passengerId: paxId }, id))?.call).toBe(drvPhone);
+    const lost = (await createTicket({ type: 'PASSENGER', passengerId: paxId }, { kind: 'LOST_ITEM', bookingId: b.id, text: 'Phone', itemWhat: 'Phone' })) as { id: string };
+    expect((await threadFor({ type: 'PASSENGER', passengerId: paxId }, lost.id))?.call).toBe(drvPhone);
+    expect((await threadFor({ type: 'DRIVER', driverId: drvId }, lost.id))?.call).toBeNull(); // the driver does not call the client
+    const found = (await createTicket({ type: 'DRIVER', driverId: drvId }, { kind: 'FOUND_ITEM', bookingId: b.id, text: 'Glasses', itemWhat: 'Glasses' })) as { id: string };
+    expect((await threadFor({ type: 'DRIVER', driverId: drvId }, found.id))?.call).toBe('+35799111222');
+    expect((await threadFor({ type: 'PASSENGER', passengerId: paxId }, found.id))?.call).toBe(drvPhone);
   });
 
   it('a complaint goes to the staff at once; the other side never sees it; internal notes stay with the staff', async () => {

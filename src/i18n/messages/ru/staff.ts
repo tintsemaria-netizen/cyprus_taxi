@@ -705,7 +705,7 @@ const staff: Catalog<typeof en> = {
     st: { NEW: 'новое', IN_PROGRESS: 'в работе', RESOLVED: 'решено' },
     trip: 'Заказ', passenger: 'Пассажир', driver: 'Водитель', fare: 'Цена (оценка)', status: 'Статус', assignee: 'Ответственный', nobody: '— никто —',
     bot: 'Бот ответил на «{topic}» — не помогло.', thread: 'Переписка', internal: '🔒 Внутренняя заметка (видят только сотрудники)',
-    reply: 'Ответить человеку…', send: 'Отправить', note: 'Заметка для своих', escalated: 'Попросили помощь IL-Y', pickup: 'Забрать',
+    reply: 'Ответить человеку…', send: 'Отправить', note: 'Заметка для своих', escalated: 'Попросили помощь IL-Y',
     from: { PASSENGER: 'Пассажир', DRIVER: 'Водитель', STAFF: 'Сотрудник', BOT: 'IL-Y' },
   },
   tariffs: {

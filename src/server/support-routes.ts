@@ -30,7 +30,7 @@ export function ticketRoutes(who: Who) {
       const b = await body(req); if (!b) return Errors.validation({ _: 'Invalid JSON body.' });
       const r = await createTicket(a, {
         kind: String(b.kind) as TicketKind, bookingId: str(b.bookingId), text: str(b.text) ?? '', botTopic: str(b.botTopic), lang: str(b.lang),
-        itemWhat: str(b.itemWhat), itemWhere: str(b.itemWhere), itemPickup: str(b.itemPickup), itemPhoto: str(b.itemPhoto),
+        itemWhat: str(b.itemWhat),
       });
       if (!r.ok) return apiError(r.status, r.code, r.code);
       return apiOk({ id: r.id }, 201);
