@@ -3614,3 +3614,22 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   prefs → Ксилофон. Chips wrap at 320 px. Branch offer-tones (older candidates) superseded, not merged.
 - Evidence: vitest 566/567 (1 skipped), tsc clean; Chrome decodes all three (2.40/2.25/2.25 s); live files 200.
   Not checked: sound on a real phone with the screen locked (browser audio stops when the page sleeps).
+
+## 2026-11-30 — driver GPS on a ride (merge 8fe67fa1, deployed)
+- Operator decisions: before pickup nothing is reassigned (90 s GPS-loss rematch removed from worker.ts — the
+  passenger decides). On IN_PROGRESS: src/server/trip-gps.ts guardTripsGps (worker tick) opens TripGpsGap after 10 s
+  without a fresh driver fix — OFF (DriverAppPulse alive with gps=off) / SILENT (no contact); alive+nofix (tunnel) =
+  no gap. One push per gap (drv.gpsOff / drv.gpsSilent, sw.js 8 langs); dispatch queue chip only while open; record on
+  /dispatch/bookings/[id] («GPS водителя в поездке»). Reliability (shared driver/admin): gpsOff every ride,
+  gpsSilent from 3 min (SILENT_COUNT_SEC=180) — record only.
+- Passenger: no question (operator: location permission is already asked); TrackApp RouteConfirm sends one
+  getCurrentPosition every 2 min during IN_PROGRESS unless Passenger/Booking.routeConsent=false (account switch
+  «Подтверждать маршрут поездки», default on). Server keeps ≤ 1 point / ~100 s (PassengerGpsSample), purge: 1 day
+  without gaps, else 90 days. Privacy text en/ru/el updated — operator to show the lawyer.
+- Completion: driver gap + ≥ 60 s uncovered (driver 15 s / passenger 150 s cover per point) → meter ride =
+  top of the estimate range WITHOUT waiting, even if the driver typed less (Fare.noGpsSec/noGpsCapped, settlement note);
+  driver sees a banner with the amount. Fixed prices unchanged. No receipt line (operator: not needed).
+- Driver app: pulse every 5 s on the ride, offline GPS buffer (src/lib/gps-backlog.ts → /driver/location/backlog),
+  silent «Включите геолокацию» sheet (backdrop/Escape hides, back after 30 s).
+- Evidence: vitest 569/570 (1 skipped), tsc clean; live: health ready, /driver/pulse 401 (route exists), sw.js has
+  drv.gpsSilent, driver chunk has gps-off-sheet. Not checked: real phones; the account switch screen.
