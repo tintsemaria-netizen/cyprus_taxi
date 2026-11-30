@@ -225,10 +225,10 @@ async function passengerShareView(booking: { id: string; shareOptIn: boolean }) 
     const myAnswer = isHost ? g.hostAnswer : g.guestAnswer;
     // When this passenger arrives (road time with traffic when Google is on), and on a pre-booked
     // pair when the car comes for them and how long that is after the time they booked.
-    const arr = (g.arrivals ?? null) as null | { host: number; guest: number; end: number; guestPickup: number };
+    const arr = (g.arrivals ?? null) as null | { host: number; guest: number; end: number; guestPickup: number; hostPickup?: number };
     const base = g.mode === 'PREBOOK' ? g.startAt : g.createdAt;
     const at = (min: number | undefined) => (base && min != null ? new Date(base.getTime() + min * 60_000) : null);
-    const pickup = g.mode === 'PREBOOK' ? (isHost ? g.startAt : at(arr?.guestPickup)) : null;
+    const pickup = g.mode === 'PREBOOK' ? (isHost ? at(arr?.hostPickup ?? 0) : at(arr?.guestPickup)) : null; // either may be first (2026-11-30)
     const booked = me.shareOrigScheduledAt ?? me.scheduledAt;
     const timing: Timing = {
       arriveAt: at(isHost ? arr?.host : arr?.guest)?.toISOString() ?? null,

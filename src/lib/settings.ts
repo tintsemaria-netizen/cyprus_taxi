@@ -32,6 +32,8 @@ export interface OperationalSettings {
   /** Phone numbers a dispatcher sees in full (2026-11-29, operator): set only by the superadmin. Off = «•••• 1234». */
   dispatcherDriverPhones: boolean;
   dispatcherClientPhones: boolean;
+  /** Pre-booked pair re-planned from the car (2026-11-30): a drop-off may get at most this many minutes later. */
+  pairReplanMaxLateMin: number;
 }
 
 const DEFAULTS: OperationalSettings = {
@@ -56,6 +58,7 @@ const DEFAULTS: OperationalSettings = {
   ],
   dispatcherDriverPhones: true,
   dispatcherClientPhones: true,
+  pairReplanMaxLateMin: 5,
 };
 
 const KEY = 'operational';

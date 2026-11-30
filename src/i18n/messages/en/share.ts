@@ -122,7 +122,7 @@ const share = {
     noShowConfirm: 'Passenger didn’t come? Their ride will be cancelled; the other passenger pays the full price.',
     noShowFee: 'No-show fee: {amount}',
     setting: 'Take co-riders',
-    settingInfo: "• Only trips to and from Larnaca and Paphos airports and between Larnaca, Nicosia, Limassol, Paphos and Ayia Napa. No co-riders inside one town.\n• At most two orders in the car. All passengers and suitcases must fit.\n• Each passenger gets {pct}% off; you earn both fares.\n• On the way you may get «Co-rider on the way»: how much longer the trip is, the stop order and what you earn. No answer counts as «No».\n• A pre-booking with a co-rider is one order for two in «Pre-bookings».\n• If one passenger cancels or does not come out («No-show»), the other pays the full price. The no-show button appears {min} min after you arrive.",
+    settingInfo: "• Only trips to and from Larnaca and Paphos airports and between Larnaca, Nicosia, Limassol, Paphos and Ayia Napa. No co-riders inside one town.\n• At most two orders in the car. All passengers and suitcases must fit.\n• Each passenger gets {pct}% off; you earn both fares.\n• On the way you may get «Co-rider on the way»: how much longer the trip is, the stop order and what you earn. No answer counts as «No».\n• A pre-booking with a co-rider is one order for two in «Pre-bookings».\n• If one passenger cancels or does not come out («No-show»), the other pays the full price. The no-show button appears {min} min after you arrive.\n• In a pre-booked pair you pick up first whoever your car is nearer to: the order is re-planned from where your car is until you head to the first pickup. You can also swap it yourself — «⇅ Swap the pickups», if both still make their times.",
     boardPair: 'Shared · {n} people · {bags} suitcases',
     boardSecond: '2nd passenger {time}: {from} → {to}',
     state: {
@@ -132,6 +132,8 @@ const share = {
       IN_PROGRESS: 'On board',
     },
     pair: {
+      // Swap the pickups of a pre-booked pair (2026-11-30).
+      swap: "⇅ Swap the pickups", swapHint: "Allowed if both passengers still make their own times.", swapNoFit: "That order does not work: one of them would miss their time.", swapDone: "Order changed. The passengers got their new pickup times.", swapStarted: "Too late to change: the trip has started.",
       legMin: '{min} min',
       stopsTitle: "Stops in order",
       passengerN: "Passenger {n}",

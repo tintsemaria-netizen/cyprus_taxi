@@ -15,7 +15,7 @@ import { endPreAssignmentTx, protectedDriverIds, roughMin, PREBOOK_EARLY_MIN } f
 import { computeFreshness } from '@/lib/freshness';
 import { haversineMeters } from '@/lib/geo';
 import { googleConfigured, googleRoute } from '@/server/google';
-import { attachMatchedGuestTx } from '@/server/share';
+import { attachMatchedGuestTx, firstPickupOf, replanPrebookPair } from '@/server/share';
 import { pairDetail, approxLabel } from '@/server/share-detail';
 export { endPreAssignmentTx, protectedDriverIds };
 
@@ -66,6 +66,8 @@ export interface ShareBoardInfo {
   passengers: number; children: number; luggage: number;
   totalFareCents: number; extraMin: number; plan: { kind: string; who: string }[];
   hostArrive?: { from: string; by: string } | null; guestArrive?: { from: string; by: string } | null;
+  /** The pickup the pair starts at (either passenger's, 2026-11-30: re-planned from the car). */
+  firstPickupLabel?: string;
 }
 
 /** «Попутчик» departure hour (2026-11-25): the passenger expects the car 13:00–13:15. */
@@ -88,6 +90,7 @@ async function sharePairs(bookingIds: string[]) {
         luggage: g.host.luggageCount + g.guest.luggageCount, totalFareCents: g.hostCents + g.guestCents,
         extraMin: g.extraMinDriver, plan: (g.plan as { kind: string; who: string }[]) ?? [],
         hostArrive: arriveOf(g.host), guestArrive: arriveOf(g.guest),
+        firstPickupLabel: approxLabel(((g.plan as { who: string }[]) ?? [])[0]?.who === 'guest' ? g.guest.pickupLabel : g.host.pickupLabel),
       },
     };
     m.set(g.hostBookingId, v); m.set(g.guestBookingId, v);
@@ -111,7 +114,7 @@ export async function scheduledBoard(driverId: string, now: Date = new Date()) {
     passengerName: p.booking.passengerName, passengerRating: (p.booking.passengerId && mineRatings.get(p.booking.passengerId)) || null,
     share: minePairs.get(p.bookingId)?.info ?? null,
     bookingId: p.bookingId, reference: p.booking.reference, pickupAt: p.pickupAt.toISOString(),
-    pickupLabel: minePairs.get(p.bookingId) ? approxLabel(p.booking.pickupLabel) : p.booking.pickupLabel, dropoffLabel: minePairs.get(p.bookingId) ? approxLabel(p.booking.dropoffLabel) : p.booking.dropoffLabel, dropoffPostcode: p.booking.dropoffPostcode ?? null, vClass: p.booking.vClass,
+    pickupLabel: minePairs.get(p.bookingId) ? (minePairs.get(p.bookingId)!.info.firstPickupLabel ?? approxLabel(p.booking.pickupLabel)) : p.booking.pickupLabel, dropoffLabel: minePairs.get(p.bookingId) ? approxLabel(p.booking.dropoffLabel) : p.booking.dropoffLabel, dropoffPostcode: p.booking.dropoffPostcode ?? null, vClass: p.booking.vClass,
     passengerCount: p.booking.passengerCount, fareCents: p.booking.fareCents, priceType: p.booking.priceType,
     minCents: p.booking.fareMinCents ?? null,
     flightNumber: p.booking.flightNumber, note: p.booking.note, arrive: arriveOf(p.booking), span: spanOf(p.booking),
@@ -282,7 +285,7 @@ export async function runPreassignments(now: Date = new Date()): Promise<{ remin
     const upd = await prisma.preAssignment.updateMany({ where: { id: r.id, remindedAt: null, status: 'COMMITTED' }, data: { remindedAt: now } });
     if (upd.count !== 1) continue; // another worker reminded already (fencing)
     await enqueueDriver(prisma, r.driverId, 'Upcoming pre-booked ride', `Pickup ${timeLabel(r.pickupAt)} at ${r.booking.pickupLabel}${r.booking.flightNumber ? ` · flight ${r.booking.flightNumber}` : ''}. Go online in time.`,
-      { tag: `pre-${r.bookingId}`, msg: { k: r.booking.flightNumber ? 'drv.preSoonFlight' : 'drv.preSoon', p: { timeT: r.pickupAt.toISOString(), place: r.booking.pickupLabel, flight: r.booking.flightNumber ?? '' } } });
+      { tag: `pre-${r.bookingId}`, msg: { k: r.booking.flightNumber ? 'drv.preSoonFlight' : 'drv.preSoon', p: { timeT: r.pickupAt.toISOString(), place: (await firstPickupOf(r.bookingId))?.label ?? r.booking.pickupLabel, flight: r.booking.flightNumber ?? '' } } });
     reminded++;
   }
   const cd = await prisma.preAssignment.findMany({ where: { status: 'COMMITTED', pickupAt: { gt: new Date(now.getTime() + GO_ONLINE_AT), lte: new Date(now.getTime() + GO_ONLINE_AT + COUNTDOWN_MIN * MIN) } }, include: { booking: { select: { pickupLabel: true } }, driver: { select: { onDuty: true } } }, take: 50 });
@@ -292,7 +295,7 @@ export async function runPreassignments(now: Date = new Date()): Promise<{ remin
     if (left < 1) continue;
     await prisma.preAssignment.updateMany({ where: { id: r.id, remind35At: null }, data: { remind35At: now } });
     // One per minute (dedupe), same tag → the phone replaces it: a 5-minute countdown.
-    await enqueueDriver(prisma, r.driverId, `⏱ ${left}:00`, 'left to go online', { tag: `golive-${r.bookingId}`, dedupeKey: `golive:${r.id}:${left}`, msg: { k: 'drv.goOnline', p: { left, timeT: r.pickupAt.toISOString(), place: r.booking.pickupLabel } } });
+    await enqueueDriver(prisma, r.driverId, `⏱ ${left}:00`, 'left to go online', { tag: `golive-${r.bookingId}`, dedupeKey: `golive:${r.id}:${left}`, msg: { k: 'drv.goOnline', p: { left, timeT: r.pickupAt.toISOString(), place: (await firstPickupOf(r.bookingId))?.label ?? r.booking.pickupLabel } } });
     reminded++;
   }
 
@@ -302,7 +305,7 @@ export async function runPreassignments(now: Date = new Date()): Promise<{ remin
   for (const w of window) {
     try {
       const r = await convertOne(w.bookingId, now);
-      if (r === 'converted') converted++;
+      if (r === 'converted') { converted++; await replanFromCar(w.bookingId, now); }
       if (r === 'lapsed') lapsed++;
     } catch (e) {
       console.error('[preassign] conversion failed', w.bookingId, e instanceof Error ? e.message : e);
@@ -325,6 +328,25 @@ export async function staffAlertTx(tx: Prisma.TransactionClient, action: `ALERT_
 
 const lastReach = new Map<string, number>();
 const REACH_EVERY_MS = 2 * MIN;
+/**
+ * A pre-booked pair (operator 2026-11-30): when its driver is free and his phone sends a live position, the pickup
+ * order is re-planned from where the car is. Never while he carries a passenger (his drop-off point decides then,
+ * on the next check after it). Errors never stop the worker.
+ */
+async function replanFromCar(bookingId: string, now: Date, driverId?: string): Promise<void> {
+  try {
+    const id = driverId ?? (await prisma.assignment.findFirst({ where: { activeBookingId: bookingId }, select: { driverId: true } }))?.driverId;
+    if (!id) return;
+    const busy = await prisma.assignment.findFirst({ where: { activeDriverId: id, activeBookingId: { not: bookingId } }, select: { id: true } });
+    if (busy) return;
+    const loc = await prisma.latestDriverLocation.findUnique({ where: { driverId: id } });
+    if (!loc || computeFreshness(loc.sampledAt, loc.receivedAt, now) !== 'fresh') return;
+    await replanPrebookPair(bookingId, { lat: loc.lat, lng: loc.lng }, now);
+  } catch (e) {
+    console.error('[preassign] pair re-plan failed', bookingId, e instanceof Error ? e.message : e);
+  }
+}
+
 async function checkReach(now: Date): Promise<void> {
   const p = config.dispatch.preassign;
   const due = await prisma.preAssignment.findMany({
@@ -334,7 +356,11 @@ async function checkReach(now: Date): Promise<void> {
   for (const pa of due) {
     if (now.getTime() - (lastReach.get(pa.id) ?? 0) < REACH_EVERY_MS) continue;
     lastReach.set(pa.id, now.getTime());
-    const need = await reachMinutes(pa.driverId, { lat: pa.booking.pickupLat, lng: pa.booking.pickupLng }, now);
+    // A pre-booked pair: re-plan the order from where his car is (free, live GPS) — then check the reach to the
+    // pickup that is first now (operator 2026-11-30).
+    await replanFromCar(pa.bookingId, now, pa.driverId);
+    const first = (await firstPickupOf(pa.bookingId)) ?? { lat: pa.booking.pickupLat, lng: pa.booking.pickupLng };
+    const need = await reachMinutes(pa.driverId, first, now);
     if (need == null || now.getTime() + (need + PREBOOK_EARLY_MIN) * MIN <= pa.pickupAt.getTime()) continue;
     await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT 1 FROM "Booking" WHERE id = ${pa.bookingId} FOR UPDATE`;
@@ -387,7 +413,8 @@ async function convertOne(bookingId: string, now: Date): Promise<'converted' | '
     // No road call under the row lock. Not ready → wait like a busy driver, then automatic search.
     const loc = busy ? null : await tx.latestDriverLocation.findUnique({ where: { driverId: pa.driverId }, select: { lat: true, lng: true, receivedAt: true } });
     const gpsStale = !busy && (!loc || now.getTime() - loc.receivedAt.getTime() > PREBOOK_GPS_FRESH_SEC * 1000);
-    const tooFar = !busy && !gpsStale && !!loc && now.getTime() + reachMin(loc, { lat: b.pickupLat, lng: b.pickupLng }) * MIN > pa.pickupAt.getTime() + 10 * MIN;
+    const firstPick = (await firstPickupOf(bookingId)) ?? { lat: b.pickupLat, lng: b.pickupLng }; // a pair: the pickup that is first now
+    const tooFar = !busy && !gpsStale && !!loc && now.getTime() + reachMin(loc, firstPick) * MIN > pa.pickupAt.getTime() + 10 * MIN;
     if (busy || gpsStale || tooFar) {
       // Keep trying until the normal scheduled-search lead; then fall back to automatic search.
       // A ride-share pair waits for its driver until pairLapseMinutes, other rides until the normal lead.

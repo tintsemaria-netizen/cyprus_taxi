@@ -5,7 +5,7 @@ import { ClientLine, RouteLines } from '@/components/driver/OrderBits';
 import { fareRangeText } from '@/lib/price-type';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDismiss } from '@/components/useDismiss';
-import { api } from '@/lib/api-client';
+import { api, ApiRequestError } from '@/lib/api-client';
 import { formatFlight } from '@/lib/flight';
 import { useT } from '@/i18n/I18nProvider';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
@@ -252,13 +252,21 @@ function ScheduledDetail({ id, busy, onBack, onTake, onRelease }: { id: string; 
   const { t, fmt } = useT();
   const [d, setD] = useState<Detail | null>(null);
   const [h, setH] = useState(800);
+  const [reload, setReload] = useState(0);
+  // «⇅ Поменять местами» (2026-11-30): his pair — the other passenger first, if both still make their times.
+  const [swap, setSwap] = useState<{ busy: boolean; msg: string | null; ok: boolean }>({ busy: false, msg: null, ok: false });
+  async function doSwap() {
+    setSwap({ busy: true, msg: null, ok: false });
+    try { await api('/driver/pair-order', { method: 'POST', body: { bookingId: id } }); setSwap({ busy: false, msg: t('share.driver.pair.swapDone'), ok: true }); setReload((n) => n + 1); }
+    catch (e) { const c = e instanceof ApiRequestError ? e.body.code : ''; setSwap({ busy: false, msg: c === 'STARTED' ? t('share.driver.pair.swapStarted') : t('share.driver.pair.swapNoFit'), ok: false }); }
+  }
   useEffect(() => {
     setH(window.innerHeight);
     let alive = true;
     api<{ ride: Detail }>(`/driver/scheduled/${id}`).then((r) => { if (alive) setD(r.ride); }).catch(() => { if (alive) onBack(true); });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, reload]);
 
   const markers = useMemo<MapMarker[]>(() => !d ? [] : d.pair
     // A pair: every stop on the map, numbered in the order the trip runs.
@@ -296,6 +304,12 @@ function ScheduledDetail({ id, busy, onBack, onTake, onRelease }: { id: string; 
               </div>
               </>}
               {d.pair ? <PairStops p={d.pair} s={d.share} /> : d.share && <SharePairBox s={d.share} />}
+              {d.pair && d.mine && (
+                <div className="mt-2" data-testid="pair-swap">
+                  <button type="button" className="btn-secondary w-full" disabled={swap.busy} onClick={() => void doSwap()} data-testid="pair-swap-btn">{t('share.driver.pair.swap')}</button>
+                  <p className={`mt-1 text-xs ${swap.msg ? (swap.ok ? 'text-accent' : 'text-danger') : 'text-muted'}`} role="status">{swap.msg ?? t('share.driver.pair.swapHint')}</p>
+                </div>
+              )}
               {d.note && <p className="mt-2 rounded-[10px] border border-warn/30 bg-warn/5 px-2.5 py-1.5 text-xs text-warn">💬 {d.note}</p>}
               {d.flightNumber && <p className="mt-2 font-mono text-xs text-ink">{t('driver.scheduled.flight', { flight: formatFlight(d.flightNumber) })}</p>}
               {/* The «🕒 до … свободны / 🚖 станет активной» rules live on the pre-bookings list card only (operator 2026-11-26). */}

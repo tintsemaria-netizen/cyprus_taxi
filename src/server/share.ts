@@ -4,7 +4,7 @@ import { prisma } from '@/lib/db';
 import { config } from '@/lib/config';
 import { getSettings } from '@/lib/settings';
 import { haversineMeters, type LatLng } from '@/lib/geo';
-import { sameAirport, arrivalFits, isShareRoute, sharedCents, approxLegMin, bestSharePlan, bestPrebookPlan, shareFits, prebookTiming, comparePairs, STOP_OF, type SharePlan, type LegFn } from '@/lib/share';
+import { sameAirport, arrivalFits, isShareRoute, sharedCents, approxLegMin, bestSharePlan, bestPrebookPlan, prebookOrdersFrom, shareFits, prebookTiming, comparePairs, STOP_OF, type SharePlan, type LegFn } from '@/lib/share';
 import { googleConfigured, googleRoute } from '@/server/google';
 import { enqueueDriver, enqueuePassenger, enqueuePassengerDriverNews } from '@/server/push';
 import { recordEvent, driverPseudo } from '@/server/events';
@@ -56,13 +56,15 @@ const earlyMin = (b: { shareEarlyMin?: number | null }) => b.shareEarlyMin ?? 0;
 // minutes shown to the passengers and the driver — including who is dropped off first and when each
 // arrives — are real road times with traffic whenever Google is configured.
 const LEG_TTL_MS = 10 * MIN;
-const legCache = new Map<string, { min: number; at: number }>();
+const legCache = new Map<string, { min: number; km?: number; at: number }>();
 const ck = (p: LatLng) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
 
-export async function planWithRoads<T>(run: (leg: LegFn) => T, departure: Date | null): Promise<{ result: T; routed: boolean }> {
-  if (!googleConfigured()) return { result: run(approxLegMin), routed: false };
+/** Straight-line road km estimate (×1.3) when no route is known. */
+const approxKm: LegFn = (a, b) => Math.round((haversineMeters(a, b) * 1.3) / 100) / 10;
+export async function planWithRoads<T>(run: (leg: LegFn, km: LegFn) => T, departure: Date | null): Promise<{ result: T; routed: boolean }> {
+  if (!googleConfigured()) return { result: run(approxLegMin, approxKm), routed: false };
   const pairs = new Map<string, [LatLng, LatLng]>();
-  run((a, b) => { if (ck(a) !== ck(b)) pairs.set(`${ck(a)}>${ck(b)}`, [a, b]); return approxLegMin(a, b); });
+  run((a, b) => { if (ck(a) !== ck(b)) pairs.set(`${ck(a)}>${ck(b)}`, [a, b]); return approxLegMin(a, b); }, approxKm);
   const now = Date.now();
   const when = departure && departure.getTime() > now ? departure : new Date(now);
   const slot = Math.round(when.getTime() / (15 * MIN)); // traffic differs by time of day
@@ -72,7 +74,7 @@ export async function planWithRoads<T>(run: (leg: LegFn) => T, departure: Date |
     if (c && now - c.at < LEG_TTL_MS) return;
     try {
       const r = await googleRoute(a, b, when.toISOString(), { timeoutMs: 2500 });
-      if (r) legCache.set(key(k), { min: r.etaMinutes, at: now });
+      if (r) legCache.set(key(k), { min: r.etaMinutes, km: r.distanceKm, at: now });
     } catch { /* falls back to the estimate for this leg */ }
   }));
   if (legCache.size > 5000) for (const [k, v] of legCache) if (now - v.at > LEG_TTL_MS) legCache.delete(k);
@@ -84,7 +86,8 @@ export async function planWithRoads<T>(run: (leg: LegFn) => T, departure: Date |
     routed = false;
     return approxLegMin(a, b);
   };
-  const result = run(leg);
+  const km: LegFn = (a, b) => (ck(a) === ck(b) ? 0 : legCache.get(key(`${ck(a)}>${ck(b)}`))?.km ?? approxKm(a, b));
+  const result = run(leg, km);
   return { result, routed };
 }
 
@@ -554,7 +557,7 @@ export const BOARD_REACH_MIN = 60;
  */
 function startRange(h: PairInput, g: PairInput, pl: SharePlan, slack: number, flexId?: string): { lo: number; hi: number } | null {
   let lo = -Infinity, hi = Infinity;
-  const rows: [PairInput, number, number][] = [[h, pl.arrive.host, 0], [g, pl.arrive.guest, pl.arrive.guestPickup]];
+  const rows: [PairInput, number, number][] = [[h, pl.arrive.host, pl.arrive.hostPickup ?? 0], [g, pl.arrive.guest, pl.arrive.guestPickup]];
   for (const [b, arr, pick] of rows) {
     if (b.arriveFrom && b.arriveBy) {
       const flex = b.id === flexId ? BOARD_REACH_MIN : 0;
@@ -837,4 +840,124 @@ export async function promoteQueuedTx(tx: Tx, q: { id: string; bookingId: string
   await tx.bookingEvent.create({ data: { bookingId: q.bookingId, type: 'STATUS_EN_ROUTE', actorType: 'SYSTEM', beforeStatus: 'ASSIGNED', afterStatus: 'EN_ROUTE', reason: 'previous trip finished' } });
   await recordEvent(tx, { eventType: 'booking.en_route', aggregateType: 'booking', aggregateId: q.bookingId, aggregateVersion: u.revision, correlationId: q.bookingId, payload: { bookingId: q.bookingId, status: 'EN_ROUTE', actorType: 'SYSTEM', reason: 'previous trip finished' } });
   await enqueuePassenger(tx, q.bookingId, 'Your driver is on the way', 'The driver has finished the previous ride and is heading to you.', { msg: { k: 'ride.nextOnWay' } });
+}
+
+// ---------------------------------------------------------------------------------------------
+// PREBOOK: the order of the two pickups from where the car is (operator 2026-11-30)
+// ---------------------------------------------------------------------------------------------
+//
+// Until the driver heads to the first pickup, a pre-booked pair's order is re-planned from where his car is — after
+// his last drop-off, or when he comes online (≤ 30 min before) — with traffic, time and km: whichever pickup the
+// car reaches better goes first. A new order is taken only if each passenger still arrives inside their own window
+// («быть на месте» / pickup interval), stays inside their extra-minute limit and is dropped off no later than the
+// current plan by more than `pairReplanMaxLateMin` (admin setting, default 5). Prices are untouched (each passenger
+// is priced separately). The first pickup keeps its time where it can. Whoever's pickup time moves gets a push.
+// The driver may also swap the order himself with the same checks.
+
+export type ReplanResult =
+  | { ok: true; changed: boolean; order: StopKeyT[]; startAt: Date }
+  | { ok: false; code: 'NO_PAIR' | 'STARTED' | 'NO_FIT' | 'SAME_POINT' };
+type StopKeyT = 'Hp' | 'Hd' | 'Gp' | 'Gd';
+
+const LOCKED_STATUSES = new Set(['ARRIVED', 'IN_PROGRESS', 'COMPLETED', 'CANCELED', 'NO_DRIVER']);
+const AUTO_GAIN_MIN = 3; // auto re-plan only for a real gain (minutes + km of the car), never back and forth for a minute
+
+/** The pair (MATCHED before conversion, ACCEPTED after) a pre-booking belongs to. */
+async function prebookPairOf(bookingId: string) {
+  return prisma.shareGroup.findFirst({
+    where: { mode: 'PREBOOK', status: { in: ['MATCHED', 'ACCEPTED'] }, OR: [{ activeHostBookingId: bookingId }, { activeGuestBookingId: bookingId }] },
+    include: { host: true, guest: true },
+  });
+}
+
+/** The first pickup of a pre-booked pair (the plan's first stop) — where the driver must be first. */
+export async function firstPickupOf(bookingId: string): Promise<{ lat: number; lng: number; label: string } | null> {
+  const g = await prebookPairOf(bookingId);
+  if (!g) return null;
+  const first = ((g.plan as { kind: string; who: string }[]) ?? [])[0];
+  const b = first?.who === 'guest' ? g.guest : g.host;
+  return { lat: b.pickupLat, lng: b.pickupLng, label: b.pickupLabel };
+}
+
+/** Re-plan the pair's order from `car`. `swap` = the driver asks for the other pickup first (same checks). */
+export async function replanPrebookPair(bookingId: string, car: LatLng, now: Date = new Date(), opts: { swap?: boolean; by?: 'auto' | 'driver' } = {}): Promise<ReplanResult> {
+  const g = await prebookPairOf(bookingId);
+  if (!g || !g.startAt) return { ok: false, code: 'NO_PAIR' };
+  const h = g.host, gu = g.guest;
+  if (LOCKED_STATUSES.has(h.status) || LOCKED_STATUSES.has(gu.status)) return { ok: false, code: 'STARTED' };
+  const Hp = pt(h.pickupLat, h.pickupLng), Gp = pt(gu.pickupLat, gu.pickupLng);
+  if (ck(Hp) === ck(Gp)) return { ok: false, code: 'SAME_POINT' }; // one airport: they meet at one point
+  const curOrder = ((g.plan as { kind: 'pickup' | 'dropoff'; who: 'host' | 'guest' }[]) ?? []).map((s) => `${s.who === 'host' ? 'H' : 'G'}${s.kind === 'pickup' ? 'p' : 'd'}` as StopKeyT);
+  const curFirst = curOrder[0] === 'Gp' ? 'Gp' : 'Hp';
+  const pts = { Hp, Hd: pt(h.dropoffLat, h.dropoffLng), Gp, Gd: pt(gu.dropoffLat, gu.dropoffLng) };
+  const curArr = (g.arrivals ?? {}) as { host?: number; guest?: number };
+  const curHostDrop = g.startAt.getTime() + (curArr.host ?? 0) * MIN;
+  const curGuestDrop = g.startAt.getTime() + (curArr.guest ?? 0) * MIN;
+  const maxLate = (await getSettings()).pairReplanMaxLateMin;
+  // Their own times (the booked ones — the pair's times replaced scheduledAt).
+  const asBooked = (b: typeof h): PairInput => ({ ...b, scheduledAt: b.shareOrigScheduledAt ?? b.scheduledAt });
+  const hi_ = asBooked(h), gi_ = asBooked(gu);
+
+  const { result: plans } = await planWithRoads((leg, km) => prebookOrdersFrom(car, pts, leg, km), g.startAt);
+  type Cand = { p: (typeof plans)[number]; startAt: number; cost: number };
+  const timed = (p: (typeof plans)[number]): Cand | null => {
+    if (p.extraHost > maxExtra(h) || p.extraGuest > maxExtra(gu)) return null;
+    const r = startRange(hi_, gi_, p, 0);
+    if (!r) return null;
+    const earliest = now.getTime() + p.emptyMin * MIN; // the car cannot be at the first pickup before this
+    const lo = Math.max(r.lo, earliest);
+    if (lo > r.hi) return null;
+    // Keep the first pickup's time where it can be; otherwise the nearest time inside.
+    const startAt = Math.min(Math.max(g.startAt!.getTime(), lo), r.hi);
+    if (startAt + p.arrive.host * MIN > curHostDrop + maxLate * MIN || startAt + p.arrive.guest * MIN > curGuestDrop + maxLate * MIN) return null;
+    return { p, startAt: Math.round(startAt / MIN) * MIN, cost: p.emptyMin + p.totalMin + p.emptyKm + p.km };
+  };
+  const all = plans.map(timed);
+  // The current order measured the same way (it may itself no longer fit — then anything that fits is better).
+  const cur = all.find((c, i) => c && plans[i].order.join() === curOrder.join()) ?? null;
+  let pick: Cand | null = null;
+  for (const c of all) {
+    if (!c) continue;
+    if (opts.swap ? c.p.firstKey === curFirst : false) continue;
+    if (!pick || c.cost < pick.cost) pick = c;
+  }
+  if (!pick) return { ok: false, code: 'NO_FIT' };
+  if (!opts.swap) {
+    if (pick.p.firstKey === curFirst) return { ok: true, changed: false, order: curOrder, startAt: g.startAt }; // same first pickup: nothing to move
+    if (cur && cur.cost - pick.cost < AUTO_GAIN_MIN) return { ok: true, changed: false, order: curOrder, startAt: g.startAt };
+  }
+  const chosen = pick;
+  const startAt = new Date(chosen.startAt);
+  const hostPick = new Date(chosen.startAt + (chosen.p.arrive.hostPickup ?? 0) * MIN);
+  const guestPick = new Date(chosen.startAt + chosen.p.arrive.guestPickup * MIN);
+  const changed = await prisma.$transaction(async (tx) => {
+    await lockBookings(tx, [h.id, gu.id]);
+    const fresh = await tx.shareGroup.findUnique({ where: { id: g.id } });
+    const [hb, gb] = await Promise.all([tx.booking.findUnique({ where: { id: h.id } }), tx.booking.findUnique({ where: { id: gu.id } })]);
+    if (!fresh || !['MATCHED', 'ACCEPTED'].includes(fresh.status) || !hb || !gb || LOCKED_STATUSES.has(hb.status) || LOCKED_STATUSES.has(gb.status)) return false;
+    if (JSON.stringify(fresh.plan) !== JSON.stringify(g.plan)) return false; // re-planned meanwhile
+    await tx.shareGroup.update({ where: { id: g.id }, data: {
+      plan: chosen.p.order.map((k) => STOP_OF[k]) as unknown as Prisma.InputJsonValue,
+      arrivals: chosen.p.arrive as unknown as Prisma.InputJsonValue, startAt,
+      extraMinHost: chosen.p.extraHost, extraMinGuest: chosen.p.extraGuest,
+    } });
+    for (const [b, at] of [[hb, hostPick], [gb, guestPick]] as const) {
+      if (b.scheduledAt?.getTime() === at.getTime()) continue;
+      await tx.booking.update({ where: { id: b.id }, data: { shareOrigScheduledAt: b.shareOrigScheduledAt ?? b.scheduledAt, scheduledAt: at } });
+      await tx.bookingEvent.create({ data: { bookingId: b.id, type: 'SHARE_REPLANNED', actorType: opts.by === 'driver' ? 'DRIVER' : 'SYSTEM', beforeStatus: b.status, afterStatus: b.status, reason: `pickup ${b.scheduledAt?.toISOString() ?? '—'} → ${at.toISOString()}` } });
+      if (b.scheduledAt && Math.abs(b.scheduledAt.getTime() - at.getTime()) >= MIN) {
+        await enqueuePassenger(tx, b.id, 'Pickup time changed', 'Your shared ride picks you up at a new time — open the ride.', { url: rideUrl(b), tag: `share-r-${g.id}`, msg: { k: 'share.pickupMoved', p: { pickT: at.toISOString(), wasT: b.scheduledAt.toISOString() } } });
+      }
+    }
+    // The driver's commitment follows the first pickup (reach checks, conversion time).
+    await tx.preAssignment.updateMany({ where: { activeBookingId: h.id, status: 'COMMITTED' }, data: { pickupAt: startAt } });
+    const firstName = (chosen.p.firstKey === 'Hp' ? hb : gb).passengerName.split(' ')[0];
+    const driverId = fresh.driverId ?? (await tx.preAssignment.findFirst({ where: { activeBookingId: h.id }, select: { driverId: true } }))?.driverId;
+    if (driverId && opts.by !== 'driver') {
+      await enqueueDriver(tx, driverId, 'Pickup order changed', `First pickup: ${firstName}.`, { tag: `pair-order-${g.id}`, msg: { k: 'drv.pairOrder', p: { name: firstName, pickT: startAt.toISOString() } } });
+    }
+    await recordEvent(tx, { eventType: 'share.replanned', aggregateType: 'share', aggregateId: g.id, aggregateVersion: 3, correlationId: h.id, payload: { by: opts.by ?? 'auto', first: chosen.p.firstKey, gain: cur ? Math.round(cur.cost - chosen.cost) : null } });
+    return true;
+  });
+  return changed ? { ok: true, changed: true, order: chosen.p.order as StopKeyT[], startAt } : { ok: false, code: 'NO_FIT' };
 }

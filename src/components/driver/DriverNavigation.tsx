@@ -114,6 +114,14 @@ export function DriverNavigation(props: {
     }
   };
   const canRelease = ['ASSIGNED', 'EN_ROUTE', 'ARRIVED'].includes(trip.status);
+  const [swapBusy, setSwapBusy] = useState(false);
+  const [swapMsg, setSwapMsg] = useState<string | null>(null);
+  async function swapPair() {
+    setSwapBusy(true); setSwapMsg(null);
+    try { await api('/driver/pair-order', { method: 'POST', body: { bookingId: trip.bookingId } }); setSwapMsg(t('share.driver.pair.swapDone')); }
+    catch (e) { setSwapMsg(e instanceof ApiRequestError && e.body.code === 'STARTED' ? t('share.driver.pair.swapStarted') : t('share.driver.pair.swapNoFit')); }
+    finally { setSwapBusy(false); }
+  }
   // Tablets/desktop (≥640px): the sheet becomes a left column, so the map fit pads the left side.
   const [wide, setWide] = useState(false);
   useEffect(() => { const mq = window.matchMedia('(min-width: 640px)'); const on = () => setWide(mq.matches); on(); mq.addEventListener('change', on); return () => mq.removeEventListener('change', on); }, []);
@@ -481,10 +489,15 @@ export function DriverNavigation(props: {
           </div>
         )}
         {props.pair && props.pair.next != null && (
-          <div className="mt-1 text-sm font-semibold text-accent" data-testid="nav-pair-step">
-            {t('driver.navigation.pairStep', { n: props.pair.next + 1, total: props.pair.stops.length })} · {props.pair.stops[props.pair.next].kind === 'pickup' ? t('share.driver.pair.pickupWord') : t('share.driver.pair.dropoffWord')}
+          <div className="mt-1 flex items-center gap-2 text-sm font-semibold text-accent" data-testid="nav-pair-step">
+            <span>{t('driver.navigation.pairStep', { n: props.pair.next + 1, total: props.pair.stops.length })} · {props.pair.stops[props.pair.next].kind === 'pickup' ? t('share.driver.pair.pickupWord') : t('share.driver.pair.dropoffWord')}</span>
+            {/* Before anyone is picked up (2026-11-30): the driver may take the other passenger first. */}
+            {props.pair.next === 0 && ['ASSIGNED', 'EN_ROUTE'].includes(trip.status) && props.pair.stops[1]?.kind === 'pickup' && (
+              <button type="button" className="ms-auto rounded-full border border-accent/50 px-2.5 py-0.5 text-xs font-semibold" disabled={swapBusy} onClick={() => void swapPair()} data-testid="nav-pair-swap">{t('share.driver.pair.swap')}</button>
+            )}
           </div>
         )}
+        {swapMsg && <div className="mt-1 text-xs text-muted" role="status">{swapMsg}</div>}
         <div className="mt-2 flex items-center gap-2 text-lg">
           <span className="font-medium">{co ? `👥 ${co.name}` : trip.passengerName}</span>
           <PaxRating r={co ? co.rating : trip.passengerRating} />

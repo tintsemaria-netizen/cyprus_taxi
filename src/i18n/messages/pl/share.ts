@@ -124,7 +124,7 @@ const share: Catalog<typeof en> = {
     noShowConfirm: "Pasażer nie przyszedł? Jego kurs zostanie anulowany; drugi płaci pełną cenę.",
     noShowFee: "Opłata za niestawienie się: {amount}",
     setting: "Biorę współpasażerów",
-    settingInfo: "• Tylko przejazdy na lotniska w Larnace i Pafos i z nich oraz między Larnaką, Nikozją, Limassol, Pafos i Ayia Napa. W obrębie jednego miasta nie ma współpasażerów.\n• Najwyżej dwa zlecenia w aucie. Wszyscy pasażerowie i walizki muszą się zmieścić.\n• Każdy pasażer ma {pct}% zniżki; Ty zarabiasz oba kursy.\n• W drodze może przyjść «Współpasażer po drodze»: o ile dłużej potrwa kurs, kolejność przystanków i Twój zarobek. Brak odpowiedzi oznacza «Nie».\n• Rezerwacja ze współpasażerem to jedno zlecenie dla dwojga w «Rezerwacjach».\n• Jeśli jeden pasażer odwoła lub nie wyjdzie, drugi płaci pełną cenę. Przycisk nieobecności pojawia się {min} min po Twoim przyjeździe.",
+    settingInfo: "• Tylko przejazdy na lotniska w Larnace i Pafos i z nich oraz między Larnaką, Nikozją, Limassol, Pafos i Ayia Napa. W obrębie jednego miasta nie ma współpasażerów.\n• Najwyżej dwa zlecenia w aucie. Wszyscy pasażerowie i walizki muszą się zmieścić.\n• Każdy pasażer ma {pct}% zniżki; Ty zarabiasz oba kursy.\n• W drodze może przyjść «Współpasażer po drodze»: o ile dłużej potrwa kurs, kolejność przystanków i Twój zarobek. Brak odpowiedzi oznacza «Nie».\n• Rezerwacja ze współpasażerem to jedno zlecenie dla dwojga w «Rezerwacjach».\n• Jeśli jeden pasażer odwoła lub nie wyjdzie, drugi płaci pełną cenę. Przycisk nieobecności pojawia się {min} min po Twoim przyjeździe.\n• W parze zamówionej z wyprzedzeniem najpierw odbierasz tego, do kogo Twoje auto jest bliżej: kolejność jest liczona od miejsca auta, dopóki nie ruszysz do pierwszego odbioru. Możesz też zamienić sam — «⇅ Zamień kolejność odbioru», jeśli obaj zdążą.",
     boardPair: "Wspólny · osoby: {n} · walizki: {bags}",
     boardSecond: "2. pasażer {time}: {from} → {to}",
     state: {
@@ -134,6 +134,8 @@ const share: Catalog<typeof en> = {
       IN_PROGRESS: "W aucie",
     },
     pair: {
+      // Swap the pickups of a pre-booked pair (2026-11-30).
+      swap: "⇅ Zamień kolejność odbioru", swapHint: "Można, jeśli obaj pasażerowie zdążą na swój czas.", swapNoFit: "Tak się nie da: ktoś nie zdąży na swój czas.", swapDone: "Kolejność zmieniona. Pasażerowie dostali nowe godziny odbioru.", swapStarted: "Za późno na zmianę: kurs już się zaczął.",
       legMin: '{min} min',
       stopsTitle: "Przystanki po kolei",
       passengerN: "Pasażer {n}",

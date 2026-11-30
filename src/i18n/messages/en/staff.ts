@@ -352,6 +352,7 @@ const staff = {
     shareMode: "Co-rider: how the passenger picks the time",
     shareModeDepart: "Departure hour",
     shareModeArrive: "Arrival time (sample)",
+    pairLate: 'Pair: drop-off later than planned, at most (min)',
     shareSlot: "Co-rider: departure hours every",
     shareSlotOpt: "{m} min",
     shareMin: 'Pre-booking with a co-rider at least (min) ahead — «Arrival time» mode only',

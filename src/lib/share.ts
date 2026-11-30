@@ -84,7 +84,7 @@ export interface SharePlan {
   totalMin: number;
   // Minutes from the plan's start: each passenger's final drop-off and the end of the trip, so
   // everyone sees WHEN they arrive (a co-rider dropped off first can delay the other).
-  arrive: { host: number; guest: number; end: number; guestPickup: number };
+  arrive: { host: number; guest: number; end: number; guestPickup: number; hostPickup?: number };
 }
 
 // Orders where both passengers are in the car together at some point (otherwise it's not sharing).
@@ -147,6 +147,33 @@ export function bestPrebookPlan(pts: Omit<SharePoints, 'start'>, leg: LegFn, opt
     if (!best || extraHost + extraGuest < best.extraHost + best.extraGuest) best = plan;
   }
   return best;
+}
+
+/**
+ * A pre-booked pair from where the car is now (operator 2026-11-30): every order where both are picked up first
+ * (either one first), timed from the FIRST pickup. `empty` = the car's minutes / km to the first pickup.
+ * The caller keeps only the orders inside each passenger's window, extra-minute limit and drop-off lateness.
+ */
+export interface CarPlan extends SharePlan { emptyMin: number; emptyKm: number; km: number; firstKey: 'Hp' | 'Gp' }
+export function prebookOrdersFrom(car: LatLng, pts: Omit<SharePoints, 'start'>, leg: LegFn, km: LegFn): CarPlan[] {
+  const directHost = leg(pts.Hp, pts.Hd), directGuest = leg(pts.Gp, pts.Gd);
+  const out: CarPlan[] = [];
+  for (const order of ORDERS_HOST_WAITING) {
+    const first = order[0] as 'Hp' | 'Gp';
+    const all = { ...pts, start: pts[first] };
+    const at = arrivals(pts[first], order.slice(1), all, leg);
+    at[first] = 0;
+    let k = 0; let cur = pts[first];
+    for (const s of order.slice(1)) { k += km(cur, pts[s]); cur = pts[s]; }
+    out.push({
+      order, firstKey: first,
+      extraHost: Math.max(0, Math.round(at.Hd - at.Hp - directHost)), extraGuest: Math.max(0, Math.round(at.Gd - at.Gp - directGuest)),
+      extraDriver: 0, totalMin: Math.round(at.total),
+      arrive: { host: Math.round(at.Hd), guest: Math.round(at.Gd), end: Math.round(at.total), guestPickup: Math.round(at.Gp), hostPickup: Math.round(at.Hp) },
+      emptyMin: leg(car, pts[first]), emptyKm: km(car, pts[first]), km: Math.round(k * 10) / 10,
+    });
+  }
+  return out;
 }
 
 /** Seats and boot space for both bookings together. */

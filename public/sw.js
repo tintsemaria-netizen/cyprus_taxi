@@ -401,6 +401,27 @@ const MSG_TEXT = {
     de: ["Mitfahrer", "Ein anderer Fahrer hat diesen Mitfahrer schon übernommen."],
     fr: ["Covoyageur", "Un autre chauffeur a déjà pris ce covoyageur."],
   },
+  // A pre-booked pair re-planned from where the car is (2026-11-30).
+  'share.pickupMoved': {
+    ru: ["Время подачи изменилось", "Машина приедет в {pickT} (было {wasT}). Цена та же."],
+    en: ["Pickup time changed", "The car comes at {pickT} (was {wasT}). Same price."],
+    el: ["Η ώρα παραλαβής άλλαξε", "Το αυτοκίνητο έρχεται στις {pickT} (ήταν {wasT}). Ίδια τιμή."],
+    he: ["זמן האיסוף השתנה", "הרכב יגיע ב-{pickT} (היה {wasT}). אותו מחיר."],
+    ar: ["تغيّر موعد الاستلام", "تصل السيارة الساعة {pickT} (كان {wasT}). السعر نفسه."],
+    pl: ["Zmieniła się godzina odbioru", "Auto przyjedzie o {pickT} (było {wasT}). Cena ta sama."],
+    de: ["Abholzeit geändert", "Das Auto kommt um {pickT} (war {wasT}). Gleicher Preis."],
+    fr: ["Heure de prise en charge modifiée", "La voiture arrive à {pickT} (au lieu de {wasT}). Même prix."],
+  },
+  'drv.pairOrder': {
+    ru: ["Порядок подачи изменён", "Первым забираете {name} в {pickT} — так ближе от вашей машины."],
+    en: ["Pickup order changed", "Pick up {name} first at {pickT} — nearer from your car."],
+    el: ["Η σειρά παραλαβής άλλαξε", "Παραλάβετε πρώτα τον/την {name} στις {pickT} — πιο κοντά από το αυτοκίνητό σας."],
+    he: ["סדר האיסוף השתנה", "אספו קודם את {name} ב-{pickT} — קרוב יותר מהרכב שלכם."],
+    ar: ["تغيّر ترتيب الاستلام", "استلم {name} أولاً الساعة {pickT} — الأقرب من سيارتك."],
+    pl: ["Zmieniono kolejność odbioru", "Najpierw odbierz {name} o {pickT} — bliżej od Twojego auta."],
+    de: ["Abholreihenfolge geändert", "Holen Sie zuerst {name} um {pickT} ab — näher von Ihrem Auto."],
+    fr: ["Ordre des prises en charge modifié", "Prenez d’abord {name} à {pickT} — plus près de votre voiture."],
+  },
   'share.found': {
     ru: ["Попутчик найден", "Подача в {pickT}, на месте около {etaT}. К оплате {payC}."],
     en: ["Co-rider found", "Pickup at {pickT}, arrival about {etaT}. You pay {payC}."],

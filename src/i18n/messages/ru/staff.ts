@@ -355,6 +355,7 @@ const staff: Catalog<typeof en> = {
     shareMode: "ПП: как пассажир выбирает время",
     shareModeDepart: "Час выезда",
     shareModeArrive: "Время прибытия (образец)",
+    pairLate: 'Пара: высадка позже плана, не больше (мин)',
     shareSlot: "Попутчик: часы выезда по",
     shareSlotOpt: "{m} мин",
     shareMin: 'Предзаказ с попутчиком — не раньше чем за (мин) — только для «Время прибытия»',

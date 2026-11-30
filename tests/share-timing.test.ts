@@ -59,3 +59,29 @@ describe('extra-minutes limit and pair choice', () => {
     expect(comparePairs({ hostWait: 0, guestWait: -5, extraHost: 3, extraGuest: 2 }, { hostWait: 5, guestWait: 0, extraHost: 4, extraGuest: 4 })).toBeLessThan(0);
   });
 });
+
+// Pickup order from where the car is (operator 2026-11-30): Larnaca town and the airport, both to Limassol. A car in
+// town is cheaper taking town first (the airport is on the way); from the airport side the airport first.
+import { prebookOrdersFrom, approxLegMin as legMin } from '@/lib/share';
+import { haversineMeters as hav } from '@/lib/geo';
+import { fitsBeforePrebook } from '@/server/dispatch/preassign-core';
+describe('pair order from the car (2026-11-30)', () => {
+  const km = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => (hav(a, b) * 1.3) / 1000;
+  const town = { lat: 34.9182, lng: 33.6232 }, lcaA = { lat: 34.8751, lng: 33.6249 }, lim = { lat: 34.6786, lng: 33.044 };
+  const pts = { Hp: lcaA, Hd: lim, Gp: town, Gd: lim };
+  const cost = (car: typeof town, first: 'Hp' | 'Gp') => Math.min(...prebookOrdersFrom(car, pts, legMin, km).filter((p) => p.firstKey === first).map((p) => p.emptyMin + p.totalMin + p.emptyKm + p.km));
+  it('the car in town → town first is cheaper; offsets start at the first pickup', () => {
+    expect(cost(town, 'Gp')).toBeLessThan(cost(town, 'Hp'));
+    const p = prebookOrdersFrom(town, pts, legMin, km).find((x) => x.firstKey === 'Gp')!;
+    expect(p.arrive.guestPickup).toBe(0);
+    expect(p.arrive.hostPickup).toBeGreaterThan(0);
+  });
+  it('orders before the pair may end near EITHER pickup', () => {
+    const now = new Date('2026-12-01T10:00:00Z');
+    const hold = { pickupAt: new Date(now.getTime() + 50 * 60_000), lat: lcaA.lat, lng: lcaA.lng, alt: town };
+    const driver = { lat: 34.98, lng: 33.70 }; // north-east of town
+    const toTown = { pickup: { lat: 34.95, lng: 33.66 }, dropoff: { lat: 34.92, lng: 33.625 } };
+    expect(fitsBeforePrebook({ ...hold, alt: null }, now, driver, { pickup: toTown.pickup, dropoff: { lat: 34.99, lng: 33.75 } })).toBe(false);
+    expect(fitsBeforePrebook(hold, now, driver, toTown)).toBe(true);
+  });
+});

@@ -386,6 +386,47 @@ describe('pre-booked ride-share', () => {
     return prisma.booking.update({ where: { id: b.id }, data: { status: 'REQUESTED', scheduledAt: new Date(Date.now() + minutesAhead * MIN), shareWaitMin: o.wait ?? 15, shareEarlyMin: o.early ?? 0, shareTermsVersion: o.old ? null : config.share.termsVersion } });
   }
 
+  // Pickup order from where the car is (operator 2026-11-30): the driver may swap, with each passenger's times kept;
+  // prices untouched; whoever's pickup time moves gets a push; the commitment follows the first pickup.
+  it('pre-booked pair: swap the pickups (checks, pushes, commitment), no change without a gain, locked once started', async () => {
+    const a = await scheduled(lca, limassol, 180, { early: 20 });
+    const b = await scheduled(larnacaTown, limassol, 190, { early: 20 });
+    expect(await matchPrebookings()).toBe(1);
+    const g = (await prisma.shareGroup.findFirst({ where: { OR: [{ hostBookingId: a.id }, { hostBookingId: b.id }] } }))!;
+    const d = await driver('Andreas', { acceptsShared: true, onDuty: false });
+    expect(await claimScheduled(d.driverId, g.hostBookingId)).toEqual({ ok: true, status: 'COMMITTED' });
+    const { replanPrebookPair } = await import('@/server/share');
+    const firstOf = async () => ((await prisma.shareGroup.findUniqueOrThrow({ where: { id: g.id } })).plan as { who: string }[])[0].who;
+    const before = await firstOf();
+    const prices = [(await fresh(a.id)).fareCents, (await fresh(b.id)).fareCents];
+    // The car right at the current first pickup: nothing to gain → unchanged.
+    const host = await fresh(g.hostBookingId), guest = await fresh(g.guestBookingId);
+    const firstPt = before === 'host' ? host : guest;
+    const same = await replanPrebookPair(g.hostBookingId, { lat: firstPt.pickupLat, lng: firstPt.pickupLng });
+    expect(same).toMatchObject({ ok: true, changed: false });
+    await prisma.notificationOutbox.deleteMany({});
+    // The driver swaps: the other one first; both pickups get their new times; prices stay.
+    const sw = await replanPrebookPair(g.hostBookingId, { lat: firstPt.pickupLat, lng: firstPt.pickupLng }, new Date(), { swap: true, by: 'driver' });
+    expect(sw).toMatchObject({ ok: true, changed: true });
+    expect(await firstOf()).toBe(before === 'host' ? 'guest' : 'host');
+    const g2 = await prisma.shareGroup.findUniqueOrThrow({ where: { id: g.id } });
+    const arr = g2.arrivals as { hostPickup: number; guestPickup: number };
+    const h2 = await fresh(g.hostBookingId), gu2 = await fresh(g.guestBookingId);
+    expect(h2.scheduledAt!.getTime()).toBe(g2.startAt!.getTime() + arr.hostPickup * MIN);
+    expect(gu2.scheduledAt!.getTime()).toBe(g2.startAt!.getTime() + arr.guestPickup * MIN);
+    expect(Math.min(arr.hostPickup, arr.guestPickup)).toBe(0);
+    expect([(await fresh(a.id)).fareCents, (await fresh(b.id)).fareCents]).toEqual(prices);
+    expect((await prisma.preAssignment.findFirstOrThrow({ where: { activeBookingId: g.hostBookingId } })).pickupAt.getTime()).toBe(g2.startAt!.getTime());
+    const moved = await prisma.notificationOutbox.findMany({ where: { audience: { startsWith: 'PASSENGER:' } } });
+    expect(moved.length).toBeGreaterThan(0);
+    expect(moved.every((m) => (m.msg as { k: string }).k === 'share.pickupMoved')).toBe(true);
+    // Each still inside their own times: the booked times are kept for a break-up.
+    expect(h2.shareOrigScheduledAt).not.toBeNull();
+    // Once a passenger is being picked up, the order is locked.
+    await prisma.booking.update({ where: { id: g.hostBookingId }, data: { status: 'ARRIVED' } });
+    expect(await replanPrebookPair(g.hostBookingId, { lat: firstPt.pickupLat, lng: firstPt.pickupLng }, new Date(), { swap: true })).toEqual({ ok: false, code: 'STARTED' });
+  });
+
   // «Быть на месте с … до …» (2026-11-22): pickup = latest departure; a co-rider may only move it
   // earlier by the window's width, and both must ARRIVE inside their windows.
   async function arriving(from: typeof lca, to: typeof lca, byMinAhead: number, widthMin: number) {

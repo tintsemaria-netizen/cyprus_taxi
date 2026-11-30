@@ -57,9 +57,10 @@ export async function pairDetail(bookingId: string): Promise<PairDetail | null> 
   });
   if (!g) return null;
   const plan = (g.plan as { kind: 'pickup' | 'dropoff'; who: 'host' | 'guest' }[]) ?? [];
-  const arr = (g.arrivals ?? {}) as { host?: number; guest?: number; guestPickup?: number; end?: number };
+  const arr = (g.arrivals ?? {}) as { host?: number; guest?: number; guestPickup?: number; hostPickup?: number; end?: number };
   const start = g.startAt ?? g.host.scheduledAt;
-  const atMin: Record<string, number | undefined> = { 'pickup:host': 0, 'pickup:guest': arr.guestPickup, 'dropoff:host': arr.host, 'dropoff:guest': arr.guest };
+  // The co-rider may be picked up first (re-planned from the car, 2026-11-30): the host's pickup has its own offset.
+  const atMin: Record<string, number | undefined> = { 'pickup:host': arr.hostPickup ?? 0, 'pickup:guest': arr.guestPickup, 'dropoff:host': arr.host, 'dropoff:guest': arr.guest };
   const exact = plan.map((s) => {
     const b = s.who === 'host' ? g.host : g.guest;
     return s.kind === 'pickup' ? { lat: b.pickupLat, lng: b.pickupLng, label: b.pickupLabel } : { lat: b.dropoffLat, lng: b.dropoffLng, label: b.dropoffLabel };
