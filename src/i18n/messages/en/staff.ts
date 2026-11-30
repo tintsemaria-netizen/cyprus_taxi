@@ -695,6 +695,14 @@ const staff = {
       APPROVED: "Approved",
     },
   },
+  blocks: {
+    title: 'Close access', active: 'Access closed', until: 'until {when}', forever: 'until further notice',
+    d1: '1 day', d3: '3 days', d7: '7 days', date: 'until a date', ever: 'for good', how: 'For how long',
+    reason: 'Reason (required, the person will see it)', note: 'Note for the staff (not shown to the person)',
+    opensAt: 'Opens by itself: {when}', opensNever: 'Opens only by hand.', confirm: 'Close access', lift: 'Open access now',
+    tripNote: 'A trip in progress is finished first; nothing new comes after it.', history: 'Blocks history', by: 'by {who}', endedBy: 'opened by {who}', ended: 'ended {when}',
+    errReason: 'Write the reason (at least 3 characters).', errUntil: 'Choose a date in the future (up to a year).',
+  },
   tickets: {
     title: 'Tickets', f: { NEW: 'New', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved', MINE: 'Mine', ITEMS: 'Items between people' },
     itemsHint: 'Lost / found items the passenger and the driver are sorting out themselves. Nobody asked for help yet — for a look only.',

@@ -581,6 +581,11 @@ const driver = {
     hideDetails: 'Hide',
   },
   alerts: {
+    PENDING: "Your driver application is under review. You can’t take rides yet.",
+    SUSPENDED: "Your account is suspended. Contact the operator.",
+    DOCUMENTS_EXPIRED: "A required document expired. Renew it to take rides again.",
+    updateDocs: "Update documents",
+    blockMore: "Details",
     noVehicle: 'No vehicle is assigned to you, so you won’t receive ride offers. Contact the operator.',
     noVehicleCars: "No car — no ride offers. Choose or add a car in «My cars».",
   },

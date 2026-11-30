@@ -33,6 +33,7 @@ import { MyDataSection, OrderSoundSetting, ReliabilityCard } from '@/components/
 import { unlockOfferSound, playOfferChime, startOfferRing, stopOfferRing, vibrateOffer, keepScreenOn } from '@/lib/driver-alerts';
 import { autoOpenNav, readNavPrefs, writeNavPrefs, type NavPrefs } from '@/lib/nav-app';
 import { formatFlight } from '@/lib/flight';
+import { BlockedWindow } from '@/components/support/BlockedWindow';
 import { useT, useLocale, MsgKey } from '@/i18n/I18nProvider';
 import { rememberPushLocale } from '@/lib/push-client';
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
@@ -72,6 +73,7 @@ interface Offer {
 }
 interface Dashboard {
   driver: { name: string; eligibility: string; canWork: boolean; rating: { average: number | null; count: number } };
+  block?: { id: string; reason: string; until: string | null } | null;
   status: { onDuty: boolean; available: boolean; sharingSessionOpen: boolean; hasActiveTrip: boolean; activeBookingId: string | null };
   vehicle: { plate: string; vClass: string; seats: number; label: string } | null;
   today: { recordedEarnings: { currency: string; cents: number }[]; pendingFinalTrips: number; completedTrips: number; onlineSeconds: number; cash?: { currency: string; cents: number }[]; card?: { currency: string; cents: number }[]; canceledTrips?: number };
@@ -121,6 +123,7 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
   const [activeDetailId, setActiveDetailId] = useState<string | null>(null);
   const [data, setData] = useState<CurrentTrip | null>(null);
   const [dash, setDash] = useState<Dashboard | null>(null);
+  const [blockSeen, setBlockSeen] = useState(false); // the block window was closed via «My trips»; «Details» opens it again
   const [banner, setBanner] = useState<string | null>(null);
   // Notices like «Срок предложения истёк» go away by themselves after 6 s (2026-11-19).
   useEffect(() => { if (!banner) return; const id = setTimeout(() => setBanner(null), 6000); return () => clearTimeout(id); }, [banner]);
@@ -465,6 +468,8 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
 
   return (
     <div className="mx-auto max-w-lg p-4 pb-24 sm:p-6 sm:pb-24">
+      {/* A block with a reason (2026-11-30): shown over the main screen; trips and earnings stay open. */}
+      {dash?.block && tab === 'home' && !blockSeen && <BlockedWindow block={dash.block} who="DRIVER" onTrips={() => { setBlockSeen(true); setTab('trips'); }} />}
       {banner && tab !== 'home' && <p className="mb-3 rounded-[12px] border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn" onClick={() => setBanner(null)}>{banner}</p>}
 
       {/* Persistent cross-section bars: an offer alert, or a return-to-active-trip bar. */}
@@ -477,6 +482,7 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
 
       {tab === 'home' && (
         <HomeSection
+          block={dash?.block ?? null} showBlock={() => setBlockSeen(false)}
           banner={banner} onDismissBanner={() => setBanner(null)}
           data={data} dash={dash} gps={gps} pos={pos} stand={stand} offer={offer} offerSecs={offerSecs} offerBusy={offerBusy}
           onDuty={setDuty} onStartGps={startGps} onStopGps={stopGps}
@@ -668,9 +674,10 @@ function HomeSection(props: {
   offer: Offer | null; offerSecs: number; offerBusy: boolean;
   onDuty: (v: boolean) => void; onStartGps: () => void; onStopGps: () => void;
   onAccept: (id: string) => void; onDecline: (id: string) => void; goTrips: () => void; openDocs?: () => void; openCars?: () => void; goEarnings: (to?: 'summary' | 'analytics') => void; refreshDash?: () => void;
+  block?: { reason: string; until: string | null } | null; showBlock?: () => void;
 }) {
   const { data, dash, gps, offer, offerSecs, offerBusy } = props;
-  const { t, fmt } = useT();
+  const { t, fmt, locale } = useT();
   const { money, km, dur } = useDriverFmt();
   const [earnPop, setEarnPop] = useState(false); // today's earnings card under the pill (2026-11-20)
   const [earnView, setEarnView] = useState<'main' | 'time'>('main'); // «Время на линии» opens inside the card
@@ -810,9 +817,13 @@ function HomeSection(props: {
         )}
         {blocker && (
           <div className="pointer-events-auto rounded-[12px] border border-danger/40 bg-page/95 px-3 py-2 text-sm">
-            <p className="font-medium text-danger">{blocker.code === 'NO_VEHICLE' ? t('driver.alerts.noVehicleCars') : blocker.message}</p>
+            {/* In the driver's language by its code (2026-11-30: the server's English text was shown before). */}
+            <p className="font-medium text-danger">{blocker.code === 'NO_VEHICLE' ? t('driver.alerts.noVehicleCars')
+              : blocker.code === 'SUSPENDED' && props.block ? `${t('support.block.title')} · ${props.block.until ? t('support.block.until', { when: new Date(props.block.until).toLocaleString(INTL_TAG[locale], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Nicosia' }) }) : t('support.block.forever')}`
+              : blocker.code === 'PENDING' || blocker.code === 'SUSPENDED' || blocker.code === 'DOCUMENTS_EXPIRED' ? t(`driver.alerts.${blocker.code}` as MsgKey) : blocker.message}</p>
             {blocker.code === 'NO_VEHICLE' && props.openCars && <button type="button" onClick={props.openCars} className="mt-1 text-xs font-semibold underline">{t('driver.cars.menu')} ›</button>}
-            {blocker.action && blocker.code !== 'NO_VEHICLE' && <a href={blocker.action.href} className="mt-1 inline-block text-xs underline">{blocker.action.label}</a>}
+            {blocker.code === 'SUSPENDED' && props.block && props.showBlock && <button type="button" onClick={props.showBlock} className="mt-1 text-xs font-semibold underline" data-testid="block-more">{t('driver.alerts.blockMore')} ›</button>}
+            {blocker.action && blocker.code !== 'NO_VEHICLE' && <a href={blocker.action.href} className="mt-1 inline-block text-xs underline">{blocker.code === 'DOCUMENTS_EXPIRED' ? t('driver.alerts.updateDocs') : blocker.action.label}</a>}
           </div>
         )}
         {!offer && warning && <div className="pointer-events-auto rounded-[12px] border border-warn/40 bg-page/95 px-3 py-2 text-sm text-warn">{warning.message}{warning.action && <a href={warning.action.href} className="ms-2 underline">{warning.action.label}</a>}</div>}

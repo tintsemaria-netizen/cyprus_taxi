@@ -71,5 +71,16 @@ const support = {
     trip: "Trip",
   },
   menu: "My requests",
+  block: {
+    title: "Access is closed for now",
+    until: "until {when}",
+    forever: "until further notice",
+    reason: "Reason",
+    driverNote: "Orders do not come. Your trips and earnings stay open.",
+    passengerNote: "You cannot order a taxi. Your trips and receipts stay open.",
+    support: "Write to support",
+    trips: "My trips and earnings",
+    paxTrips: "My trips",
+  },
 };
 export default support;

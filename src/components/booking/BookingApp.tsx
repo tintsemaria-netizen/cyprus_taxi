@@ -27,6 +27,7 @@ import { recordVisit } from '@/lib/navTrail';
 import { BackArrow } from '@/components/BackArrow';
 import { nicosiaInputValue, nicosiaWallTimeToUtc } from '@/lib/timezone';
 import { api, ApiRequestError, uuid } from '@/lib/api-client';
+import { BlockedWindow } from '@/components/support/BlockedWindow';
 import { useT, MsgKey, translate } from '@/i18n/I18nProvider';
 import { NotifyPrompt } from '@/components/NotifyPrompt';
 import { RedBubble } from '@/components/RedBubble';
@@ -235,7 +236,7 @@ export default function BookingApp() {
   // The auto-detected pickup, kept so the × reset can restore it (2026-11-15).
   const autoPickupSaved = useRef<{ sel: Selected; text: string } | null>(null);
   // Task 014: passenger account + mandatory login before booking + destination history.
-  const [passenger, setPassenger] = useState<{ phone: string | null; name?: string; email?: string | null; guest?: boolean } | null>(null);
+  const [passenger, setPassenger] = useState<{ phone: string | null; name?: string; email?: string | null; guest?: boolean; block?: { reason: string; until: string | null } | null } | null>(null);
   const [showLogin, setShowLogin] = useState(false);
   const [destinations, setDestinations] = useState<{ label: string; lat: number; lng: number }[]>([]);
   const [places, setPlaces] = useState<SavedPlaces>({ home: null, work: null, school: null, custom: [] });
@@ -292,7 +293,7 @@ export default function BookingApp() {
 
   // Restore passenger session (if any) → prefill contact + load destination history.
   const loadPassenger = useCallback(() => {
-    api<{ phone: string | null; name?: string; email?: string | null; guest?: boolean }>('/passenger/me')
+    api<{ phone: string | null; name?: string; email?: string | null; guest?: boolean; block?: { reason: string; until: string | null } | null }>('/passenger/me')
       .then((p) => {
         setPassenger(p);
         setPhone((cur) => cur || p.phone || '');
@@ -1422,6 +1423,8 @@ export default function BookingApp() {
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-page" style={kbBox}>
       {resuming && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-page text-muted" data-testid="resuming-ride">{t('common.loading')}</div>}
+      {/* A blocked client (2026-11-30): no ordering; trips and receipts stay open. */}
+      {passenger?.block && <BlockedWindow block={passenger.block} who="PASSENGER" onTrips={() => { window.location.href = '/rides'; }} />}
       <NotifyPrompt pushUrl="/passenger/push" active />
       <input ref={proxyRef} aria-hidden tabIndex={-1} readOnly={false} className="pointer-events-none fixed start-0 top-0 h-px w-px opacity-0" style={{ fontSize: 16 }} />
       {savedSheet && (

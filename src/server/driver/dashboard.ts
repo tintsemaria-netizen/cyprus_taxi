@@ -34,6 +34,9 @@ export async function driverDashboard(driver: DriverRow) {
     select: { vehicle: { select: { plate: true, vClass: true, seats: true, make: true, model: true, color: true, active: true } } },
   });
 
+  // A block with a reason (2026-11-30): the app shows «Access closed until … · reason» instead of the plain blocker.
+  const { activeBlock } = await import('@/server/access-blocks');
+  const block = driver.eligibility === 'SUSPENDED' ? await activeBlock({ driverId: driver.id }) : null;
   const alerts: DashboardAlert[] = [];
   if (!eligible) {
     alerts.push({ level: 'blocker', code: driver.eligibility, message: BLOCKER_MESSAGES[driver.eligibility] ?? 'Your account can’t take rides right now.', action: driver.eligibility === 'DOCUMENTS_EXPIRED' ? { label: 'Update documents', href: '/driver#documents' } : undefined });
@@ -76,6 +79,7 @@ export async function driverDashboard(driver: DriverRow) {
 
   return {
     driver: { name: driver.publicName.split(' ')[0] || driver.publicName, eligibility: driver.eligibility, canWork: eligible, rating },
+    block,
     status: { onDuty: driver.onDuty, available: driver.available, sharingSessionOpen: await hasOpenSession(driver.id), hasActiveTrip: !!activeAsg?.activeBookingId, activeBookingId: activeAsg?.activeBookingId ?? null },
     vehicle: binding ? { plate: binding.vehicle.plate, vClass: binding.vehicle.vClass, seats: binding.vehicle.seats, label: `${binding.vehicle.color} ${binding.vehicle.make} ${binding.vehicle.model}` } : null,
     today: {

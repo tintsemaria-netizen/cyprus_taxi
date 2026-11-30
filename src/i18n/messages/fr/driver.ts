@@ -607,6 +607,11 @@ const driver: Catalog<typeof en> = {
     hideDetails: "Masquer",
   },
   alerts: {
+    PENDING: "Votre candidature de chauffeur est en cours d’examen. Vous ne pouvez pas encore accepter de courses.",
+    SUSPENDED: "Votre compte est suspendu. Contactez l’opérateur.",
+    DOCUMENTS_EXPIRED: "Un document obligatoire a expiré. Renouvelez-le pour accepter de nouveau des courses.",
+    updateDocs: "Mettre à jour les documents",
+    blockMore: "Détails",
     noVehicle: "Aucun véhicule ne vous est attribué, vous ne recevrez donc pas de propositions de course. Contactez l’opérateur.",
     noVehicleCars: "Pas de voiture — pas de courses. Choisissez ou ajoutez-en une dans « Mes voitures ».",
   },

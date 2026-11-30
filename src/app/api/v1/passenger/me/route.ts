@@ -7,7 +7,10 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const p = await getPassenger();
   if (!p) return Errors.unauthorized();
-  return apiOk({ phone: p.phone, name: p.name, email: p.email, hasPassword: !!p.passwordHash, mustChangePassword: p.mustChangePassword, guest: !p.email && !p.phone && !p.passwordHash });
+  // A block in force (2026-11-30): the app shows «Access closed until …» instead of «Order».
+  const { activeBlock } = await import('@/server/access-blocks');
+  const block = await activeBlock({ passengerId: p.id });
+  return apiOk({ phone: p.phone, name: p.name, email: p.email, hasPassword: !!p.passwordHash, mustChangePassword: p.mustChangePassword, guest: !p.email && !p.phone && !p.passwordHash, block });
 }
 
 // Update the passenger's display name only (Task 019 profile settings). Phone and email are the

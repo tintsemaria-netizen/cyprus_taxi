@@ -73,5 +73,16 @@ const support: Catalog<typeof en> = {
     trip: "Поездка",
   },
   menu: "Мои обращения",
+  block: {
+    title: "Доступ временно закрыт",
+    until: "до {when}",
+    forever: "до отдельного решения",
+    reason: "Причина",
+    driverNote: "Заказы не приходят. Поездки и заработок можно смотреть.",
+    passengerNote: "Заказать такси сейчас нельзя. Поездки и чеки можно смотреть.",
+    support: "Написать в поддержку",
+    trips: "Мои поездки и заработок",
+    paxTrips: "Мои поездки",
+  },
 };
 export default support;

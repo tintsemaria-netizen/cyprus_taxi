@@ -40,6 +40,9 @@ export async function runMaintenance(now: Date = new Date()): Promise<Maintenanc
 
   // 4) Expired rate-limit windows.
   const rateLimitsDeleted = await pruneRateLimits(now);
+  // 5) Blocks whose time is up end by themselves (2026-11-30); the person also gets it at once on the next request.
+  const { liftExpired } = await import('@/server/access-blocks');
+  await liftExpired(now).catch(() => 0);
 
   return { gpsDeleted: gps.count, eventsDeleted: Number(evDeleted[0]?.count ?? 0), notificationsDeleted: notes.count, rateLimitsDeleted };
 }

@@ -73,5 +73,16 @@ const support: Catalog<typeof en> = {
     trip: "Przejazd",
   },
   menu: "Moje zgłoszenia",
+  block: {
+    title: "Dostęp tymczasowo zamknięty",
+    until: "do {when}",
+    forever: "do odwołania",
+    reason: "Powód",
+    driverNote: "Zlecenia nie przychodzą. Przejazdy i zarobki można przeglądać.",
+    passengerNote: "Nie możesz teraz zamówić taksówki. Przejazdy i paragony można przeglądać.",
+    support: "Napisz do wsparcia",
+    trips: "Moje przejazdy i zarobki",
+    paxTrips: "Moje przejazdy",
+  },
 };
 export default support;

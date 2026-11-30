@@ -73,5 +73,16 @@ const support: Catalog<typeof en> = {
     trip: "Fahrt",
   },
   menu: "Meine Anfragen",
+  block: {
+    title: "Zugang vorübergehend gesperrt",
+    until: "bis {when}",
+    forever: "bis auf Weiteres",
+    reason: "Grund",
+    driverNote: "Es kommen keine Aufträge. Fahrten und Verdienst bleiben einsehbar.",
+    passengerNote: "Sie können jetzt kein Taxi bestellen. Fahrten und Belege bleiben einsehbar.",
+    support: "Dem Support schreiben",
+    trips: "Meine Fahrten und Verdienste",
+    paxTrips: "Meine Fahrten",
+  },
 };
 export default support;

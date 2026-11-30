@@ -73,5 +73,16 @@ const support: Catalog<typeof en> = {
     trip: "Course",
   },
   menu: "Mes demandes",
+  block: {
+    title: "Accès fermé pour le moment",
+    until: "jusqu’au {when}",
+    forever: "jusqu’à nouvel ordre",
+    reason: "Motif",
+    driverNote: "Aucune course ne vous est proposée. Vos courses et gains restent consultables.",
+    passengerNote: "Vous ne pouvez pas commander de taxi pour le moment. Vos courses et reçus restent consultables.",
+    support: "Écrire au support",
+    trips: "Mes courses et gains",
+    paxTrips: "Mes courses",
+  },
 };
 export default support;

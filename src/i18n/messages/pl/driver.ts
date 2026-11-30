@@ -607,6 +607,11 @@ const driver: Catalog<typeof en> = {
     hideDetails: "Ukryj",
   },
   alerts: {
+    PENDING: "Twoje zgłoszenie kierowcy jest sprawdzane. Nie możesz jeszcze przyjmować przejazdów.",
+    SUSPENDED: "Twoje konto jest zawieszone. Skontaktuj się z operatorem.",
+    DOCUMENTS_EXPIRED: "Wygasł wymagany dokument. Odnów go, aby znów przyjmować przejazdy.",
+    updateDocs: "Zaktualizuj dokumenty",
+    blockMore: "Szczegóły",
     noVehicle: "Nie masz przypisanego pojazdu, więc nie otrzymasz ofert przejazdów. Skontaktuj się z operatorem.",
     noVehicleCars: "Brak auta — nie ma zleceń. Wybierz lub dodaj auto w «Moje auta».",
   },

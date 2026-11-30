@@ -21,6 +21,12 @@ export async function POST(req: Request) {
   // selection). The verified account phone is authoritative for the booking.
   let passenger = await getPassenger();
   if (!passenger && !PASSENGER_GUEST) return apiError(401, 'LOGIN_REQUIRED', 'Please sign in to request a ride.');
+  // A blocked client cannot order (2026-11-30): the app shows the reason and the end time.
+  if (passenger) {
+    const { activeBlock } = await import('@/server/access-blocks');
+    const blk = await activeBlock({ passengerId: passenger.id });
+    if (blk) return apiError(403, 'ACCOUNT_BLOCKED', 'Your account is closed for now.', {}, { block: blk });
+  }
 
   const idempotencyKey = req.headers.get('idempotency-key');
   if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 200) {

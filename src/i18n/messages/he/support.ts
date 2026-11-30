@@ -73,5 +73,16 @@ const support: Catalog<typeof en> = {
     trip: "נסיעה",
   },
   menu: "הפניות שלי",
+  block: {
+    title: "הגישה סגורה זמנית",
+    until: "עד {when}",
+    forever: "עד להודעה חדשה",
+    reason: "סיבה",
+    driverNote: "הזמנות לא מגיעות. אפשר לראות נסיעות והכנסות.",
+    passengerNote: "אי אפשר להזמין מונית כרגע. אפשר לראות נסיעות וקבלות.",
+    support: "כתיבה לתמיכה",
+    trips: "הנסיעות וההכנסות שלי",
+    paxTrips: "הנסיעות שלי",
+  },
 };
 export default support;

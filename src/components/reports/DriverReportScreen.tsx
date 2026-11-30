@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ReliabilityCard } from '@/components/driver/DriverProfileParts';
+import { AccessBlockPanel } from '@/components/staff/AccessBlockPanel';
 import { formatIban } from '@/lib/iban';
 import { BackArrow } from '@/components/BackArrow';
 import { api } from '@/lib/api-client';
@@ -38,6 +39,8 @@ export function DriverReportScreen({ id, base, backHref }: { id: string; base: s
           <div><span className="text-muted">IBAN: </span>{d.private.iban ? `${formatIban(d.private.iban)}${d.private.ibanHolder ? ` · ${d.private.ibanHolder}` : ''}` : '—'}</div>
         </div>
       )}
+      {/* «Закрыть доступ» (2026-11-30): the admin only, not the fleet owner. */}
+      {!missing && d && base === '/admin/drivers' && <AccessBlockPanel base={`/admin/drivers/${id}`} />}
       {d?.documents && d.documents.length > 0 && <ReportDocs docs={d.documents} />}
       {/* «Рейтинг и надёжность» (2026-11-27, operator): the same card the driver sees about himself. */}
       {!missing && d && <div className="mt-3 rounded-[12px] border border-edge p-3" data-testid="report-reliability"><div className="mb-1 text-sm font-semibold">{t('driver.nav.rating')}</div><ReliabilityCard path={`${base}/${id}/reliability`} staff /></div>}

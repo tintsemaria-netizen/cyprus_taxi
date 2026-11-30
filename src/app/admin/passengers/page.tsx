@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { StaffShell } from '@/components/staff/StaffShell';
+import { AccessBlockPanel } from '@/components/staff/AccessBlockPanel';
 import { StatusBadge } from '@/components/staff/StatusBadge';
 import { api } from '@/lib/api-client';
 import { useT } from '@/i18n/I18nProvider';
@@ -100,6 +101,8 @@ function Passengers() {
                     ) : (
                       <button className="btn-ghost mt-2 !py-1.5 text-sm" onClick={() => void resetPw(profile.id)}>{t('staff.pax.resetPw')}</button>
                     )}
+                    {/* «Закрыть доступ» (2026-11-30, operator s05). */}
+                    <AccessBlockPanel base={`/admin/passengers/${profile.id}`} />
                   </div>
                 )}
                 {rides && rides.length > 0 && <p className="mb-1 text-xs uppercase tracking-wide text-muted">{t('staff.pax.ridesTitle')}</p>}

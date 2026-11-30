@@ -73,5 +73,16 @@ const support: Catalog<typeof en> = {
     trip: "الرحلة",
   },
   menu: "طلباتي",
+  block: {
+    title: "الوصول مغلق مؤقتًا",
+    until: "حتى {when}",
+    forever: "حتى إشعار آخر",
+    reason: "السبب",
+    driverNote: "لا تصل الطلبات. يمكن عرض الرحلات والأرباح.",
+    passengerNote: "لا يمكنك طلب سيارة أجرة الآن. يمكن عرض الرحلات والإيصالات.",
+    support: "الكتابة إلى الدعم",
+    trips: "رحلاتي وأرباحي",
+    paxTrips: "رحلاتي",
+  },
 };
 export default support;

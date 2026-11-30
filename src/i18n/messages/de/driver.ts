@@ -607,6 +607,11 @@ const driver: Catalog<typeof en> = {
     hideDetails: "Ausblenden",
   },
   alerts: {
+    PENDING: "Ihre Fahrerbewerbung wird geprüft. Sie können noch keine Fahrten annehmen.",
+    SUSPENDED: "Ihr Konto ist gesperrt. Wenden Sie sich an den Betreiber.",
+    DOCUMENTS_EXPIRED: "Ein erforderliches Dokument ist abgelaufen. Erneuern Sie es, um wieder Fahrten anzunehmen.",
+    updateDocs: "Dokumente aktualisieren",
+    blockMore: "Details",
     noVehicle: "Ihnen ist kein Fahrzeug zugewiesen, daher erhalten Sie keine Fahrtangebote. Wenden Sie sich an den Betreiber.",
     noVehicleCars: "Kein Auto — keine Fahrtangebote. Wählen oder fügen Sie eines unter «Meine Autos» hinzu.",
   },
