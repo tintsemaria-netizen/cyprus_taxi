@@ -3605,3 +3605,12 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   NO_GO_ZONES_BULK). Test tests/nogo-bulk.db.test.ts. Checked 1280 and 320×480 screenshots.
 - Evidence: tsc clean; vitest 565/567 (applications.db flaky, 15/15 alone); live chunks carry nogo-group-on- and
   receipts-email-off.
+
+## 2026-11-30 — new-order melodies (merge f1b2dd3f, deployed)
+- Operator picked 3 of the candidates: Ксилофон (default), Колокольчики, Трель. public/sounds/offer-{xylophone,bells,trill}.mp3
+  (one phrase each, scripts/ringtones/offer_melodies.py + GeneralUser GS SoundFont). driver-alerts: OfferTone =
+  xylophone|bells|trill, melody fetched+decoded on unlockOfferSound, startOfferRing loops (loopEnd = phrase) until the
+  offer card goes (stopOfferRing); playOfferChime = one phrase (drop-off change, auto-accept). Old chime/bell/pulse
+  prefs → Ксилофон. Chips wrap at 320 px. Branch offer-tones (older candidates) superseded, not merged.
+- Evidence: vitest 566/567 (1 skipped), tsc clean; Chrome decodes all three (2.40/2.25/2.25 s); live files 200.
+  Not checked: sound on a real phone with the screen locked (browser audio stops when the page sleeps).
