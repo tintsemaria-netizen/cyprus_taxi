@@ -51,6 +51,7 @@ const rides: Catalog<typeof en> = {
     emailResend: "إرسال مرة أخرى",
     emailRequested: "تم — الإيصال في الطريق.",
     emailLimit: "تم إرسال هذا الإيصال عدة مرات بالفعل.",
+    emailOff: "إرسال الإيصالات بالبريد الإلكتروني غير مفعّل بعد.",
   },
   rate: {
     title: "قيّم رحلتك",

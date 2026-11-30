@@ -48,6 +48,7 @@ const rides = {
     emailResend: "Send again",
     emailRequested: "Done — the receipt is on its way.",
     emailLimit: "This receipt was already sent several times.",
+    emailOff: "Sending receipts by e-mail is not connected yet.",
   },
   rate: {
     title: 'Rate your trip',

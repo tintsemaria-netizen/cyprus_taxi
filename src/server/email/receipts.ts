@@ -15,6 +15,8 @@ import { receiptEmail } from './receipt-template';
 type Db = Prisma.TransactionClient | typeof prisma;
 
 const MAX_ATTEMPTS = 6;
+/** lastError of a receipt dropped because no e-mail provider was connected when it was due. */
+export const NO_PROVIDER = 'no provider';
 
 /** Receipts go out in Russian or English only (owner, 2026-11-17): Russian for a Russian app, else English. */
 export function receiptLocale(v: unknown): 'ru' | 'en' {
@@ -31,6 +33,7 @@ export async function enqueueReceiptEmail(db: Db, bookingId: string): Promise<vo
   if (!b?.passengerId) return;
   const p = await db.passenger.findUnique({ where: { id: b.passengerId }, select: { email: true, locale: true, receiptMode: true } });
   if (!p?.email) return;
+  if (!emailConfigured()) return; // nothing is kept for a provider that is not connected (2026-11-24)
   // Weekly / monthly summary or no e-mails (2026-11-26): no per-ride e-mail; the receipt stays in the app.
   if (p.receiptMode !== 'EACH') return;
   const exists = await db.receiptEmail.findUnique({ where: { bookingId }, select: { id: true } });
@@ -47,6 +50,7 @@ export async function requestReceiptEmail(bookingId: string, passengerId: string
   if (b.status !== 'COMPLETED') return { ok: false, status: 409, code: 'NO_RECEIPT', message: 'A receipt is available only after the ride is completed.' };
   const p = await prisma.passenger.findUnique({ where: { id: passengerId }, select: { email: true, locale: true } });
   if (!p?.email) return { ok: false, status: 409, code: 'NO_EMAIL', message: 'There is no e-mail address on your account.' };
+  if (!emailConfigured()) return { ok: false, status: 503, code: 'EMAIL_OFF', message: 'E-mail sending is not connected yet.' };
   const row = await prisma.receiptEmail.findUnique({ where: { bookingId } });
   if (!row) {
     await prisma.receiptEmail.create({ data: { bookingId, passengerId, toEmail: p.email, locale: receiptLocale(p.locale) } });
@@ -68,7 +72,12 @@ export async function drainReceiptEmails(now: Date = new Date(), batch = 20): Pr
   await prisma.receiptEmail.updateMany({ where: { status: 'PROCESSING', leaseUntil: { lt: now } }, data: { status: 'RETRY', nextAttemptAt: now, leaseToken: null, leaseUntil: null } });
   // Too old to be useful.
   await prisma.receiptEmail.updateMany({ where: { status: { in: ['PENDING', 'RETRY'] }, nextAttemptAt: { lt: new Date(now.getTime() - STALE_MS) } }, data: { status: 'SKIPPED', lastError: 'stale' } });
-  if (!emailConfigured()) return { claimed: 0, configured: false };
+  // No provider yet (operator 2026-11-24): the queue is cleared instead of kept, so connecting Resend later
+  // never sends a pile of old receipts — only rides finished after it is connected get an e-mail.
+  if (!emailConfigured()) {
+    await prisma.receiptEmail.updateMany({ where: { status: { in: ['PENDING', 'RETRY'] } }, data: { status: 'SKIPPED', lastError: NO_PROVIDER } });
+    return { claimed: 0, configured: false };
+  }
 
   const token = randomUUID();
   const rows = await prisma.$queryRaw<Row[]>`

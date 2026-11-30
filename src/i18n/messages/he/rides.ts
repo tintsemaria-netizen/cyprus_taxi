@@ -51,6 +51,7 @@ const rides: Catalog<typeof en> = {
     emailResend: "שליחה חוזרת",
     emailRequested: "בוצע — הקבלה בדרך.",
     emailLimit: "הקבלה הזו כבר נשלחה כמה פעמים.",
+    emailOff: "שליחת קבלות בדוא״ל עדיין לא חוברה.",
   },
   rate: {
     title: "דרגו את הנסיעה",

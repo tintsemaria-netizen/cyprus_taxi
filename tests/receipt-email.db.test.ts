@@ -98,6 +98,14 @@ beforeEach(async () => {
 import { vi, afterEach } from 'vitest';
 
 afterEach(() => { vi.unstubAllGlobals(); delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM; });
+// Receipts are queued only while a provider is connected (2026-11-30): every test starts connected,
+// with a fetch that fails loudly until a test installs its own mock.
+beforeEach(() => {
+  process.env.RESEND_API_KEY = 're_test';
+  process.env.EMAIL_FROM = 'IL-Y <receipts@il-y.taxi>';
+  vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('unexpected fetch'); }));
+});
+const disconnect = () => { delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM; };
 
 function mockProvider(status = 200) {
   const calls: { url: string; body: Record<string, unknown>; headers: Record<string, string> }[] = [];
@@ -135,11 +143,6 @@ describe('e-mailed trip receipts (2026-11-17)', () => {
     expect(row.status).toBe('PENDING');
     expect(row.locale).toBe('ru');
 
-    // No provider configured: nothing is sent, the row waits.
-    const idle = await drainReceiptEmails(new Date());
-    expect(idle.configured).toBe(false);
-    expect((await prisma.receiptEmail.findUniqueOrThrow({ where: { id: row.id } })).status).toBe('PENDING');
-
     const calls = mockProvider();
     const r = await drainReceiptEmails(new Date());
     expect(r.claimed).toBe(1);
@@ -161,6 +164,33 @@ describe('e-mailed trip receipts (2026-11-17)', () => {
     expect(rc.ok && rc.receipt.fare.totalCents).toBe(965);
 
     // A second drain sends nothing more.
+    await drainReceiptEmails(new Date());
+    expect(calls).toHaveLength(1);
+  });
+
+  it('no provider connected (operator 2026-11-24): the queue is cleared, nothing new is kept; once connected only «send» brings it back', async () => {
+    const t = await completedBooking();
+    disconnect();
+    const idle = await drainReceiptEmails(new Date());
+    expect(idle.configured).toBe(false);
+    const row = await prisma.receiptEmail.findUniqueOrThrow({ where: { bookingId: t.bookingId } });
+    expect(row.status).toBe('SKIPPED');
+    expect(row.lastError).toBe('no provider');
+    // A ride finished while disconnected queues nothing; the receipt offers no e-mail; «send» is refused.
+    const t2 = await completedBooking('second@example.com');
+    expect(await prisma.receiptEmail.count({ where: { bookingId: t2.bookingId } })).toBe(0);
+    const off = await passengerReceipt(t2.bookingId, t2.passengerId);
+    expect(off.ok && off.receipt.canEmail).toBe(false);
+    const refused = await requestReceiptEmail(t2.bookingId, t2.passengerId);
+    expect(!refused.ok && refused.code).toBe('EMAIL_OFF');
+    // Connected again: the cleared receipt is not sent by itself, the passenger may ask for it.
+    const calls = mockProvider();
+    await drainReceiptEmails(new Date());
+    expect(calls).toHaveLength(0);
+    const rc = await passengerReceipt(t.bookingId, t.passengerId);
+    expect(rc.ok && rc.receipt.email).toBeNull();
+    expect(rc.ok && rc.receipt.canEmail).toBe(true);
+    expect((await requestReceiptEmail(t.bookingId, t.passengerId)).ok).toBe(true);
     await drainReceiptEmails(new Date());
     expect(calls).toHaveLength(1);
   });

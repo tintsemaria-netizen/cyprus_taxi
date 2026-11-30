@@ -54,7 +54,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
       setMailNote(t('rides.receipt.emailRequested'));
       setReceipt(await api<Receipt>(`/passenger/rides/${id}/receipt`));
     } catch (e) {
-      setMailNote(e instanceof ApiRequestError && e.body.code === 'RESEND_LIMIT' ? t('rides.receipt.emailLimit') : e instanceof ApiRequestError ? e.body.message : t('rides.receipt.loadFailed'));
+      setMailNote(e instanceof ApiRequestError && e.body.code === 'RESEND_LIMIT' ? t('rides.receipt.emailLimit') : e instanceof ApiRequestError && e.body.code === 'EMAIL_OFF' ? t('rides.receipt.emailOff') : e instanceof ApiRequestError ? e.body.message : t('rides.receipt.loadFailed'));
     } finally { setMailBusy(false); }
   }
 

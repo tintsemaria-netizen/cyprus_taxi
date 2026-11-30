@@ -51,6 +51,7 @@ const rides: Catalog<typeof en> = {
     emailResend: "Отправить ещё раз",
     emailRequested: "Готово — чек отправляется.",
     emailLimit: "Этот чек уже отправлялся несколько раз.",
+    emailOff: "Отправка чеков на e-mail пока не подключена.",
   },
   rate: {
     title: 'Оцените поездку',

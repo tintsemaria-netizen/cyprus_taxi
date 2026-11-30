@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { getPassenger } from '@/server/passenger';
 import { completedTotalCents } from '@/lib/fare-total';
 import { isReceiptMode } from '@/server/email/receipt-digest';
+import { emailConfigured } from '@/server/email/provider';
 
 export const dynamic = 'force-dynamic';
 const PAGE = 30;
@@ -32,6 +33,8 @@ export async function GET(req: Request) {
   return apiOk({
     mode: p.receiptMode,
     email: p.email,
+    // No e-mail provider connected yet → the screen says so instead of offering e-mail choices (2026-11-30).
+    emailOn: emailConfigured(),
     receipts: page.map((b) => ({
       id: b.id, reference: b.reference,
       at: (doneAt.get(b.id) ?? b.createdAt).toISOString(),

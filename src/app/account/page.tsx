@@ -138,12 +138,13 @@ function Receipts() {
   const { t, tError, locale } = useT();
   const [mode, setMode] = useState<ReceiptMode | null>(null);
   const [email, setEmail] = useState<string | null>(null);
+  const [emailOn, setEmailOn] = useState(true);
   const [rows, setRows] = useState<ReceiptRow[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const load = (before?: string) => api<{ mode: ReceiptMode; email: string | null; receipts: ReceiptRow[]; nextBefore: string | null }>(`/passenger/receipts${before ? `?before=${encodeURIComponent(before)}` : ''}`)
-    .then((r) => { setMode(r.mode); setEmail(r.email); setRows((x) => (before ? [...x, ...r.receipts] : r.receipts)); setNext(r.nextBefore); })
+  const load = (before?: string) => api<{ mode: ReceiptMode; email: string | null; emailOn?: boolean; receipts: ReceiptRow[]; nextBefore: string | null }>(`/passenger/receipts${before ? `?before=${encodeURIComponent(before)}` : ''}`)
+    .then((r) => { setMode(r.mode); setEmail(r.email); setEmailOn(r.emailOn !== false); setRows((x) => (before ? [...x, ...r.receipts] : r.receipts)); setNext(r.nextBefore); })
     .catch((e) => setMsg(tError(e)));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void load(); }, []);
@@ -163,7 +164,7 @@ function Receipts() {
     <section className="space-y-4" data-testid="receipts">
       <div>
         <div className="label">{t('auth.receipts.mailTitle')}</div>
-        {email ? (
+        {!emailOn ? <p className="mt-1 text-xs text-muted" data-testid="receipts-email-off">{t('rides.receipt.emailOff')}</p> : email ? (
           <>
             <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('auth.receipts.mailTitle')}>
               {OPTIONS.map(([m, label]) => (
