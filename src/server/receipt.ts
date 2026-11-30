@@ -1,5 +1,6 @@
 import { isFixedPrice } from '@/lib/price-type';
 import { prisma } from '@/lib/db';
+import { emailConfigured } from '@/server/email/provider';
 import { completedTotalCents } from '@/lib/fare-total';
 
 // Passenger-facing ride receipt (Task 020 follow-on). Built from the IMMUTABLE Fare written once
@@ -112,6 +113,7 @@ export async function buildReceipt(bookingId: string, passengerId?: string): Pro
 
   // Completion time = the COMPLETED booking event; and the driver/vehicle snapshot from the
   // assignment that actually completed the trip.
+  const emailOn = emailConfigured();
   const [completedEvent, completing, pax, mail] = await Promise.all([
     prisma.bookingEvent.findFirst({
       where: { bookingId, type: 'COMPLETED' },
@@ -124,7 +126,7 @@ export async function buildReceipt(bookingId: string, passengerId?: string): Pro
       select: { driverPublicName: true, vehicleMake: true, vehicleModel: true, vehicleColor: true, vehiclePlate: true },
     }),
     b.passengerId ? prisma.passenger.findUnique({ where: { id: b.passengerId }, select: { email: true } }) : Promise.resolve(null),
-    prisma.receiptEmail.findUnique({ where: { bookingId }, select: { status: true, toEmail: true, sentAt: true, resendCount: true } }),
+    prisma.receiptEmail.findUnique({ where: { bookingId }, select: { status: true, toEmail: true, sentAt: true, resendCount: true, lastError: true } }),
   ]);
 
   const isUpfront = isFixedPrice(b.fare.priceType);
@@ -164,8 +166,10 @@ export async function buildReceipt(bookingId: string, passengerId?: string): Pro
         paymentStatus: b.fare.paymentStatus,
       },
       rating: b.rating ? { stars: b.rating.stars } : null,
-      canEmail: !!pax?.email,
-      email: mail ? { status: mail.status, to: maskEmail(mail.toEmail), sentAt: mail.sentAt?.toISOString() ?? null, canResend: mail.resendCount < RECEIPT_RESEND_MAX && mail.status !== 'PROCESSING' } : null,
+      // Without an e-mail provider the receipt offers no e-mail at all; a receipt dropped for that reason
+      // offers «send» once the provider is connected (2026-11-30).
+      canEmail: emailOn && !!pax?.email,
+      email: emailOn && mail && !(mail.status === 'SKIPPED' && mail.lastError === 'no provider') ? { status: mail.status, to: maskEmail(mail.toEmail), sentAt: mail.sentAt?.toISOString() ?? null, canResend: mail.resendCount < RECEIPT_RESEND_MAX && mail.status !== 'PROCESSING' } : null,
     },
   };
 }

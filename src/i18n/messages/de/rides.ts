@@ -51,6 +51,7 @@ const rides: Catalog<typeof en> = {
     emailResend: "Erneut senden",
     emailRequested: "Erledigt — die Quittung ist unterwegs.",
     emailLimit: "Diese Quittung wurde bereits mehrmals gesendet.",
+    emailOff: "Der Versand von Belegen per E-Mail ist noch nicht verbunden.",
   },
   rate: {
     title: "Fahrt bewerten",

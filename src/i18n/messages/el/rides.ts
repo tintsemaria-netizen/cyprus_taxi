@@ -51,6 +51,7 @@ const rides: Catalog<typeof en> = {
     emailResend: "Αποστολή ξανά",
     emailRequested: "Έγινε — η απόδειξη στέλνεται.",
     emailLimit: "Αυτή η απόδειξη έχει ήδη σταλεί αρκετές φορές.",
+    emailOff: "Η αποστολή αποδείξεων με e-mail δεν έχει συνδεθεί ακόμη.",
   },
   rate: {
     title: 'Αξιολογήστε τη διαδρομή',

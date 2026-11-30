@@ -40,6 +40,7 @@ export function previousPeriod(period: 'WEEKLY' | 'MONTHLY', now: Date): { start
 
 /** Queue the due summaries. Cheap and idempotent (unique passenger + period + start); run from maintenance. */
 export async function scheduleReceiptDigests(now: Date = new Date()): Promise<number> {
+  if (!emailConfigured()) return 0; // no provider → no summaries kept for later (2026-11-24)
   const people = await prisma.passenger.findMany({
     where: { receiptMode: { in: ['WEEKLY', 'MONTHLY'] }, email: { not: null } },
     select: { id: true, email: true, locale: true, receiptMode: true, receiptModeSince: true },
@@ -73,7 +74,11 @@ interface Row { id: string; passengerId: string; period: string; periodStart: Da
 export async function drainReceiptDigests(now: Date = new Date(), batch = 10): Promise<{ claimed: number; configured: boolean }> {
   await prisma.receiptDigest.updateMany({ where: { status: 'PROCESSING', leaseUntil: { lt: now } }, data: { status: 'RETRY', nextAttemptAt: now, leaseToken: null, leaseUntil: null } });
   await prisma.receiptDigest.updateMany({ where: { status: { in: ['PENDING', 'RETRY'] }, nextAttemptAt: { lt: new Date(now.getTime() - STALE_MS) } }, data: { status: 'SKIPPED', lastError: 'stale' } });
-  if (!emailConfigured()) return { claimed: 0, configured: false };
+  // No provider: drop, do not keep (operator 2026-11-24) — see drainReceiptEmails.
+  if (!emailConfigured()) {
+    await prisma.receiptDigest.updateMany({ where: { status: { in: ['PENDING', 'RETRY'] } }, data: { status: 'SKIPPED', lastError: 'no provider' } });
+    return { claimed: 0, configured: false };
+  }
   const token = randomUUID();
   const rows = await prisma.$queryRaw<Row[]>`
     UPDATE "ReceiptDigest" AS r

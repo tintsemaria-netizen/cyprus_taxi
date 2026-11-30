@@ -51,6 +51,7 @@ const rides: Catalog<typeof en> = {
     emailResend: "Wyślij ponownie",
     emailRequested: "Gotowe — paragon jest w drodze.",
     emailLimit: "Ten paragon wysłano już kilka razy.",
+    emailOff: "Wysyłanie paragonów e-mailem nie jest jeszcze włączone.",
   },
   rate: {
     title: "Oceń przejazd",

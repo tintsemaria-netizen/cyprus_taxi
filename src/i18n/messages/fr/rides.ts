@@ -51,6 +51,7 @@ const rides: Catalog<typeof en> = {
     emailResend: "Renvoyer",
     emailRequested: "C’est fait — le reçu est en route.",
     emailLimit: "Ce reçu a déjà été envoyé plusieurs fois.",
+    emailOff: "L’envoi des reçus par e-mail n’est pas encore activé.",
   },
   rate: {
     title: "Notez votre course",
