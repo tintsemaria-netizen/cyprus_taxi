@@ -6,14 +6,15 @@ import type { TicketKind } from '@prisma/client';
 
 // The same ticket routes for the passenger (/passenger/tickets) and the driver (/driver/tickets) (2026-11-30).
 type Who = 'PASSENGER' | 'DRIVER';
-async function actor(who: Who): Promise<Actor | Response> {
+// `viewing`: the superadmin looking at the driver's app read-only — nothing is marked as read (2026-11-30).
+async function actor(who: Who): Promise<(Actor & { viewing?: boolean }) | Response> {
   if (who === 'PASSENGER') {
     const p = await getPassenger();
     return p ? { type: 'PASSENGER', passengerId: p.id } : Errors.unauthorized();
   }
   const ctx = await requireDriver();
   if (!isDriverCtx(ctx)) return ctx.error === 401 ? Errors.unauthorized() : Errors.forbidden();
-  return { type: 'DRIVER', driverId: ctx.driver.id };
+  return { type: 'DRIVER', driverId: ctx.driver.id, viewing: !!ctx.viewing };
 }
 const isRes = (x: unknown): x is Response => x instanceof Response;
 const body = async (req: Request) => { try { return (await req.json()) as Record<string, unknown>; } catch { return null; } };
@@ -37,7 +38,7 @@ export function ticketRoutes(who: Who) {
     },
     async thread(req: Request, id: string) {
       const a = await actor(who); if (isRes(a)) return a;
-      const t = await threadFor(a, id, new URL(req.url).searchParams.get('lang'));
+      const t = await threadFor(a, id, new URL(req.url).searchParams.get('lang'), !('viewing' in a && a.viewing));
       return t ? apiOk(t) : Errors.notFound();
     },
     async post(req: Request, id: string) {

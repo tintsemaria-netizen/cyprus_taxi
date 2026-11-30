@@ -18,7 +18,7 @@ interface Head { publicName: string; login: string; phone: string; onDuty: boole
   private?: { email: string | null; emergencyName: string | null; emergencyPhone: string | null; iban: string | null; ibanHolder: string | null } | null }
 interface ReportDoc { slot: string; status: string; expiresAt: string | null; renewal: { status: string; uploadedAt: string } | null }
 
-export function DriverReportScreen({ id, base, backHref }: { id: string; base: string; backHref: string }) {
+export function DriverReportScreen({ id, base, backHref, canViewAs = false }: { id: string; base: string; backHref: string; canViewAs?: boolean }) {
   const { t } = useT();
   const [d, setD] = useState<Head | null>(null);
   const [missing, setMissing] = useState(false);
@@ -40,6 +40,14 @@ export function DriverReportScreen({ id, base, backHref }: { id: string; base: s
         </div>
       )}
       {/* «Закрыть доступ» (2026-11-30): the admin only, not the fleet owner. */}
+      {/* «Глазами водителя» (2026-11-30): the superadmin only; read-only, logged, the driver is not told. */}
+      {!missing && d && base === '/admin/drivers' && canViewAs && (
+        <button type="button" className="mt-3 w-full rounded-[12px] bg-warn px-4 py-2.5 text-sm font-semibold text-[#1a1300]" data-testid="view-as-start"
+          onClick={() => void api<{ url: string }>(`/admin/drivers/${id}/view-as`, { method: 'POST' }).then((r) => { window.location.href = r.url; })}>
+          👁 {t('staff.viewAs.start')}
+        </button>
+      )}
+      {!missing && d && base === '/admin/drivers' && canViewAs && <p className="mt-1 text-xs text-muted">{t('staff.viewAs.hint')}</p>}
       {/* «Написать водителю» (2026-11-30): an announcement to just this driver. */}
       {!missing && d && base === '/admin/drivers' && <a href={`/admin/news?driver=${id}&name=${encodeURIComponent(d.publicName)}`} className="mt-3 flex items-center justify-between rounded-[12px] border border-edge px-3 py-2.5 text-sm" data-testid="driver-write"><span>📢 {t('staff.news.write')}</span><span className="text-muted">›</span></a>}
       {!missing && d && base === '/admin/drivers' && <AccessBlockPanel base={`/admin/drivers/${id}`} />}

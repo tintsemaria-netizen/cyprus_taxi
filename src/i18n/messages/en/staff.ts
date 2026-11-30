@@ -695,6 +695,7 @@ const staff = {
       APPROVED: "Approved",
     },
   },
+  viewAs: { bar: "Driver {name}'s eyes · view only", exit: 'Leave', start: "See it through the driver's eyes", hint: 'Superadmin only. Read-only for 30 minutes, written to the log; the driver is not told.' },
   news: {
     title: 'Announcements to drivers', to: 'To whom', ALL: 'All', CITY: 'Town', FLEET: 'Fleet', PICK: 'Chosen drivers', findDriver: 'Find a driver: name, phone, plate', picked: 'chosen: {n}', write: 'Write to this driver', chooseFleet: 'Choose a fleet',
     willGet: 'Will get: {n} drivers', townHint: 'Drivers whose last position in the past 14 days is in this town.',

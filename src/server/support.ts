@@ -119,11 +119,11 @@ async function translated(rows: { id: string; author: string; body: string; lang
   return out;
 }
 
-export async function threadFor(actor: Actor, id: string, readerLang?: string | null) {
+export async function threadFor(actor: Actor, id: string, readerLang?: string | null, markRead = true) {
   const t = await prisma.supportTicket.findUnique({ where: { id }, include: { messages: { where: { internal: false }, orderBy: { createdAt: 'asc' } } } });
   if (!t || !sees(actor, t)) return null;
   const readField = actor.type === 'PASSENGER' ? 'readByPassengerAt' : 'readByDriverAt';
-  await prisma.supportMessage.updateMany({ where: { ticketId: id, internal: false, [readField]: null, author: { not: actor.type } }, data: { [readField]: new Date() } });
+  if (markRead) await prisma.supportMessage.updateMany({ where: { ticketId: id, internal: false, [readField]: null, author: { not: actor.type } }, data: { [readField]: new Date() } });
   const tr = await translated(t.messages, actor.type, readerLang);
   // Calls (operator 2026-11-30): the passenger may call the driver at once on a lost / found item; the driver only on a
   // found item he reported himself.

@@ -73,6 +73,12 @@ export function proxy(req: NextRequest) {
   reqHeaders.delete(MUTATION_HEADER);
   // Which API is called (2026-11-29): a client with a temporary password may use only «me», «password» and logout.
   reqHeaders.delete('x-ily-path');
+  // «Глазами водителя» (2026-11-30): while the superadmin looks at a driver's app nothing may be changed — every
+  // changing API call is refused, except leaving the view.
+  if (req.cookies.has('tc_view') && req.nextUrl.pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+    && req.nextUrl.pathname !== '/api/v1/admin/view-as/exit') {
+    return NextResponse.json({ error: { code: 'VIEW_ONLY', message: req.cookies.get('lang')?.value === 'ru' ? 'Только просмотр — менять ничего нельзя. Нажмите «Выйти» сверху.' : 'View only — nothing can be changed. Press «Leave» at the top.', fieldErrors: {}, requestId: '' } }, { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  }
   if (req.nextUrl.pathname.startsWith('/api/v1/')) reqHeaders.set('x-ily-path', req.nextUrl.pathname);
   if (req.nextUrl.pathname.startsWith('/api/v1/') && MUTATING.has(req.method)) reqHeaders.set(MUTATION_HEADER, `${req.method} ${req.nextUrl.pathname}`);
   const res = NextResponse.next({ request: { headers: reqHeaders } });

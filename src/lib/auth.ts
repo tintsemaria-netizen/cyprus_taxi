@@ -51,7 +51,12 @@ export async function destroyStaffSession(): Promise<void> {
 
 export interface StaffContext {
   user: StaffUser;
+  /** «Глазами водителя» (2026-11-30): the superadmin looking at this driver's app; read-only. */
+  viewAs?: { staffId: string; staffName: string; driverId: string; expiresAt: string };
 }
+export const VIEW_COOKIE = 'tc_view';
+// The APIs the driver's app reads; only these answer as the driver while the superadmin is looking.
+const VIEW_PATHS = /^\/api\/v1\/(driver\/|auth\/me$)/;
 
 // Returns the authenticated staff user, honouring expiry/revocation and
 // sessionVersion (bumped on password reset / deactivation → instant logout).
@@ -66,6 +71,20 @@ export async function getStaff(): Promise<StaffContext | null> {
   if (!session || session.revokedAt || session.expiresAt < new Date()) return null;
   if (!session.user.active) return null;
   if (session.sessionVersion !== session.user.sessionVersion) return null;
+  // «Глазами водителя»: the superadmin's own session plus a live view token → the driver APIs answer as the driver.
+  const viewTok = jar.get(VIEW_COOKIE)?.value;
+  if (viewTok && session.user.role === 'ADMIN' && session.user.isOwner) {
+    let path = '', from = '';
+    try { const h = await headers(); path = h.get('x-ily-path') ?? ''; from = new URL(h.get('referer') ?? 'http://x/').pathname; } catch { /* outside a request */ }
+    // «me» answers as the driver only for the driver's pages, so the admin pages in another tab stay the admin's.
+    if (VIEW_PATHS.test(path) && (path !== '/api/v1/auth/me' || from.startsWith('/driver'))) {
+      const v = await prisma.viewAsSession.findUnique({ where: { tokenDigest: sessionDigest(viewTok) } });
+      if (v && v.staffId === session.user.id && !v.endedAt && v.expiresAt > new Date()) {
+        const d = await prisma.driver.findUnique({ where: { id: v.driverId }, include: { user: true } });
+        if (d) return { user: d.user, viewAs: { staffId: session.user.id, staffName: session.user.displayName, driverId: d.id, expiresAt: v.expiresAt.toISOString() } };
+      }
+    }
+  }
   return { user: session.user };
 }
 

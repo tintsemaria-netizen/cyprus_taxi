@@ -19,6 +19,7 @@ export interface Me {
   pendingApplications?: number;
   pendingTariffs?: number;
   newTickets?: number;
+  viewAs?: { staffName: string; expiresAt: string } | null;
   /** Driver documents (2026-11-24): rows to look at in «Водители» / «Машины»; uploads waiting for a check. */
   docAlerts?: DocAlerts | null;
   id: string;
@@ -202,6 +203,16 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
+      {/* «Глазами водителя» (2026-11-30): the superadmin sees this driver's app read-only; nothing can be changed. */}
+      {me.viewAs && (
+        <div className="sticky top-0 z-40 flex items-center justify-between gap-2 bg-warn px-3 py-2 text-sm font-semibold text-[#1a1300]" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 0.5rem)' }} data-testid="view-as-bar">
+          <span className="min-w-0 truncate">👁 {t('staff.viewAs.bar', { name: me.displayName })}</span>
+          <button type="button" className="shrink-0 rounded-full bg-black/15 px-3 py-1" data-testid="view-as-exit"
+            onClick={() => void api<{ url: string }>('/admin/view-as/exit', { method: 'POST' }).then((r) => { window.location.href = r.url; }).catch(() => { window.location.href = '/admin/drivers'; })}>
+            ✕ {t('staff.viewAs.exit')}
+          </button>
+        </div>
+      )}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-edge bg-page px-4 py-2.5" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 0.625rem)' }}>
         <div className="flex min-w-0 items-center gap-4">
           {/* Driver sub-screens (pre-bookings, free orders, 2026-11-19): ‹ back to the map, left of the logo. */}

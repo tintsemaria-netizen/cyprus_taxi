@@ -27,6 +27,8 @@ export async function GET() {
     fleet: ctx.user.role === 'FLEET_OWNER' || ctx.user.role === 'DRIVER' ? await ownedFleet(ctx.user.id) : null,
     // A system-made password must be replaced first (2026-11-29): the apps show only the «new password» screen.
     mustChangePassword: ctx.user.mustChangePassword,
+    // «Глазами водителя» (2026-11-30): who is looking, for the yellow line on top.
+    viewAs: ctx.viewAs ? { staffName: ctx.viewAs.staffName, expiresAt: ctx.viewAs.expiresAt } : null,
     mfa: { eligible: isPrivileged(ctx.user), enabled: !!ctx.user.totpEnabledAt, setupRequired: mfaSetupRequired(ctx.user) },
   });
 }

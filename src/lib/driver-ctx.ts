@@ -3,7 +3,7 @@ import { prisma } from './db';
 import { Driver } from '@prisma/client';
 
 // Resolve the authenticated user to their Driver record, or an error code.
-export async function requireDriver(): Promise<{ driver: Driver; userId: string } | { error: 401 | 403 }> {
+export async function requireDriver(): Promise<{ driver: Driver; userId: string; viewing?: boolean } | { error: 401 | 403 }> {
   const ctx = await getStaff();
   if (!ctx) return { error: 401 };
   if (ctx.user.role !== 'DRIVER') return { error: 403 };
@@ -15,11 +15,12 @@ export async function requireDriver(): Promise<{ driver: Driver; userId: string 
     const { liftExpired } = await import('@/server/access-blocks');
     if (await liftExpired(new Date(), { driverId: driver.id })) driver = (await prisma.driver.findUnique({ where: { id: driver.id } }))!;
   }
-  return { driver, userId: ctx.user.id };
+  // viewing = the superadmin looking read-only («Глазами водителя», 2026-11-30): nothing is marked as read.
+  return { driver, userId: ctx.user.id, viewing: !!ctx.viewAs };
 }
 
 export function isDriverCtx(
-  v: { driver: Driver; userId: string } | { error: 401 | 403 },
-): v is { driver: Driver; userId: string } {
+  v: { driver: Driver; userId: string; viewing?: boolean } | { error: 401 | 403 },
+): v is { driver: Driver; userId: string; viewing?: boolean } {
   return (v as { driver?: Driver }).driver !== undefined;
 }
