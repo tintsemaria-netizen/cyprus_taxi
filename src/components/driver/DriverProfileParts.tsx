@@ -178,7 +178,7 @@ export function OrderSoundSetting() {
 interface Rel {
   days: number;
   offers: { total: number; accepted: number; missed: number; acceptancePct: number | null; missedPct: number | null };
-  trips: { completed: number; preCancels: number };
+  trips: { completed: number; preCancels: number; gpsOff?: number; gpsSilent?: number };
   prebook: { taken: number; lateReleases: number };
   rating: { average: number | null; count: number };
   flags: string[];
@@ -211,6 +211,9 @@ export function ReliabilityCard({ path = '/driver/reliability', staff = false }:
         {row(t('driver.me.relMissed'), r.offers.total ? `${r.offers.missed} · ${pct(r.offers.missedPct)}` : '—', r.flags.includes('MISSED_OFFERS'), t(staff ? 'driver.me.relMissedHintStaff' : 'driver.me.relMissedHint', { pct: R.missedOffers.abovePct }), 'missed')}
         {row(t('driver.me.relPreCancels'), String(r.trips.preCancels), r.flags.includes('PRE_PICKUP_CANCELS'), t('driver.me.relPreCancelsHint', { n: R.preCancels.atLeast }), 'precancels')}
         {row(t('driver.me.relLate'), String(r.prebook.lateReleases), r.flags.includes('LATE_RELEASES'), t('driver.me.relLateHint', { n: R.lateReleases.atLeast }), 'late')}
+        {/* Driver GPS on a ride (2026-11-30): a record only, never a flag. */}
+        {row(t('driver.me.relGpsOff'), String(r.trips.gpsOff ?? 0), (r.trips.gpsOff ?? 0) > 0, t('driver.me.relGpsHint'), 'gps-off')}
+        {row(t('driver.me.relGpsSilent'), String(r.trips.gpsSilent ?? 0), (r.trips.gpsSilent ?? 0) > 0, t('driver.me.relGpsHint'), 'gps-silent')}
         {row(t('driver.me.relRating'), r.rating.average != null ? `★ ${r.rating.average.toFixed(1)} · ${r.rating.count}` : '—', r.flags.includes('LOW_RATING'), t('driver.me.relRatingHint', { min: R.lowRating.below.toFixed(1), n: R.lowRating.minRatings }), 'rating')}
       </div>
       <p className={`mt-2 rounded-[10px] px-3 py-2 text-xs ${r.flags.length ? 'bg-danger/10 text-danger' : 'bg-accent/10 text-accent'}`} data-testid="rel-summary">

@@ -23,6 +23,7 @@ interface QueueRow {
   createdAt: string;
   assignedDriver: string | null;
   dueSoon: boolean;
+  gpsGap?: { kind: string; since: string } | null;
 }
 interface FleetVehicle { driverId: string; name: string; plate: string | null; lat: number; lng: number; freshness: string; booking: { reference: string; status: string } | null; }
 
@@ -102,6 +103,8 @@ function Dispatch() {
                 <span className="chip">{b.vClass} · {b.passengerCount}p</span>
                 {b.scheduledAt ? <span className={`chip ${b.dueSoon ? '!text-warn !border-warn/40' : ''}`}>⏱ {fmt.dateTime(b.scheduledAt)}{b.dueSoon ? t('staff.dispatch.dueSoon') : ''}</span> : <span className="chip">{t('staff.dispatch.immediate')}</span>}
                 {b.arrive && <span className="chip !border-accent/50 !text-accent" data-testid="arrive-chip">🏁 {t('staff.booking.arrive', { from: fmt.time(b.arrive.from), to: fmt.time(b.arrive.by) })}</span>}
+                {/* Live «нет GPS» (2026-11-30): only while the driver's GPS is lost; afterwards a record on the ride. */}
+                {b.gpsGap && <span className="chip !border-danger/50 !text-danger" data-testid="gps-gap-chip">📡 {t(b.gpsGap.kind === 'OFF' ? 'staff.gps.liveOff' : 'staff.gps.liveSilent', { time: fmt.time(b.gpsGap.since) })}</span>}
                 {b.assignedDriver ? <span className="chip !text-accent">👤 {b.assignedDriver}</span> : b.status === 'REQUESTED' ? <span className="chip !text-warn !border-warn/40">{t('staff.dispatch.unassigned')}</span> : null}
               </div>
             </a>

@@ -25,6 +25,7 @@ const PRIVACY: Record<LegalLang, LegalDoc> = {
       { h: '2. What we collect', p: [
         'Passengers: phone number (to sign in), name, e-mail if you give it (for receipts), saved places, your bookings (pickup, stops and destination, time, car class, number of passengers, notes), messages you send to your driver, ratings and receipts.',
         'Your location: the app uses your phone\'s location to show you on the map and to suggest the pickup. It is shared with your driver only if you switch on "Show the driver where I am", and only until pickup; it is deleted when you switch it off, at pickup, at the end of the ride, or after 5 minutes without updates.',
+        'Route confirmation (only if you agree, asked once and changeable in your account): during a ride, from pickup to drop-off, your phone sends its location. It is used only when the driver\'s GPS is lost — for the map, the ride\'s route and checking the meter price — and is deleted after a day when it was not needed, otherwise after 90 days.',
         'Drivers: name, contacts, the registration application (identity, driving licence, taxi licence and vehicle data and documents), GPS position while on duty, rides, earnings and settlements.',
         'Technical data: a session cookie that keeps you signed in, your language, push-notification subscriptions, and technical logs for security.',
       ] },
@@ -59,6 +60,7 @@ const PRIVACY: Record<LegalLang, LegalDoc> = {
       { h: '2. Что мы собираем', p: [
         'Клиенты: номер телефона (для входа), имя, e-mail, если вы его укажете (для чеков), сохранённые места, ваши заказы (подача, остановки и пункт назначения, время, класс машины, число пассажиров, комментарии), сообщения водителю, оценки и чеки.',
         'Ваше местоположение: приложение использует геолокацию телефона, чтобы показать вас на карте и предложить место подачи. Водителю оно передаётся, только если вы включили «Показать водителю, где я», и только до посадки; удаляется, когда вы это выключите, при посадке, в конце поездки или через 5 минут без обновлений.',
+        'Подтверждение маршрута (только с вашего согласия, спрашиваем один раз, меняется в аккаунте): во время поездки, от посадки до высадки, ваш телефон отправляет местоположение. Оно используется, только если у водителя пропал GPS, — для карты, маршрута поездки и проверки цены по счётчику; удаляется через сутки, если не понадобилось, иначе через 90 дней.',
         'Водители: имя, контакты, анкета регистрации (данные и документы личности, прав, лицензии такси и машины), местоположение во время работы на линии, поездки, заработок и расчёты.',
         'Технические данные: файл cookie, который сохраняет вход, выбранный язык, подписки на уведомления и технические журналы для безопасности.',
       ] },
@@ -93,6 +95,7 @@ const PRIVACY: Record<LegalLang, LegalDoc> = {
       { h: '2. Τι συλλέγουμε', p: [
         'Επιβάτες: αριθμό τηλεφώνου (για σύνδεση), όνομα, e-mail αν το δώσετε (για αποδείξεις), αποθηκευμένα μέρη, τις κρατήσεις σας (παραλαβή, στάσεις και προορισμό, ώρα, κατηγορία αυτοκινήτου, αριθμό επιβατών, σημειώσεις), μηνύματα προς τον οδηγό, αξιολογήσεις και αποδείξεις.',
         'Η τοποθεσία σας: η εφαρμογή χρησιμοποιεί την τοποθεσία του τηλεφώνου σας για να σας δείξει στον χάρτη και να προτείνει σημείο παραλαβής. Δίνεται στον οδηγό μόνο αν ενεργοποιήσετε το «Δείξε στον οδηγό πού είμαι» και μόνο μέχρι την παραλαβή· διαγράφεται όταν το απενεργοποιήσετε, στην παραλαβή, στο τέλος της διαδρομής ή μετά από 5 λεπτά χωρίς ενημέρωση.',
+        'Επιβεβαίωση διαδρομής (μόνο με τη συγκατάθεσή σας, ρωτάμε μία φορά, αλλάζει στον λογαριασμό): κατά τη διαδρομή, από την επιβίβαση ως την αποβίβαση, το τηλέφωνό σας στέλνει τη θέση του. Χρησιμοποιείται μόνο αν χαθεί το GPS του οδηγού — για τον χάρτη, τη διαδρομή και τον έλεγχο της τιμής ταξιμέτρου — και διαγράφεται μετά από μία ημέρα αν δεν χρειάστηκε, αλλιώς μετά από 90 ημέρες.',
         'Οδηγοί: όνομα, στοιχεία επικοινωνίας, η αίτηση εγγραφής (στοιχεία και έγγραφα ταυτότητας, διπλώματος, άδειας ταξί και οχήματος), θέση GPS κατά τη βάρδια, διαδρομές, έσοδα και εκκαθαρίσεις.',
         'Τεχνικά δεδομένα: ένα cookie σύνδεσης, η γλώσσα σας, συνδρομές ειδοποιήσεων και τεχνικά αρχεία καταγραφής για ασφάλεια.',
       ] },

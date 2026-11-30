@@ -13,6 +13,8 @@ import { ThemePicker } from '@/components/ThemePicker';
 import { ClientLine, RouteLines, PREBOOK_FREE_COLOR } from '@/components/driver/OrderBits';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { api, ApiRequestError, uuid } from '@/lib/api-client';
+import { queueGpsSample, flushGpsBacklog } from '@/lib/gps-backlog';
+import { useTripPulse, GpsOffSheet, type GpsPulseState } from '@/components/driver/TripGpsGuard';
 import { InlineError } from '@/components/InlineError';
 import { useDismiss } from '@/components/useDismiss';
 import { useRefreshOnReturn } from '@/components/useRefreshOnReturn';
@@ -270,7 +272,12 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
       const lr = await api<{ stand?: StandState | null }>('/driver/location', { method: 'POST', body: { lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: p.coords.accuracy ?? 0, heading: p.coords.heading ?? undefined, speed: p.coords.speed ?? undefined, sampledAt: new Date(p.timestamp).toISOString(), gpsSession: session.current, sequence: seq.current } });
       setGps((g) => ({ ...g, last: new Date().toISOString(), error: null }));
       setStand(lr.stand ?? null);
-    } catch (e) { if (e instanceof ApiRequestError && (e.body.code === 'OFF_DUTY' || e.body.code === 'INACTIVE')) { stopGps(); setStand(null); } }
+      void flushGpsBacklog(); // positions kept while offline (2026-11-30)
+    } catch (e) {
+      if (e instanceof ApiRequestError && (e.body.code === 'OFF_DUTY' || e.body.code === 'INACTIVE')) { stopGps(); setStand(null); }
+      // No internet (airplane mode, a dead zone): keep the position on the phone, send it when the connection is back.
+      else if (!(e instanceof ApiRequestError)) queueGpsSample({ lat: p.coords.latitude, lng: p.coords.longitude, accuracyM: p.coords.accuracy ?? 0, heading: p.coords.heading ?? undefined, speed: p.coords.speed ?? undefined, sampledAt: new Date(p.timestamp).toISOString(), gpsSession: session.current, sequence: seq.current });
+    }
   }
   async function setDuty(onDuty: boolean) {
     if (onDuty) unlockOfferSound(); // user gesture: lets the offer chime play later
@@ -371,6 +378,13 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
     return () => { clearInterval(t); stopOfferRing(); };
   }, [offerId]);
 
+  // Driver GPS on the ride (operator 2026-11-30): heartbeat with the GPS state, and «Включите геолокацию» when it is off.
+  const onRide = data?.trip?.status === 'IN_PROGRESS';
+  const gpsOff = !gps.active || gps.error === 'denied' || gps.error === 'unavailable' || gps.error === 'unsupported';
+  const pulseState = useRef<() => GpsPulseState>(() => 'ok');
+  pulseState.current = () => (gpsOff ? 'off' : lastPos.current && Date.now() - lastPos.current.timestamp < 15_000 ? 'ok' : 'nofix');
+  useTripPulse(onRide, pulseState);
+
   // Clock for countdowns/meters: offer, pickup waiting, and paid waiting at the stop (2026-11-15).
   const ticking = !!offer || data?.trip?.status === 'ARRIVED' || !!(data?.trip?.stop?.waitStartedAt && !data.trip.stop.departedAt);
   useEffect(() => { if (!ticking) return; setNowMs(Date.now()); const t = setInterval(() => setNowMs(Date.now()), 500); return () => clearInterval(t); }, [ticking]);
@@ -399,7 +413,9 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
     if (path === 'start') { const s = done.stop && !done.stop.departedAt ? done.stop : done.dropoff; autoOpenNav(s.lat, s.lng); }
     if (path === 'stop' && body.action === 'continue') autoOpenNav(done.dropoff.lat, done.dropoff.lng);
     try {
-      await api(`/driver/bookings/${done.bookingId}/${path}`, { method: 'POST', body: { expectedRevision: done.revision, ...body } });
+      const res = await api<{ noGpsCappedCents?: number }>(`/driver/bookings/${done.bookingId}/${path}`, { method: 'POST', body: { expectedRevision: done.revision, ...body } });
+      // GPS was lost and nobody's GPS confirmed the route (2026-11-30): the meter amount is the top of the range.
+      if (path === 'complete' && res?.noGpsCappedCents != null) setBanner(t('driver.gpsGuard.capped', { sum: fmtRef.current.money(res.noGpsCappedCents) }));
       if (path === 'complete') setRateFor({ bookingId: done.bookingId, name: done.passengerName }); // then rate the passenger
       if (opts?.stopGps) stopGps(); setStartCode(''); await load(); await loadDash();
     }
@@ -442,6 +458,7 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
         {data.shareProposal && <DriverShareProposalSheet key={data.shareProposal.groupId} p={data.shareProposal} onAnswered={() => { void load(); }} />}
         {/* Next order while finishing this trip (2026-11-25): the offer here; the accepted next ride is only in the ≡ menu. */}
         {offer && offer.afterTrip && <NextOfferCard offer={offer} secs={offerSecs} busy={offerBusy} onAccept={acceptCurrentOffer} onDecline={declineCurrentOffer} />}
+        <GpsOffSheet show={trip.status === 'IN_PROGRESS' && gpsOff} onRetry={() => startGps()} />
       </>
     );
   }

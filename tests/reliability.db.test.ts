@@ -18,7 +18,7 @@ async function booking() {
 
 beforeAll(async () => { if (!dbName.endsWith('_test')) throw new Error(`Refusing: DB name must end in _test (got "${dbName}").`); });
 beforeEach(async () => {
-  for (const t of ['preAssignment', 'tripRating', 'chatMessage', 'fare', 'waitingSession', 'driverOffer', 'dispatchJob', 'bookingEvent', 'assignment', 'trackingGrant', 'idempotencyReceipt', 'notificationOutbox', 'booking'] as const) {
+  for (const t of ['tripGpsGap', 'passengerGpsSample', 'preAssignment', 'tripRating', 'chatMessage', 'fare', 'waitingSession', 'driverOffer', 'dispatchJob', 'bookingEvent', 'assignment', 'trackingGrant', 'idempotencyReceipt', 'notificationOutbox', 'booking'] as const) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await (prisma as any)[t].deleteMany({});
   }
@@ -60,7 +60,7 @@ describe('admin driver reliability', () => {
     const rows = await driverReliability(from, to);
     const ra = rows.find((r) => r.driverId === a.id)!;
     expect(ra.offers).toEqual({ total: 11, accepted: 3, rejected: 4, missed: 4, acceptancePct: 27, missedPct: 36 });
-    expect(ra.trips).toEqual({ completed: 2, preCancels: 3, gpsReleases: 1 });
+    expect(ra.trips).toEqual({ completed: 2, preCancels: 3, gpsReleases: 1, gpsOff: 0, gpsSilent: 0 });
     expect(ra.prebook).toEqual({ taken: 5, converted: 1, lateReleases: 2, releases: 3, lapsed: 1 });
     expect(ra.rating).toEqual({ average: 3, count: 5, low: 2 });
     expect(ra.flags.sort()).toEqual(['LATE_RELEASES', 'LOW_ACCEPTANCE', 'LOW_RATING', 'MISSED_OFFERS', 'PRE_PICKUP_CANCELS']);

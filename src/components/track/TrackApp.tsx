@@ -1,5 +1,6 @@
 'use client';
 
+import { RouteConfirm } from '@/components/track/RouteConfirm';
 import { useKeyboardViewport } from '@/components/useKeyboardViewport';
 import { useDeadReckoning } from '@/components/useDeadReckoning';
 import { DR } from '@/lib/nav';
@@ -45,7 +46,9 @@ interface TrackView {
   passengerCount: number;
   fareWording: string;
   vehicle: null | { driverName: string; make: string; model: string; color: string; plate: string; vClass: string; phone: string | null; rating: { average: number; count: number } | null; photos?: { driver: string | null; car: string | null } };
-  location: null | { lat: number; lng: number; freshness: string; poorAccuracy: boolean; sampledAt: string };
+  location: null | { lat: number; lng: number; freshness: string; poorAccuracy: boolean; sampledAt: string; source?: 'driver' | 'passenger' };
+  /** «Подтверждать маршрут поездки» (2026-11-30): null = ask once. */
+  routeConsent?: boolean | null;
   pickupEta: string | null;
   pickupEtaMin: number | null;
   dropoffEtaMin?: number | null;
@@ -434,6 +437,7 @@ export default function TrackApp() {
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-page" style={kbBox}>
       <FixedTop top={kbBox?.top}><PassengerTopBar sticky={false} back={false} account={false} /></FixedTop>{/* no «‹» and no account button on the ride screen (operator 2026-11-26) */}
+      <RouteConfirm status={view.status} consent={view.routeConsent} onAnswered={() => { void load(); }} />
 
       <div className="relative flex-1">
         <div className="absolute inset-0">
@@ -607,6 +611,7 @@ export default function TrackApp() {
                     a stop can be added/removed in the middle until the car reaches it. */}
                 <TrackRoute onCancel={view.status === 'SEARCHING' && view.canCancel ? () => setConfirmCancel(true) : null} price={terminal ? null : view.shared ? fareRangeText(view.shared.fareCents, 'SHARED_FIXED', (c) => fmt.money(c)) : view.fareCents != null ? fareRangeText(view.fareCents, view.priceType, (c) => fmt.money(c), view.fareMinCents) : null} view={view} editable={!terminal && !view.stop?.arrivedAt && !(view.status === 'NO_DRIVER' && !view.canRetry) && !(view.scheduledAt && view.status !== 'REQUESTED')} canAddStop={!view.shareOptIn && !view.shared} canChangeDropoff={['ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS'].includes(view.status) && !view.shareOptIn && !view.shared} onChanged={load} />
                 {liveLocation && dr.estimated && <p className="mt-2 text-xs text-warn" data-testid="gps-approx">📡 {t('track.gpsApprox')}</p>}
+                {liveLocation && view.location?.source === 'passenger' && <p className="mt-2 text-xs text-warn" data-testid="car-by-phone">📍 {t('track.routeGps.byPhone')}</p>}
                 {disconnected && <p className="mt-2 text-xs text-warn">{t('track.livePaused')}</p>}
                 {(view.status === 'EN_ROUTE' || view.status === 'ASSIGNED') && !liveLocation && !disconnected && <p className="mt-2 text-xs text-muted">{t('track.etaUnavailable')}</p>}
 

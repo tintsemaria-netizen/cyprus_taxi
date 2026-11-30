@@ -1,4 +1,13 @@
 const track = {
+  routeGps: {
+    askTitle: "Confirm your ride's route?",
+    askBody: "If the driver's phone loses its connection or GPS, yours confirms where the car went — for the map and a fair price. Only during the ride, from pickup to drop-off. We ask once; change it any time in your account.",
+    yes: "Yes, confirm",
+    no: "No",
+    byPhone: "The car is shown by your phone — the driver's phone is out of contact",
+    account: "Confirm the ride's route",
+    accountHint: "During the ride your phone sends its location — used only if the driver's GPS is lost. Deleted after a day when it was not needed.",
+  },
   done: {
     toPay: "To pay",
     share: "Share",

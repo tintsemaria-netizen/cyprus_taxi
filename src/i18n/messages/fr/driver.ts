@@ -394,6 +394,13 @@ const driver: Catalog<typeof en> = {
     save: "Enregistrer en PDF / Imprimer",
     saveHint: "L’impression s’ouvre — choisissez « Enregistrer en PDF ».",
   },
+  gpsGuard: {
+    capped: "Le trajet n’a pas été confirmé par GPS — le montant est {sum} (haut de la fourchette).",
+    offTitle: "Activez la localisation",
+    offBody: "Une course est en cours — le passager et le bureau ne voient pas la voiture. C’est enregistré. Si le trajet n’est pas confirmé, une course au compteur est facturée au haut de la fourchette.",
+    offFix: "Réglages du téléphone → Localisation → activez-la et autorisez le navigateur.",
+    retry: "C’est activé — vérifier",
+  },
   me: {
     name: "Nom",
     phone: "Téléphone",
@@ -440,6 +447,9 @@ const driver: Catalog<typeof en> = {
     relLateHint: "Attendu : moins de {n}. Tardif = moins d’une heure avant.",
     relRating: "Note des passagers",
     relRatingHint: "Attendu : {min} ou plus (à partir de {n} notes).",
+    relGpsOff: "Localisation coupée pendant une course",
+    relGpsSilent: "Pas de contact avec le téléphone pendant une course (1 min+)",
+    relGpsHint: "Enregistré à chaque fois. Si le trajet d’une course au compteur n’est confirmé par aucun GPS, le prix est le haut de la fourchette.",
     relGood: "Tout va bien — continuez !",
     relAttention: "Certains chiffres sont en rouge — l’équipe IL-Y peut vous contacter.",
     relPeriodStaff: "Les {days} derniers jours. Une occasion d’en parler avec le chauffeur, pas des sanctions automatiques.",

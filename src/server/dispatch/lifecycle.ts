@@ -17,6 +17,8 @@ import { enqueueDriver, enqueuePassenger, enqueuePassengerDriverNews } from '@/s
 import { recordEvent, driverPseudo } from '@/server/events';
 import { afterLegEndedTx, legCompletedTx, leaveShareTx, noShowFeeCents } from '@/server/share';
 import { gpsMeterFor } from '@/server/gps-meter';
+import { noGpsVerdict } from '@/server/trip-gps';
+import { fareRangeCents } from '@/lib/price-type';
 
 // M3 trip lifecycle after assignment: arrival + pickup waiting, code-gated start,
 // immutable fare receipt on completion, and pre-pickup rematch. Booking-status
@@ -98,6 +100,14 @@ async function finalizeCompletion(
   // Upfront = the accepted committed price is the final amount. Regulated estimate =
   // no fabricated meter total; the driver settles the metered fare (finalCents stays null).
   const finalCents = isUpfront ? b.fareCents ?? null : null;
+  // Driver GPS lost on the trip and nobody's GPS covers it (operator 2026-11-30): a meter ride is priced at the top
+  // of the estimate range (+ waiting) instead of the typed amount. Fixed prices stay as they are.
+  const noGps = await noGpsVerdict(tx, b.id, a.driverId);
+  const noGpsCapped = noGps.capped && !isUpfront && b.fareCents != null;
+  if (noGpsCapped && b.fareCents != null) {
+    const fm = await tx.booking.findUnique({ where: { id: b.id }, select: { fareMinCents: true } });
+    meterCents = fareRangeCents(b.fareCents, priceType, fm?.fareMinCents)[1] + waitingCents;
+  }
   const basis = {
     priceType,
     estimateCents: b.fareCents ?? null,
@@ -114,6 +124,7 @@ async function finalizeCompletion(
         bookingId: b.id, priceType, currency: config.currency,
         estimateCents: b.fareCents ?? null, waitingCents, finalCents,
         ...(meter ? { gpsMeterCents: meter.totalCents, gpsMeterKm: meter.totalKm, gpsMeterSlowSec: meter.slowSec, gpsMeterGapSec: meter.gapSec } : {}),
+        ...(noGps.driverGap ? { noGpsSec: noGps.uncoveredSec, noGpsCapped } : {}),
         basis: JSON.stringify(basis), paymentMethod: 'CASH_TO_DRIVER', paymentStatus: 'PENDING',
       },
     });
@@ -122,7 +133,7 @@ async function finalizeCompletion(
   // A shared ride's other leg may still be in the car: it takes over and the driver stays busy.
   // The amount the driver typed on the completion screen (meter ride): recorded once, final from now on.
   if (meterCents != null && !isUpfront && !(await tx.driverSettlement.findFirst({ where: { bookingId: b.id }, select: { id: true } }))) {
-    await tx.driverSettlement.create({ data: { bookingId: b.id, driverId: a.driverId, assignmentId: a.id, reportedFinalCents: meterCents, currency: config.currency, paymentReceived: false, note: 'entered at completion', revision: 1, createdByType: 'DRIVER', createdById: a.driverId } });
+    await tx.driverSettlement.create({ data: { bookingId: b.id, driverId: a.driverId, assignmentId: a.id, reportedFinalCents: meterCents, currency: config.currency, paymentReceived: false, note: noGpsCapped ? 'no GPS: top of the estimate range' : 'entered at completion', revision: 1, createdByType: 'DRIVER', createdById: a.driverId } });
   }
   await afterLegEndedTx(tx, a);
   const u = await tx.booking.update({ where: { id: b.id }, data: { status: 'COMPLETED', revision: { increment: 1 } } });
@@ -148,7 +159,8 @@ async function finalizeCompletion(
     // totalCents = the amount fixed at completion (src/lib/fare-total.ts), what admin analytics sums.
     payload: { bookingId: b.id, priceType, currency: config.currency, estimateCents: b.fareCents ?? null, waitingCents, finalCents, totalCents: completedTotalCents({ priceType, estimateCents: b.fareCents ?? null, waitingCents, finalCents }, meterCents), paymentMethod: 'CASH_TO_DRIVER', paymentStatus: 'PENDING' },
   });
-  return ok(u.status, u.revision);
+  // «Маршрут не подтверждён» (2026-11-30): the driver is told the amount that was set instead of the typed one.
+  return ok(u.status, u.revision, noGpsCapped ? { noGpsCappedCents: meterCents } : undefined);
 }
 
 // ---- Driver actions (the normal, no-dispatcher path) ----

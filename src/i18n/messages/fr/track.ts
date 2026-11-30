@@ -2,6 +2,15 @@ import type { Catalog } from '../../types';
 import type en from '../en/track';
 
 const track: Catalog<typeof en> = {
+  routeGps: {
+    askTitle: "Confirmer le trajet de vos courses ?",
+    askBody: "Si le téléphone du chauffeur perd la connexion ou le GPS, le vôtre confirme où la voiture est passée — pour la carte et un prix juste. Uniquement pendant la course, de la prise en charge à la dépose. Nous demandons une fois ; modifiable dans votre compte.",
+    yes: "Oui, confirmer",
+    no: "Non",
+    byPhone: "La voiture est affichée par votre téléphone — celui du chauffeur est injoignable",
+    account: "Confirmer le trajet",
+    accountHint: "Pendant la course votre téléphone envoie sa position — utilisée seulement si le GPS du chauffeur est perdu. Supprimée après un jour si elle n’a pas servi.",
+  },
   done: {
     toPay: "À payer",
     share: "Partager",

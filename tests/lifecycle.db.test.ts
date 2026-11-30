@@ -193,28 +193,82 @@ describe('M3 trip lifecycle', () => {
     expect((await prisma.driver.findUnique({ where: { id: t.driverId } }))!.available).toBe(true);
   });
 
-  it('prolonged pre-pickup GPS loss rematches; IN_PROGRESS is never rematched', async () => {
+  it('driver GPS (operator 2026-11-30): before pickup nothing is handed over; on the trip a 10 s gap is recorded, pushed once and closed; a meter ride nobody covered is priced at the top of the range', async () => {
     const t = await assignedBooking('Andreas', 20);
-    // Age the driver's GPS well past the loss threshold.
-    await prisma.latestDriverLocation.update({ where: { driverId: t.driverId }, data: { sampledAt: new Date(Date.now() - 10 * 60 * 1000), receivedAt: new Date(Date.now() - 10 * 60 * 1000) } });
+    const age = (driverId: string, ms: number) => prisma.latestDriverLocation.update({ where: { driverId }, data: { sampledAt: new Date(Date.now() - ms), receivedAt: new Date(Date.now() - ms) } });
+    await age(t.driverId, 10 * 60 * 1000);
     await runOnce();
-    expect((await prisma.booking.findUnique({ where: { id: t.bookingId } }))!.status).toBe('SEARCHING');
-    // The driver who lost it is told why, in his language (launch fixes §5, ported 2026-11-23).
-    const u = await prisma.driver.findUniqueOrThrow({ where: { id: t.driverId }, select: { userId: true } });
-    const lost = await prisma.notificationOutbox.findFirst({ where: { audience: `DRIVER:${u.userId}`, tag: `lost-${t.bookingId}` } });
-    expect((lost?.msg as { k: string } | null)?.k).toBe('drv.rideLostGps');
+    expect((await prisma.booking.findUnique({ where: { id: t.bookingId } }))!.status).toBe('ASSIGNED'); // the passenger decides
 
-    // Now an IN_PROGRESS trip with stale GPS must NOT be rematched.
-    const t2 = await assignedBooking('Maria', 20);
-    let rev = t2.revision;
+    // On the trip: started a minute ago, GPS lost 40 s ago, no heartbeat → SILENT.
+    let rev = t.revision;
     const revOf = (r: object) => ('revision' in r && typeof r.revision === 'number' ? r.revision : -1);
-    rev = revOf(await changeStatus({ bookingId: t2.bookingId, to: 'EN_ROUTE', expectedRevision: rev, actor: 'DRIVER', driverId: t2.driverId, actorId: 'u' }));
-    rev = revOf(await arriveAtPickup(t2.bookingId, t2.driverId, rev));
-    const code = (await prisma.booking.findUnique({ where: { id: t2.bookingId } }))!.startCode!;
-    await startTrip(t2.bookingId, t2.driverId, rev, code);
-    await prisma.latestDriverLocation.update({ where: { driverId: t2.driverId }, data: { sampledAt: new Date(Date.now() - 10 * 60 * 1000), receivedAt: new Date(Date.now() - 10 * 60 * 1000) } });
+    await age(t.driverId, 0);
+    rev = revOf(await changeStatus({ bookingId: t.bookingId, to: 'EN_ROUTE', expectedRevision: rev, actor: 'DRIVER', driverId: t.driverId, actorId: 'u' }));
+    rev = revOf(await arriveAtPickup(t.bookingId, t.driverId, rev));
+    const code = (await prisma.booking.findUnique({ where: { id: t.bookingId } }))!.startCode ?? '';
+    rev = revOf(await startTrip(t.bookingId, t.driverId, rev, code));
+    const startedAt = new Date(Date.now() - 5 * 60_000);
+    await prisma.bookingEvent.updateMany({ where: { bookingId: t.bookingId, type: 'TRIP_STARTED' }, data: { createdAt: startedAt } });
+    await prisma.gpsSample.deleteMany({ where: { driverId: t.driverId, sampledAt: { gte: startedAt } } });
+    await prisma.driverAppPulse.deleteMany({ where: { driverId: t.driverId } });
+    await age(t.driverId, 40_000);
     await runOnce();
-    expect((await prisma.booking.findUnique({ where: { id: t2.bookingId } }))!.status).toBe('IN_PROGRESS');
+    expect((await prisma.booking.findUnique({ where: { id: t.bookingId } }))!.status).toBe('IN_PROGRESS'); // never reassigned
+    const g1 = await prisma.tripGpsGap.findFirstOrThrow({ where: { bookingId: t.bookingId } });
+    expect(g1).toMatchObject({ kind: 'SILENT', endedAt: null });
+    const u = await prisma.driver.findUniqueOrThrow({ where: { id: t.driverId }, select: { userId: true } });
+    const pushes = () => prisma.notificationOutbox.findMany({ where: { audience: `DRIVER:${u.userId}`, tag: `gps-${t.bookingId}` } });
+    expect((await pushes()).map((x) => (x.msg as { k: string }).k)).toEqual(['drv.gpsSilent']);
+    await runOnce();
+    expect(await pushes()).toHaveLength(1); // one push per gap
+
+    // The app is back but location is off → the gap becomes OFF (one more push); GPS back → closed.
+    const { recordPulse } = await import('@/server/trip-gps');
+    await recordPulse(t.driverId, 'off');
+    await runOnce();
+    expect((await prisma.tripGpsGap.findMany({ where: { bookingId: t.bookingId }, orderBy: { startedAt: 'asc' } })).map((g) => [g.kind, g.endedAt != null])).toEqual([['SILENT', true], ['OFF', false]]);
+    expect((await pushes()).map((x) => (x.msg as { k: string }).k).sort()).toEqual(['drv.gpsOff', 'drv.gpsSilent']);
+    await age(t.driverId, 0);
+    await runOnce();
+    expect(await prisma.tripGpsGap.count({ where: { bookingId: t.bookingId, endedAt: null } })).toBe(0);
+
+    // «Завершить» with a typed amount: five minutes nobody's GPS covered → a meter ride is the top of the range.
+    await prisma.booking.update({ where: { id: t.bookingId }, data: { fareCents: 2000, priceType: 'REGULATED_METER_ESTIMATE', fareMinCents: null } });
+    const b0 = (await prisma.booking.findUnique({ where: { id: t.bookingId } }))!;
+    rev = b0.revision;
+    expect((await completeTrip(t.bookingId, t.driverId, rev, 999)).ok).toBe(true);
+    const fare = await prisma.fare.findUniqueOrThrow({ where: { bookingId: t.bookingId } });
+    expect(fare.noGpsSec).toBeGreaterThanOrEqual(60);
+    const { isFixedPrice, fareRangeCents } = await import('@/lib/price-type');
+    if (isFixedPrice(b0.priceType)) {
+      expect(fare.noGpsCapped).toBe(false);
+    } else {
+      expect(fare.noGpsCapped).toBe(true);
+      const s = await prisma.driverSettlement.findFirstOrThrow({ where: { bookingId: t.bookingId } });
+      expect(s.reportedFinalCents).toBe(fareRangeCents(b0.fareCents!, b0.priceType, b0.fareMinCents)[1] + fare.waitingCents);
+    }
+  });
+
+  it('passenger points with consent cover the driver gap: no price change; without consent nothing is stored', async () => {
+    const { uncoveredSeconds, savePassengerRoute, setRouteConsent } = await import('@/server/trip-gps');
+    const t = await assignedBooking('Maria', 20);
+    let rev = t.revision;
+    const revOf = (r: object) => ('revision' in r && typeof r.revision === 'number' ? r.revision : -1);
+    rev = revOf(await changeStatus({ bookingId: t.bookingId, to: 'EN_ROUTE', expectedRevision: rev, actor: 'DRIVER', driverId: t.driverId, actorId: 'u' }));
+    rev = revOf(await arriveAtPickup(t.bookingId, t.driverId, rev));
+    const code = (await prisma.booking.findUnique({ where: { id: t.bookingId } }))!.startCode ?? '';
+    rev = revOf(await startTrip(t.bookingId, t.driverId, rev, code));
+    const from = new Date(Date.now() - 120_000), to = new Date();
+    const pts = Array.from({ length: 13 }, (_, i) => ({ lat: 34.68, lng: 33.04, accuracyM: 8, sampledAt: new Date(from.getTime() + i * 10_000) }));
+    expect(await savePassengerRoute(t.bookingId, pts)).toBe('no_consent');
+    expect(await prisma.passengerGpsSample.count({ where: { bookingId: t.bookingId } })).toBe(0);
+    await setRouteConsent(t.bookingId, true);
+    expect(await savePassengerRoute(t.bookingId, pts)).toBe('ok');
+    await prisma.gpsSample.deleteMany({ where: { driverId: t.driverId, sampledAt: { gte: from } } });
+    expect(await uncoveredSeconds(prisma, t.bookingId, t.driverId, from, to)).toBeLessThan(10);
+    await prisma.passengerGpsSample.deleteMany({ where: { bookingId: t.bookingId } });
+    expect(await uncoveredSeconds(prisma, t.bookingId, t.driverId, from, to)).toBeGreaterThanOrEqual(100);
   });
 });
 
