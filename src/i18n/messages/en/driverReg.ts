@@ -109,5 +109,18 @@ const driverReg = {
     submit: 'Submit for review',
     afterSubmit: 'After submitting you can’t accept rides until an administrator approves you.',
   },
+  // Fleets and accounts (2026-11-30): joining by invitation, documents carried over.
+  fleet: {
+    fleetBanner: "You are joining the fleet «{fleet}». Only your own documents are needed: ID or passport, a selfie, your driving licence and taxi licence. The cars and the IBAN are the fleet's.",
+    carried: "Your documents were carried over from your previous account. An administrator will check them again — replace any that have changed.",
+    joinTitle: "Invitation to a fleet",
+    joinBody: "The fleet «{fleet}» invites you to drive with it. The invitation is for the number {phone}.",
+    joinNeed: "You will need only your own documents: ID or passport, a selfie, driving licence and taxi licence.",
+    joinNewAccount: "If you already drive with IL-Y, a new account is made for the fleet; your current one closes when the new one is approved — its trips and reports stay where they are.",
+    joinGo: "Continue",
+    joinGone: "This invitation does not work any more. Ask the fleet owner for a new one.",
+    joinOtherPhone: "This invitation is for another number. Sign in with the number it was sent to.",
+    joinDone: "You have joined the application for the fleet «{fleet}».",
+  },
 };
 export default driverReg;

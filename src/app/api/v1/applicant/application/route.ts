@@ -1,6 +1,7 @@
 import { apiOk, apiError, Errors } from '@/lib/http';
 import { getApplicant } from '@/server/applicant';
 import { getOrCreateApplication, saveDraft } from '@/server/applications';
+import { prisma } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +22,9 @@ export async function GET() {
     driving: parse(app.driving),
     vehicle: parse(app.vehicle),
     documents: app.documents.map((d) => ({ id: d.id, slot: d.slot, decision: d.decision, decisionNote: d.decisionNote, mime: d.mime })),
+    // Joining a fleet (2026-11-30): only his own documents; documents carried over from his previous account.
+    fleet: app.fleetId ? (await prisma.fleet.findUnique({ where: { id: app.fleetId }, select: { name: true } }))?.name ?? null : null,
+    carried: !!app.carriedFromId,
     phone: a.phone,
   });
 }

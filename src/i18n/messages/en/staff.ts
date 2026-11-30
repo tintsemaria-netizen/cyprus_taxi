@@ -121,6 +121,9 @@ const staff = {
     resetPw: 'Reset password',
     empty: 'No drivers yet.',
     fleet: 'Fleet',
+    leave: 'take out of the fleet', leaveHint: 'A driver joins a fleet only by the owner\'s invitation.',
+    leaveConfirm: 'Take {name} out of the fleet «{fleet}»? His fleet account closes (its trips and reports stay with the fleet). To work for himself he signs in with his phone: his documents are already carried over, he adds his car — and you check everything again.',
+    leftFleet: '{name}: the fleet account is closed; a new application «for himself» is started with his documents.', leaveOnTrip: 'The driver is with a passenger now — try after the trip.',
     noFleet: 'No fleet (IL-Y)',
     report: 'Report',
     today: 'Today',
@@ -132,7 +135,7 @@ const staff = {
   },
   fleets: {
     title: 'Fleets',
-    sub: 'A fleet owner only looks: his drivers\' reports (hours, km, done / not done, earnings) and his cars. The owner can also be a driver: he keeps driving and gets «My fleet» in his menu. Put drivers and cars into a fleet on the «Drivers» and «Vehicles» pages.',
+    sub: 'The fleet owner sees his drivers\' reports (hours, km, done / not done, earnings), his cars and card payouts. He invites his drivers himself — by phone number; a driver brings only his own documents. A driver can own a fleet too: he keeps working and «My fleet» appears in his menu. Add cars to a fleet on «Vehicles»; take a driver out of a fleet on «Drivers» (his fleet account closes).',
     name: 'Fleet name',
     login: 'owner login',
     displayName: 'Owner name',
@@ -148,6 +151,14 @@ const staff = {
     empty: 'No fleets yet.',
   },
   // «Выплаты картой» (2026-11-30): the fleet owner's card money.
+  fleetInv: {
+    title: 'Invite a driver', hint: 'A driver joins your fleet only by your invitation. He brings only his own documents: ID, driving licence and taxi licence. The cars, their papers and the IBAN are yours.',
+    phone: 'Driver\'s phone', send: 'Create the invitation', link: 'Send this link to the driver (WhatsApp, Viber, SMS). It works for 14 days and only for this number:',
+    copy: 'Copy link', copied: 'Copied', share: 'Send', list: 'Invitations', none: 'No invitations yet.', cancel: 'Cancel',
+    badPhone: 'Enter the full number with the country code (+357…).', already: 'This driver is already in your fleet.',
+    st: { OPEN: 'waiting for the driver', EXPIRED: 'expired', USED: 'accepted', DRAFT: 'filling in', CHANGES_REQUESTED: 'correcting', SUBMITTED: 'being checked', IN_REVIEW: 'being checked', APPROVED: 'in the fleet ✓', REJECTED: 'rejected', REVOKED: 'cancelled' },
+    until: 'until {date}',
+  },
   fleetPay: {
     title: 'Card payouts', rule: 'Card money from your drivers\' trips is paid to you. Cash stays with the driver who took it. A driver outside your fleet who drives your car with your permission gets his own card money.',
     owed: 'Card money for you in this period', totalLine: '{trips} trips · all {total} · of it cash {cash} (with the drivers)',
@@ -166,10 +177,11 @@ const staff = {
     payToAdmin: 'The owner\'s IBAN', noIban: 'The owner has not entered an IBAN yet.',
   },
   fleet: {
+    closed: 'account closed',
     title: 'My fleet',
     drivers: 'Drivers',
     vehicles: 'Cars',
-    noDrivers: 'No drivers in your fleet yet — the IL-Y admin adds them.',
+    noDrivers: 'No drivers in your fleet yet — invite them above: «Invite a driver».',
     noVehicles: 'No cars in your fleet yet.',
     drivenBy: 'driver: {name}',
     noDriver: 'no driver',
@@ -351,6 +363,9 @@ const staff = {
     save: 'Save settings',
   },
   apps: {
+    forFleet: 'Joining the fleet «{fleet}» by invitation — only his own documents (ID, driving licence, taxi licence). The cars and the IBAN are the fleet\'s.',
+    carried: 'Documents carried over from his previous account — check them again.',
+    replaces: 'Approving closes his account «{name}» ({where}); its trips and reports stay there.', ownAccount: 'worked for himself',
     // Car vs documents cross-check (2026-11-24).
     match: {
       byPlate: "plate",

@@ -16,6 +16,7 @@ interface Detail {
   identity: Record<string, string>; driving: Record<string, string>; vehicle: Record<string, string>;
   currentVehicle: { plate: string; make: string; model: string; color: string } | null;
   duplicate: { by: 'plate' | 'vin'; where: 'vehicle' | 'application'; plate: string } | null;
+  fleet: string | null; carried: boolean; replaces: { id: string; name: string; fleet: string | null } | null;
   documents: Doc[]; events: { type: string; actorType: string; visibility: string; detail: string | null; at: string }[];
 }
 
@@ -83,15 +84,19 @@ function Detail() {
         <span className="text-xs text-muted">{t('staff.rev', { n: d.revision })} · {d.phone}</span>
       </div>
       {banner && <p className="mt-3 rounded-[12px] border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">{banner}</p>}
+      {/* Fleets and accounts (2026-11-30): a fleet driver brings only his own documents; a new account replaces his old one. */}
+      {d.fleet && <p className="mt-3 rounded-[12px] border border-accent/40 bg-accent/10 px-3 py-2 text-sm" data-testid="app-fleet">🏢 {t('staff.apps.forFleet', { fleet: d.fleet })}</p>}
+      {d.carried && <p className="mt-2 rounded-[12px] border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn" data-testid="app-carried">↪ {t('staff.apps.carried')}</p>}
+      {d.replaces && <p className="mt-2 rounded-[12px] border border-edge px-3 py-2 text-sm" data-testid="app-replaces">{t('staff.apps.replaces', { name: d.replaces.name, where: d.replaces.fleet ?? t('staff.apps.ownAccount') })} <a className="text-accent underline" href={`/admin/drivers/${d.replaces.id}`}>›</a></p>}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="space-y-4">
           <section className="card p-4"><h2 className="label mb-2">{t('staff.apps.identity')}</h2>{kv(d.identity)}</section>
           <section className="card p-4"><h2 className="label mb-2">{t('staff.apps.driving')}</h2>{kv(d.driving)}</section>
-          <section className="card p-4"><h2 className="label mb-2">{t('staff.apps.vehicle')}</h2>{kv(d.vehicle)}</section>
+          {!d.fleet && <section className="card p-4"><h2 className="label mb-2">{t('staff.apps.vehicle')}</h2>{kv(d.vehicle)}</section>}
           {/* Cross-check (2026-11-24): the car's facts next to its documents and photos. */}
           {d.duplicate && d.status !== 'APPROVED' && <section className="card border-danger p-4 text-sm text-danger" role="alert" data-testid="dup-vehicle">{t(d.duplicate.where === 'vehicle' ? 'staff.apps.match.dupVehicle' : 'staff.apps.match.dupApplication', { plate: d.duplicate.plate, by: d.duplicate.by === 'vin' ? 'VIN' : t('staff.apps.match.byPlate') })}</section>}
-          <section className="card border-warn/50 p-4" data-testid="match-facts"><h2 className="label mb-2">{t('staff.apps.match.box')}</h2><MatchFacts d={d} /></section>
+          {!d.fleet && <section className="card border-warn/50 p-4" data-testid="match-facts"><h2 className="label mb-2">{t('staff.apps.match.box')}</h2><MatchFacts d={d} /></section>}
           <section className="card p-4">
             <h2 className="label mb-2">{t('staff.apps.documents')}</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

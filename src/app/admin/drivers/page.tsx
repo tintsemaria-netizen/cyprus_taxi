@@ -67,10 +67,13 @@ function Drivers() {
     if (r?.temporaryPassword) setMsg(t('staff.drivers.newPw', { login: d.login, pw: r.temporaryPassword }));
     await load();
   }
-  async function setFleet(d: DriverRow, fleetId: string) {
+  // Taking a driver out of his fleet (2026-11-30, operator) closes his fleet account; he continues «for himself» with a
+  // new one by his phone. Joining a fleet is only by the owner's invitation.
+  async function leaveFleet(d: DriverRow, fleetName: string) {
+    if (!window.confirm(t('staff.drivers.leaveConfirm', { name: d.publicName, fleet: fleetName }))) return;
     setMsg(null);
-    try { await api(`/admin/drivers/${d.id}`, { method: 'PATCH', body: { fleetId: fleetId || null } }); await load(); }
-    catch (e) { if (e instanceof ApiRequestError) setMsg(e.body.message); }
+    try { await api(`/admin/drivers/${d.id}`, { method: 'PATCH', body: { fleetId: null } }); setMsg(t('staff.drivers.leftFleet', { name: d.publicName })); await load(); }
+    catch (e) { if (e instanceof ApiRequestError) setMsg(e.body.code === 'ON_TRIP' ? t('staff.drivers.leaveOnTrip') : e.body.message); }
   }
   async function bind(d: DriverRow, vehicleId: string) {
     if (!vehicleId) return;
@@ -112,12 +115,9 @@ function Drivers() {
               <option value="">{t('staff.drivers.bind')}</option>
               {vehicles.filter((v) => v.active).map((v) => <option key={v.id} value={v.id}>{v.make} {v.model} · {v.plate}</option>)}
             </select>
-            {fleets.length > 0 && (
-              <select className="field !min-h-0 !w-auto !py-1.5 text-xs" value={d.fleetId ?? ''} onChange={(e) => setFleet(d, e.target.value)} aria-label={t('staff.drivers.fleet')} data-testid={`driver-fleet-${d.login}`}>
-                <option value="">{t('staff.drivers.noFleet')}</option>
-                {fleets.map((f) => <option key={f.id} value={f.id}>{t('staff.drivers.fleet')}: {f.name}</option>)}
-              </select>
-            )}
+            {d.fleetId && d.active && (() => { const fl = fleets.find((f) => f.id === d.fleetId)?.name ?? '—'; return (
+              <button type="button" className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => void leaveFleet(d, fl)} data-testid={`driver-leave-${d.login}`} title={t('staff.drivers.leaveHint')}>🏢 {fl} · {t('staff.drivers.leave')}</button>
+            ); })()}
             <button className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => resetPw(d)}>{t('staff.drivers.resetPw')}</button>
             <button className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => { if (window.confirm(t(d.active ? 'staff.confirm.deactivate' : 'staff.confirm.activate', { name: d.publicName }))) void toggleActive(d); }}>{d.active ? t('staff.deactivate') : t('staff.activate')}</button>
           </div>

@@ -7,6 +7,7 @@ import { compressImageForUpload, UPLOAD_TARGET_BYTES } from '@/lib/image-compres
 import { api, ApiRequestError } from '@/lib/api-client';
 import { useT, type MsgKey } from '@/i18n/I18nProvider';
 import { ThemePicker } from '@/components/ThemePicker';
+import { JOIN_KEY } from '@/lib/fleet-join-key';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +16,16 @@ interface AppData {
   status: string; revision: number; decisionReason: string | null; phone: string;
   identity: Record<string, string>; driving: Record<string, string>; vehicle: Record<string, string>;
   documents: AppDoc[];
+  /** Joining this fleet by invitation (2026-11-30): only his own documents. */
+  fleet?: string | null;
+  /** His documents were carried over from his previous account — to be checked again. */
+  carried?: boolean;
 }
 
+
 const STEPS = ['identity', 'driving', 'vehicle', 'photos', 'review'] as const;
+// A fleet driver brings no car (2026-11-30): ID → licences → send.
+const FLEET_STEPS = ['identity', 'driving', 'review'] as const;
 
 export default function Register() {
   const { t } = useT();
@@ -27,8 +35,20 @@ export default function Register() {
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    // Coming from a fleet's invitation: accept it now that he is signed in with his phone.
+    let tok: string | null = null;
+    try { tok = sessionStorage.getItem(JOIN_KEY); } catch { /* private mode */ }
+    if (tok) {
+      try { await api('/applicant/join', { method: 'POST', body: { token: tok } }); try { sessionStorage.removeItem(JOIN_KEY); } catch { /* */ } }
+      catch (e) {
+        if (e instanceof ApiRequestError && e.status === 401) { setAuthed(false); return; }
+        try { sessionStorage.removeItem(JOIN_KEY); } catch { /* */ }
+        setErr(e instanceof ApiRequestError && e.body.code === 'OTHER_PHONE' ? t('driverReg.fleet.joinOtherPhone') : t('driverReg.fleet.joinGone'));
+      }
+    }
     try { const a = await api<AppData>('/applicant/application'); setApp(a); setAuthed(true); }
     catch (e) { if (e instanceof ApiRequestError && e.status === 401) setAuthed(false); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -41,15 +61,19 @@ export default function Register() {
   if (app.status === 'REJECTED') return <StatusCard app={app} title={t('driverReg.status.rejectedTitle')} body={app.decisionReason || t('driverReg.status.contactSupport')} />;
 
   // DRAFT or CHANGES_REQUESTED → wizard
+  const steps: readonly string[] = app.fleet ? FLEET_STEPS : STEPS;
+  const at = steps[Math.min(step, steps.length - 1)];
   return (
     <div className="mx-auto max-w-lg p-4 sm:p-6">
       <div className="mb-4 flex items-center justify-between"><Logo className="h-8" /><LogoutBtn /></div>
       {app.status === 'CHANGES_REQUESTED' && app.decisionReason && (
         <p className="mb-3 rounded-[12px] border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn">{t('driverReg.changesRequested', { reason: app.decisionReason })}</p>
       )}
+      {app.fleet && <p className="mb-3 rounded-[12px] border border-accent/40 bg-accent/10 px-3 py-2 text-sm" data-testid="reg-fleet">🏢 {t('driverReg.fleet.fleetBanner', { fleet: app.fleet })}</p>}
+      {app.carried && <p className="mb-3 rounded-[12px] border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn" data-testid="reg-carried">↪ {t('driverReg.fleet.carried')}</p>}
       <ol className="mb-4 flex gap-1 text-xs">
-        {STEPS.map((s, i) => (
-          <li key={s} className={`flex-1 rounded-full px-2 py-1 text-center ${i === step ? 'bg-accent text-[#10191C] font-semibold' : i < step ? 'bg-elevated text-accent' : 'bg-elevated text-muted'}`}>{t(`driverReg.steps.${s}`)}</li>
+        {steps.map((s, i) => (
+          <li key={s} className={`flex-1 rounded-full px-2 py-1 text-center ${i === step ? 'bg-accent text-[#10191C] font-semibold' : i < step ? 'bg-elevated text-accent' : 'bg-elevated text-muted'}`}>{t(`driverReg.steps.${s}` as MsgKey)}</li>
         ))}
       </ol>
       {err && <p className="mb-3 rounded-[12px] border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">{err}</p>}
@@ -61,15 +85,15 @@ export default function Register() {
           <ThemePicker role="driver" />
         </div>
       )}
-      {step === 0 && <IdentityStep app={app} reload={load} />}
-      {step === 1 && <DrivingStep app={app} reload={load} />}
-      {step === 2 && <VehicleStep app={app} reload={load} />}
-      {step === 3 && <PhotosStep app={app} reload={load} />}
-      {step === 4 && <ReviewStep app={app} reload={load} setErr={setErr} />}
+      {at === 'identity' && <IdentityStep app={app} reload={load} />}
+      {at === 'driving' && <DrivingStep app={app} reload={load} />}
+      {at === 'vehicle' && <VehicleStep app={app} reload={load} />}
+      {at === 'photos' && <PhotosStep app={app} reload={load} />}
+      {at === 'review' && <ReviewStep app={app} reload={load} setErr={setErr} />}
 
       <div className="mt-5 flex justify-between">
         <button className="btn-ghost !min-h-0 !py-2 text-sm" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>{t('common.back')}</button>
-        {step < STEPS.length - 1 && <button className="btn-primary !min-h-0 !py-2 text-sm" onClick={() => setStep((s) => s + 1)}>{t('driverReg.next')}</button>}
+        {step < steps.length - 1 && <button className="btn-primary !min-h-0 !py-2 text-sm" onClick={() => setStep((s) => s + 1)}>{t('driverReg.next')}</button>}
       </div>
     </div>
   );
@@ -284,7 +308,8 @@ function ReviewStep({ app, reload, setErr }: { app: AppData; reload: () => void;
     <div className="space-y-3">
       <div className="rounded-[12px] border border-edge bg-elevated p-3 text-sm">
         <div>{app.identity.legalName || '—'} · {app.phone}</div>
-        <div className="text-muted">{app.vehicle.make} {app.vehicle.model} · {app.vehicle.plate} · {t(`common.vClass.${app.vehicle.vClass}` as MsgKey)}</div>
+        {app.fleet ? <div className="text-muted">🏢 {app.fleet}</div>
+          : <div className="text-muted">{app.vehicle.make} {app.vehicle.model} · {app.vehicle.plate} · {t(`common.vClass.${app.vehicle.vClass}` as MsgKey)}</div>}
         <div className="mt-1 text-xs text-muted">{tp('driverReg.review.documentsUploaded', uploaded)}</div>
       </div>
       <label className="flex items-start gap-2 text-xs text-muted"><input type="checkbox" id="ack" className="mt-0.5" /> {t('driverReg.review.declaration')}</label>

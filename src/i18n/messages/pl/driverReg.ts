@@ -112,5 +112,18 @@ const driverReg: Catalog<typeof en> = {
     submit: "Wyślij do weryfikacji",
     afterSubmit: "Po wysłaniu nie możesz przyjmować przejazdów, dopóki administrator Cię nie zatwierdzi.",
   },
+  // Fleets and accounts (2026-11-30): joining by invitation, documents carried over.
+  fleet: {
+    fleetBanner: "Dołączasz do floty «{fleet}». Potrzebne są tylko Twoje dokumenty: dowód osobisty lub paszport, selfie, prawo jazdy i licencja taxi. Samochody i IBAN należą do floty.",
+    carried: "Twoje dokumenty zostały przeniesione z poprzedniego konta. Administrator sprawdzi je ponownie — wymień te, które się zmieniły.",
+    joinTitle: "Zaproszenie do floty",
+    joinBody: "Flota «{fleet}» zaprasza Cię do jazdy u niej. Zaproszenie jest dla numeru {phone}.",
+    joinNeed: "Potrzebujesz tylko swoich dokumentów: dowód lub paszport, selfie, prawo jazdy i licencja taxi.",
+    joinNewAccount: "Jeśli już jeździsz w IL-Y, dla floty powstaje nowe konto; obecne zamknie się, gdy nowe zostanie zatwierdzone — jego kursy i raporty zostają tam.",
+    joinGo: "Dalej",
+    joinGone: "To zaproszenie już nie działa. Poproś właściciela floty o nowe.",
+    joinOtherPhone: "To zaproszenie jest dla innego numeru. Zaloguj się numerem, na który je wysłano.",
+    joinDone: "Wniosek do floty «{fleet}» rozpoczęty.",
+  },
 };
 export default driverReg;

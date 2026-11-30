@@ -53,6 +53,17 @@ function shareText(tag, body, L) {
 // language missing here → the server's English title/body. `…C` values are euro cents.
 const MSG_TEXT = {
   // Chat (2026-11-24): the title in the reader's language, the message itself as written.
+  // A driver taken out of his fleet (2026-11-30): the fleet account closed.
+  'driver.leftFleet': {
+    ru: ["IL-Y: аккаунт в автопарке закрыт", "Вы больше не в «{fleet}». Войдите по своему номеру, чтобы работать на себя."],
+    en: ["IL-Y: fleet account closed", "You are no longer with «{fleet}». Sign in with your phone to work for yourself."],
+    el: ["IL-Y: ο λογαριασμός στόλου έκλεισε", "Δεν είστε πια στον «{fleet}». Συνδεθείτε με το τηλέφωνό σας για να εργαστείτε για εσάς."],
+    de: ["IL-Y: Flottenkonto geschlossen", "Sie sind nicht mehr bei «{fleet}». Melden Sie sich mit Ihrer Nummer an, um selbstständig zu fahren."],
+    fr: ["IL-Y : compte de flotte fermé", "Vous n’êtes plus chez «{fleet}». Connectez-vous avec votre numéro pour travailler à votre compte."],
+    pl: ["IL-Y: konto we flocie zamknięte", "Nie jesteś już w «{fleet}». Zaloguj się swoim numerem, aby jeździć na siebie."],
+    he: ["IL-Y: חשבון הצי נסגר", "אתה כבר לא ב-«{fleet}». התחבר עם המספר שלך כדי לעבוד באופן עצמאי."],
+    ar: ["IL-Y: تم إغلاق حساب الأسطول", "لم تعد في «{fleet}». سجّل الدخول برقمك للعمل لحسابك."],
+  },
   // Card payout to a fleet owner (2026-11-30): automatic or marked by hand.
   'fleet.paid': {
     ru: ["IL-Y: вам выплатили €{amount}", "Выплата за карту · {from} — {to}"],

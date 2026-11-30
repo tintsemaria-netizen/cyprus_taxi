@@ -112,5 +112,18 @@ const driverReg: Catalog<typeof en> = {
     submit: "Envoyer pour validation",
     afterSubmit: "Après l’envoi, vous ne pourrez accepter de courses qu’après validation par un administrateur.",
   },
+  // Fleets and accounts (2026-11-30): joining by invitation, documents carried over.
+  fleet: {
+    fleetBanner: "Vous rejoignez la flotte «{fleet}». Seuls vos propres documents sont nécessaires : carte d’identité ou passeport, un selfie, votre permis de conduire et votre licence de taxi. Les voitures et l’IBAN sont ceux de la flotte.",
+    carried: "Vos documents ont été repris de votre ancien compte. Un administrateur les vérifiera de nouveau — remplacez ceux qui ont changé.",
+    joinTitle: "Invitation dans une flotte",
+    joinBody: "La flotte «{fleet}» vous invite à rouler avec elle. L’invitation est pour le numéro {phone}.",
+    joinNeed: "Il vous faudra seulement vos propres documents : carte d’identité ou passeport, selfie, permis et licence de taxi.",
+    joinNewAccount: "Si vous roulez déjà avec IL-Y, un nouveau compte est créé pour la flotte ; l’actuel se ferme quand le nouveau est approuvé — ses courses et rapports y restent.",
+    joinGo: "Continuer",
+    joinGone: "Cette invitation ne fonctionne plus. Demandez-en une nouvelle au propriétaire de la flotte.",
+    joinOtherPhone: "Cette invitation est pour un autre numéro. Connectez-vous avec le numéro auquel elle a été envoyée.",
+    joinDone: "Votre demande pour la flotte «{fleet}» est commencée.",
+  },
 };
 export default driverReg;

@@ -112,5 +112,18 @@ const driverReg: Catalog<typeof en> = {
     submit: "Zur Prüfung senden",
     afterSubmit: "Nach dem Senden können Sie erst nach Freigabe durch einen Administrator Fahrten annehmen.",
   },
+  // Fleets and accounts (2026-11-30): joining by invitation, documents carried over.
+  fleet: {
+    fleetBanner: "Sie treten der Flotte «{fleet}» bei. Nur Ihre eigenen Dokumente sind nötig: Ausweis oder Reisepass, ein Selfie, Führerschein und Taxischein. Die Autos und die IBAN gehören der Flotte.",
+    carried: "Ihre Dokumente wurden aus Ihrem früheren Konto übernommen. Ein Administrator prüft sie erneut — ersetzen Sie geänderte.",
+    joinTitle: "Einladung in eine Flotte",
+    joinBody: "Die Flotte «{fleet}» lädt Sie ein, für sie zu fahren. Die Einladung gilt für die Nummer {phone}.",
+    joinNeed: "Sie brauchen nur Ihre eigenen Dokumente: Ausweis oder Reisepass, Selfie, Führerschein und Taxischein.",
+    joinNewAccount: "Wenn Sie schon bei IL-Y fahren, wird für die Flotte ein neues Konto angelegt; Ihr jetziges wird geschlossen, sobald das neue freigegeben ist — seine Fahrten und Berichte bleiben dort.",
+    joinGo: "Weiter",
+    joinGone: "Diese Einladung gilt nicht mehr. Bitten Sie den Flotteninhaber um eine neue.",
+    joinOtherPhone: "Diese Einladung gilt für eine andere Nummer. Melden Sie sich mit der Nummer an, an die sie geschickt wurde.",
+    joinDone: "Ihr Antrag für die Flotte «{fleet}» ist begonnen.",
+  },
 };
 export default driverReg;

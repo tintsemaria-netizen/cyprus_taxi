@@ -17,7 +17,7 @@ export async function GET() {
   const figures = await driverFigures(drivers.map((d) => d.id));
   return apiOk({
     drivers: drivers.map((d) => ({
-      id: d.id, login: d.user.login, publicName: d.publicName, phone: d.phone,
+      id: d.id, login: d.user.login.split('~')[0], publicName: d.publicName, phone: d.phone,
       active: d.active && d.user.active, onDuty: d.onDuty,
       vehicle: d.bindings[0] ? { plate: d.bindings[0].vehicle.plate, label: `${d.bindings[0].vehicle.make} ${d.bindings[0].vehicle.model}` } : null,
     })),

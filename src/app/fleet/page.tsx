@@ -8,6 +8,7 @@ import { useT } from '@/i18n/I18nProvider';
 import { useDriverFigures, FiguresTotals, DriverFiguresLine } from '@/components/reports/DriversFigures';
 import type { DriverFigures } from '@/server/reports/driver-report';
 import { useDocAttention, withDocsFirst, DocAttentionLines } from '@/components/staff/DocAttention';
+import { FleetInvites } from '@/components/fleet/FleetInvites';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,6 +56,7 @@ function Fleet({ me }: { me: Me }) {
 
       {/* «Мои машины» (2026-11-24): drivers asking to work on a fleet car — the owner decides. */}
       <FleetCarAsks />
+      <FleetInvites />
       <h2 className="mt-5 font-semibold">{t('staff.fleet.drivers')}</h2>
       <div className="card mt-2 divide-y divide-edge">
         {drivers && withDocsFirst(drivers, (d) => d.id, drvAll).map((d) => (
@@ -62,7 +64,9 @@ function Fleet({ me }: { me: Me }) {
             <DocAttentionLines items={drvAll[d.id]} owner />
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0 font-medium">{d.publicName} <span className="text-xs text-muted">@{d.login}</span></div>
-              <span className={`chip shrink-0 ${d.onDuty ? '!text-accent' : ''}`}>{d.onDuty ? t('staff.drivers.onDuty') : t('staff.drivers.off')}</span>
+              {/* A closed account (2026-11-30: he left the fleet) stays here with its trips and reports. */}
+              {d.active ? <span className={`chip shrink-0 ${d.onDuty ? '!text-accent' : ''}`}>{d.onDuty ? t('staff.drivers.onDuty') : t('staff.drivers.off')}</span>
+                : <span className="chip shrink-0 !text-muted">{t('staff.fleet.closed')}</span>}
             </div>
             <div className="text-xs text-muted">{d.phone} · {d.vehicle ? `${d.vehicle.label} (${d.vehicle.plate})` : t('staff.drivers.noVehicle')}</div>
             <DriverFiguresLine f={figs[d.id]} />

@@ -16,7 +16,7 @@ export async function GET() {
   return apiOk({
     drivers: drivers.map((d) => ({
       id: d.id,
-      login: d.user.login,
+      login: d.user.login.split('~')[0],
       publicName: d.publicName,
       phone: d.phone,
       active: d.active && d.user.active,
