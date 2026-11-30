@@ -1386,6 +1386,7 @@ model PassengerGpsSample {
 
   @@unique([bookingId, sampledAt])
   @@index([receivedAt])
+}
 
 // Support tickets (2026-11-30, operator mockups s03/s04/t01–t04). A passenger or a driver writes about a trip (lost /
 // found item, price, complaint) or anything else; a bot answers common questions first. A lost / found item is a thread
