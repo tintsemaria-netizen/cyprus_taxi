@@ -60,7 +60,7 @@ describe('admin driver reliability', () => {
     const rows = await driverReliability(from, to);
     const ra = rows.find((r) => r.driverId === a.id)!;
     expect(ra.offers).toEqual({ total: 11, accepted: 3, rejected: 4, missed: 4, acceptancePct: 27, missedPct: 36 });
-    expect(ra.trips).toEqual({ completed: 2, preCancels: 3, gpsReleases: 1, gpsOff: 0, gpsSilent: 0 });
+    expect(ra.trips).toMatchObject({ completed: 2, preCancels: 3, gpsReleases: 1 }); // GPS-on-ride counts: tests/trip-gps.test.ts
     expect(ra.prebook).toEqual({ taken: 5, converted: 1, lateReleases: 2, releases: 3, lapsed: 1 });
     expect(ra.rating).toEqual({ average: 3, count: 5, low: 2 });
     expect(ra.flags.sort()).toEqual(['LATE_RELEASES', 'LOW_ACCEPTANCE', 'LOW_RATING', 'MISSED_OFFERS', 'PRE_PICKUP_CANCELS']);

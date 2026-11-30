@@ -6,10 +6,10 @@
 //      SILENT — no contact with the phone at all (switched off, airplane mode, no internet, app closed).
 //    The driver gets one push per gap; the admin sees a live «нет GPS» mark only while the gap is open. Afterwards
 //    the gap stays only as a record on the ride and in the driver's reliability figures — never a sanction by itself.
-//  • A passenger who agreed to «Подтверждать маршрут поездки» sends their own positions during the ride; they fill
-//    the driver's gaps (map, route, meter check).
+//  • During the ride the passenger's phone gives one position every ~2 minutes (unless switched off in the account);
+//    it fills the driver's gaps for the route and the meter check.
 //  • At «Завершить» a meter ride with a driver gap that nobody's GPS covers (≥ 60 s in total) is priced at the top
-//    of the estimate range (+ waiting) instead of the typed amount. Fixed prices never change.
+//    of the estimate range — without waiting — instead of the typed amount. Fixed prices never change.
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/db';
 import { enqueueDriver } from '@/server/push';
@@ -20,8 +20,12 @@ type Db = Prisma.TransactionClient | typeof prisma;
 export const GPS_GAP_AFTER_MS = 10_000;
 /** Uncovered time (no driver and no passenger point) that makes a meter ride «without route data». */
 export const NO_GPS_PRICE_AFTER_SEC = 60;
-/** Two neighbouring points further apart than this leave an uncovered stretch (minus this much). */
-const POINT_SPACING_SEC = 15;
+/** A driver point covers this long around it (the app sends every 5 s). */
+const DRIVER_POINT_SEC = 15;
+/** The passenger's phone gives one point every ~2 minutes (operator 2026-11-30: as little as needed), so a
+ *  passenger point covers this long. */
+export const PASSENGER_EVERY_SEC = 120;
+const PASSENGER_POINT_SEC = PASSENGER_EVERY_SEC + 30;
 /** Passenger route points are kept this long after the ride; without any driver gap they go after a day. */
 const PAX_KEEP_DAYS = 90;
 
@@ -85,9 +89,13 @@ export async function uncoveredSeconds(db: Db, bookingId: string, driverId: stri
     db.gpsSample.findMany({ where: { driverId, sampledAt: { gte: from, lte: to } }, select: { sampledAt: true }, orderBy: { sampledAt: 'asc' } }),
     db.passengerGpsSample.findMany({ where: { bookingId, sampledAt: { gte: from, lte: to } }, select: { sampledAt: true }, orderBy: { sampledAt: 'asc' } }),
   ]);
-  const ts = [from.getTime(), ...d.map((x) => x.sampledAt.getTime()), ...p.map((x) => x.sampledAt.getTime()), to.getTime()].sort((a, b) => a - b);
+  const pts = [
+    { t: from.getTime(), c: DRIVER_POINT_SEC }, { t: to.getTime(), c: DRIVER_POINT_SEC },
+    ...d.map((x) => ({ t: x.sampledAt.getTime(), c: DRIVER_POINT_SEC })),
+    ...p.map((x) => ({ t: x.sampledAt.getTime(), c: PASSENGER_POINT_SEC })),
+  ].sort((a, b) => a.t - b.t);
   let gap = 0;
-  for (let i = 1; i < ts.length; i++) gap += Math.max(0, (ts[i] - ts[i - 1]) / 1000 - POINT_SPACING_SEC);
+  for (let i = 1; i < pts.length; i++) gap += Math.max(0, (pts[i].t - pts[i - 1].t) / 1000 - Math.max(pts[i].c, pts[i - 1].c));
   return Math.round(gap);
 }
 
@@ -107,16 +115,17 @@ export async function savePassengerRoute(bookingId: string, points: { lat: numbe
   const b = await prisma.booking.findUnique({ where: { id: bookingId }, select: { status: true, routeConsent: true, passengerId: true } });
   if (!b || b.status !== 'IN_PROGRESS') return 'not_active';
   if (!(await routeConsentFor(b))) return 'no_consent';
-  const ok = points.filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng) && Math.abs(x.lat) <= 90 && Math.abs(x.lng) <= 180
+  // At most one point per ~2 minutes is kept, whatever the phone sends (as little as needed).
+  const last = await prisma.passengerGpsSample.findFirst({ where: { bookingId }, orderBy: { sampledAt: 'desc' }, select: { sampledAt: true } });
+  let keepAfter = last ? last.sampledAt.getTime() + (PASSENGER_EVERY_SEC - 20) * 1000 : 0;
+  const ok = [...points].sort((a, b) => a.sampledAt.getTime() - b.sampledAt.getTime()).filter((x) => {
+    if (x.sampledAt.getTime() < keepAfter) return false;
+    keepAfter = x.sampledAt.getTime() + (PASSENGER_EVERY_SEC - 20) * 1000;
+    return true;
+  }).filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng) && Math.abs(x.lat) <= 90 && Math.abs(x.lng) <= 180
     && x.sampledAt.getTime() <= now.getTime() + 60_000 && x.sampledAt.getTime() >= now.getTime() - 6 * 3600_000);
   if (ok.length) await prisma.passengerGpsSample.createMany({ data: ok.map((x) => ({ bookingId, lat: x.lat, lng: x.lng, accuracyM: Math.min(Math.max(0, x.accuracyM), 100_000), sampledAt: x.sampledAt })), skipDuplicates: true });
   return 'ok';
-}
-
-/** The passenger's latest position while the driver's is lost (the passenger's map keeps moving). */
-export async function passengerFix(bookingId: string, now = new Date()): Promise<{ lat: number; lng: number; accuracyM: number; sampledAt: Date } | null> {
-  const p = await prisma.passengerGpsSample.findFirst({ where: { bookingId }, orderBy: { sampledAt: 'desc' }, select: { lat: true, lng: true, accuracyM: true, sampledAt: true, receivedAt: true } });
-  return p && now.getTime() - p.receivedAt.getTime() <= GPS_GAP_AFTER_MS ? p : null;
 }
 
 /** Maintenance: passenger points of rides without a driver gap go a day after the ride; all go after PAX_KEEP_DAYS. */
@@ -131,11 +140,12 @@ export async function purgePassengerRoutes(now = new Date()): Promise<number> {
   return old.count + quiet;
 }
 
-/** «Подтверждать маршрут поездки»: the account's answer wins; a guest answers per ride. null = not asked yet. */
-export async function routeConsentFor(b: { routeConsent: boolean | null; passengerId: string | null }, db: Db = prisma): Promise<boolean | null> {
-  if (!b.passengerId) return b.routeConsent;
+/** «Подтверждать маршрут поездки»: on unless the passenger switched it off in the account (operator 2026-11-30: no
+ *  question — the app already has the phone's location permission; the privacy notice says it). */
+export async function routeConsentFor(b: { routeConsent: boolean | null; passengerId: string | null }, db: Db = prisma): Promise<boolean> {
+  if (!b.passengerId) return b.routeConsent !== false;
   const p = await db.passenger.findUnique({ where: { id: b.passengerId }, select: { routeConsent: true } });
-  return p?.routeConsent ?? b.routeConsent;
+  return (p?.routeConsent ?? b.routeConsent) !== false;
 }
 
 /** The passenger's answer: kept on the account (asked once) and on this ride. */

@@ -70,8 +70,6 @@ export async function trackingView(bookingId: string) {
     freshness: string;
     poorAccuracy: boolean;
     sampledAt: string;
-    /** 'passenger' = the passenger's own phone while the driver's GPS is lost (2026-11-30). */
-    source?: 'driver' | 'passenger';
   };
   let pickupEta: string | null = null;
   let pickupEtaMin: number | null = null;
@@ -132,13 +130,6 @@ export async function trackingView(bookingId: string) {
     }
   }
 
-  // Driver GPS lost on the trip (2026-11-30): the passenger's own phone (with «Подтверждать маршрут поездки») keeps
-  // the car moving on their map — they sit in it.
-  if (booking.status === 'IN_PROGRESS' && active && (!location || location.freshness !== 'fresh')) {
-    const { passengerFix } = await import('@/server/trip-gps');
-    const px = await passengerFix(booking.id);
-    if (px) location = { lat: px.lat, lng: px.lng, freshness: 'fresh', poorAccuracy: poorAccuracy(px.accuracyM), sampledAt: px.sampledAt.toISOString(), source: 'passenger' };
-  }
   const routeConsent = ['ASSIGNED', 'EN_ROUTE', 'ARRIVED', 'IN_PROGRESS'].includes(booking.status)
     ? await (await import('@/server/trip-gps')).routeConsentFor(booking) : null;
 
@@ -196,7 +187,7 @@ export async function trackingView(bookingId: string) {
     fareWording: 'Metered fare estimate — settled with the driver',
     vehicle,
     location,
-    // «Подтверждать маршрут поездки» (2026-11-30): null = ask once; true = send positions during the ride.
+    // «Подтверждать маршрут поездки» (2026-11-30): true = the phone gives a position every ~2 min during the ride.
     routeConsent,
     pickupEta: pickupEta ?? (booking.status === 'EN_ROUTE' || booking.status === 'ASSIGNED' ? 'ETA unavailable' : null),
     pickupEtaMin,

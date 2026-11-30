@@ -193,7 +193,7 @@ describe('M3 trip lifecycle', () => {
     expect((await prisma.driver.findUnique({ where: { id: t.driverId } }))!.available).toBe(true);
   });
 
-  it('driver GPS (operator 2026-11-30): before pickup nothing is handed over; on the trip a 10 s gap is recorded, pushed once and closed; a meter ride nobody covered is priced at the top of the range', async () => {
+  it('driver GPS (operator 2026-11-30): before pickup nothing is handed over; on the trip a 10 s gap is recorded, pushed once and closed; a meter ride nobody covered is priced at the top of the range, without waiting', async () => {
     const t = await assignedBooking('Andreas', 20);
     const age = (driverId: string, ms: number) => prisma.latestDriverLocation.update({ where: { driverId }, data: { sampledAt: new Date(Date.now() - ms), receivedAt: new Date(Date.now() - ms) } });
     await age(t.driverId, 10 * 60 * 1000);
@@ -246,11 +246,11 @@ describe('M3 trip lifecycle', () => {
     } else {
       expect(fare.noGpsCapped).toBe(true);
       const s = await prisma.driverSettlement.findFirstOrThrow({ where: { bookingId: t.bookingId } });
-      expect(s.reportedFinalCents).toBe(fareRangeCents(b0.fareCents!, b0.priceType, b0.fareMinCents)[1] + fare.waitingCents);
+      expect(s.reportedFinalCents).toBe(fareRangeCents(b0.fareCents!, b0.priceType, b0.fareMinCents)[1]); // the top, no waiting
     }
   });
 
-  it('passenger points with consent cover the driver gap: no price change; without consent nothing is stored', async () => {
+  it('passenger points (one per ~2 min, on unless switched off) cover the driver gap; switched off → nothing is stored', async () => {
     const { uncoveredSeconds, savePassengerRoute, setRouteConsent } = await import('@/server/trip-gps');
     const t = await assignedBooking('Maria', 20);
     let rev = t.revision;
@@ -261,10 +261,12 @@ describe('M3 trip lifecycle', () => {
     rev = revOf(await startTrip(t.bookingId, t.driverId, rev, code));
     const from = new Date(Date.now() - 120_000), to = new Date();
     const pts = Array.from({ length: 13 }, (_, i) => ({ lat: 34.68, lng: 33.04, accuracyM: 8, sampledAt: new Date(from.getTime() + i * 10_000) }));
+    await setRouteConsent(t.bookingId, false);
     expect(await savePassengerRoute(t.bookingId, pts)).toBe('no_consent');
     expect(await prisma.passengerGpsSample.count({ where: { bookingId: t.bookingId } })).toBe(0);
     await setRouteConsent(t.bookingId, true);
     expect(await savePassengerRoute(t.bookingId, pts)).toBe('ok');
+    expect(await prisma.passengerGpsSample.count({ where: { bookingId: t.bookingId } })).toBe(2); // 0 s and 100 s of the 13 sent
     await prisma.gpsSample.deleteMany({ where: { driverId: t.driverId, sampledAt: { gte: from } } });
     expect(await uncoveredSeconds(prisma, t.bookingId, t.driverId, from, to)).toBeLessThan(10);
     await prisma.passengerGpsSample.deleteMany({ where: { bookingId: t.bookingId } });

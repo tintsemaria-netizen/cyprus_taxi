@@ -101,12 +101,12 @@ async function finalizeCompletion(
   // no fabricated meter total; the driver settles the metered fare (finalCents stays null).
   const finalCents = isUpfront ? b.fareCents ?? null : null;
   // Driver GPS lost on the trip and nobody's GPS covers it (operator 2026-11-30): a meter ride is priced at the top
-  // of the estimate range (+ waiting) instead of the typed amount. Fixed prices stay as they are.
+  // of the estimate range (without waiting) instead of the typed amount. Fixed prices stay as they are.
   const noGps = await noGpsVerdict(tx, b.id, a.driverId);
   const noGpsCapped = noGps.capped && !isUpfront && b.fareCents != null;
   if (noGpsCapped && b.fareCents != null) {
     const fm = await tx.booking.findUnique({ where: { id: b.id }, select: { fareMinCents: true } });
-    meterCents = fareRangeCents(b.fareCents, priceType, fm?.fareMinCents)[1] + waitingCents;
+    meterCents = fareRangeCents(b.fareCents, priceType, fm?.fareMinCents)[1]; // the top of the range, no waiting (operator 2026-11-30)
   }
   const basis = {
     priceType,

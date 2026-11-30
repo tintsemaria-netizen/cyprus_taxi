@@ -3,13 +3,8 @@ import type en from '../en/track';
 
 const track: Catalog<typeof en> = {
   routeGps: {
-    askTitle: "Potwierdzać trasę przejazdu?",
-    askBody: "Jeśli telefon kierowcy straci połączenie lub GPS, Twój potwierdzi, którędy jechało auto — dla mapy i uczciwej ceny. Tylko w trakcie przejazdu, od wejścia do wysiadki. Pytamy raz; zmienisz to w koncie.",
-    yes: "Tak, potwierdzaj",
-    no: "Nie",
-    byPhone: "Auto pokazane według Twojego telefonu — telefon kierowcy jest bez łączności",
     account: "Potwierdzaj trasę przejazdu",
-    accountHint: "W trakcie przejazdu telefon wysyła lokalizację — używaną tylko, gdy GPS kierowcy zniknie. Usuwana po dobie, jeśli nie była potrzebna.",
+    accountHint: "W trakcie przejazdu, od wejścia do wysiadki, telefon mniej więcej co 2 minuty wysyła lokalizację — używaną tylko, gdy GPS kierowcy zniknie. Usuwana po dobie, jeśli nie była potrzebna.",
   },
   done: {
     toPay: "Do zapłaty",

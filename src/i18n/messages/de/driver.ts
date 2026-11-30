@@ -448,7 +448,7 @@ const driver: Catalog<typeof en> = {
     relRating: "Bewertung der Fahrgäste",
     relRatingHint: "Erwartet: ab {min} (gezählt ab {n} Bewertungen).",
     relGpsOff: "Standort während einer Fahrt aus",
-    relGpsSilent: "Keine Verbindung zum Telefon während einer Fahrt (ab 1 Min.)",
+    relGpsSilent: "Keine Verbindung zum Telefon während einer Fahrt (ab 3 Min.)",
     relGpsHint: "Wird jedes Mal erfasst. Ist die Strecke einer Taxameterfahrt durch kein GPS bestätigt, gilt der obere Wert der Spanne.",
     relGood: "Alles in Ordnung — weiter so!",
     relAttention: "Einige Werte sind rot — IL-Y kann sich bei Ihnen melden.",

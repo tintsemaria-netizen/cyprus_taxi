@@ -448,7 +448,7 @@ const driver: Catalog<typeof en> = {
     relRating: "Note des passagers",
     relRatingHint: "Attendu : {min} ou plus (à partir de {n} notes).",
     relGpsOff: "Localisation coupée pendant une course",
-    relGpsSilent: "Pas de contact avec le téléphone pendant une course (1 min+)",
+    relGpsSilent: "Pas de contact avec le téléphone pendant une course (3 min+)",
     relGpsHint: "Enregistré à chaque fois. Si le trajet d’une course au compteur n’est confirmé par aucun GPS, le prix est le haut de la fourchette.",
     relGood: "Tout va bien — continuez !",
     relAttention: "Certains chiffres sont en rouge — l’équipe IL-Y peut vous contacter.",

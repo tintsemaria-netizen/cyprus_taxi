@@ -3,13 +3,8 @@ import type en from '../en/track';
 
 const track: Catalog<typeof en> = {
   routeGps: {
-    askTitle: "Fahrtstrecke bestätigen?",
-    askBody: "Verliert das Telefon des Fahrers Verbindung oder GPS, bestätigt Ihres, wo das Auto fuhr — für die Karte und einen fairen Preis. Nur während der Fahrt, vom Einsteigen bis zum Aussteigen. Wir fragen einmal; im Konto jederzeit änderbar.",
-    yes: "Ja, bestätigen",
-    no: "Nein",
-    byPhone: "Das Auto wird über Ihr Telefon angezeigt — das Telefon des Fahrers ist nicht erreichbar",
     account: "Fahrtstrecke bestätigen",
-    accountHint: "Während der Fahrt sendet Ihr Telefon den Standort — genutzt nur, wenn das GPS des Fahrers ausfällt. Nach einem Tag gelöscht, wenn es nicht nötig war.",
+    accountHint: "Während der Fahrt, vom Einsteigen bis zum Aussteigen, sendet Ihr Telefon etwa alle 2 Minuten den Standort — genutzt nur, wenn das GPS des Fahrers ausfällt. Nach einem Tag gelöscht, wenn es nicht nötig war.",
   },
   done: {
     toPay: "Zu zahlen",

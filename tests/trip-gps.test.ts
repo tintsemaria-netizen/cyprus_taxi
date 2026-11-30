@@ -12,8 +12,8 @@ describe('trip GPS gaps', () => {
     expect(gapKindNow(now, null, null)).toBe('SILENT');
     expect(gapKindNow(now, now - 30_000, { at: now - 1000, gpsState: 'nofix' })).toBeNull();
   });
-  it('counts rides: location off every time, no contact only from a minute in total', () => {
+  it('counts rides: location off every time, no contact only from three minutes in total', () => {
     const g = (bookingId: string, kind: string, sec: number) => ({ bookingId, driverId: 'd', kind, startedAt: new Date(now - sec * 1000), endedAt: new Date(now) });
-    expect(gpsRideCounts([g('a', 'OFF', 12), g('a', 'OFF', 20), g('b', 'SILENT', 30), g('b', 'SILENT', 35), g('c', 'SILENT', 15)], now)).toEqual({ off: 1, silent: 1 });
+    expect(gpsRideCounts([g('a', 'OFF', 12), g('a', 'OFF', 20), g('b', 'SILENT', 100), g('b', 'SILENT', 90), g('c', 'SILENT', 170)], now)).toEqual({ off: 1, silent: 1 });
   });
 });

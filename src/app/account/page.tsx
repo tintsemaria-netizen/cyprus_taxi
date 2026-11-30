@@ -205,20 +205,21 @@ function Receipts() {
   );
 }
 
-// «Подтверждать маршрут поездки» (2026-11-30): the answer to the one-time question, changeable here.
+// «Подтверждать маршрут поездки» (2026-11-30): on by default (no question), can be switched off here.
 function RouteConsentSetting() {
   const { t } = useT();
   const [on, setOn] = useState<boolean | null | undefined>(undefined);
   useEffect(() => { api<{ on: boolean | null }>('/passenger/route-consent').then((r) => setOn(r.on)).catch(() => setOn(null)); }, []);
   if (on === undefined) return <p className="text-sm text-muted">{t('common.loading')}</p>;
+  const isOn = on !== false;
   const set = async (v: boolean) => { const prev = on; setOn(v); try { await api('/passenger/route-consent', { method: 'PATCH', body: { on: v } }); } catch { setOn(prev); } };
   return (
     <div className="space-y-2" data-testid="route-consent">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm">{t('track.routeGps.account')}</span>
-        <button type="button" role="switch" aria-checked={!!on} onClick={() => void set(!on)} data-testid="route-consent-switch"
-          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-edge-strong'}`}>
-          <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? 'start-[22px]' : 'start-0.5'}`} />
+        <button type="button" role="switch" aria-checked={isOn} onClick={() => void set(!isOn)} data-testid="route-consent-switch"
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${isOn ? 'bg-accent' : 'bg-edge-strong'}`}>
+          <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${isOn ? 'start-[22px]' : 'start-0.5'}`} />
         </button>
       </div>
       <p className="text-xs text-muted">{t('track.routeGps.accountHint')}</p>

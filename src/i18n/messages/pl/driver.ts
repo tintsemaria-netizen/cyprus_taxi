@@ -448,7 +448,7 @@ const driver: Catalog<typeof en> = {
     relRating: "Ocena pasażerów",
     relRatingHint: "Oczekiwane: od {min} (liczone od {n} ocen).",
     relGpsOff: "Lokalizacja wyłączona w trakcie przejazdu",
-    relGpsSilent: "Brak kontaktu z telefonem w trakcie przejazdu (od 1 min)",
+    relGpsSilent: "Brak kontaktu z telefonem w trakcie przejazdu (od 3 min)",
     relGpsHint: "Zapisywane za każdym razem. Jeśli trasy przejazdu z taksometrem nie potwierdza żaden GPS, cena to górna granica widełek.",
     relGood: "Wszystko w porządku — tak trzymaj!",
     relAttention: "Niektóre liczby są na czerwono — zespół IL-Y może się z Tobą skontaktować.",

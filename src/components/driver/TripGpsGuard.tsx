@@ -1,11 +1,10 @@
 'use client';
 
 // Driver GPS on a ride (operator 2026-11-30): a heartbeat every 5 s so the office can tell «location off» from
-// «no contact with the phone», and a full-screen reminder when location is off during the ride.
-import { useEffect, useRef, useState } from 'react';
+// «no contact with the phone», and a full-screen reminder (silent, operator 2026-11-30) when location is off during the ride.
+import { useEffect, useState } from 'react';
 import { api } from '@/lib/api-client';
 import { useT } from '@/i18n/I18nProvider';
-import { playOfferChime } from '@/lib/driver-alerts';
 
 export type GpsPulseState = 'ok' | 'off' | 'nofix';
 
@@ -29,11 +28,9 @@ export function GpsOffSheet({ show, onRetry }: { show: boolean; onRetry: () => v
   const { t } = useT();
   const [hiddenAt, setHiddenAt] = useState<number | null>(null);
   const [, tick] = useState(0);
-  const rang = useRef(false);
-  useEffect(() => { if (!show) { setHiddenAt(null); rang.current = false; } }, [show]);
+  useEffect(() => { if (!show) setHiddenAt(null); }, [show]);
   useEffect(() => { if (hiddenAt == null) return; const x = setTimeout(() => { setHiddenAt(null); tick((n) => n + 1); }, 30_000); return () => clearTimeout(x); }, [hiddenAt]);
   const open = show && hiddenAt == null;
-  useEffect(() => { if (open && !rang.current) { rang.current = true; playOfferChime(); } if (!open) rang.current = false; }, [open]);
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setHiddenAt(Date.now()); };

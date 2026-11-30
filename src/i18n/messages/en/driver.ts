@@ -445,7 +445,7 @@ const driver = {
     relRating: "Passenger rating",
     relRatingHint: "Expected: {min} or more (counted from {n} ratings).",
     relGpsOff: "Location turned off on a ride",
-    relGpsSilent: "No contact with the phone on a ride (1 min+)",
+    relGpsSilent: "No contact with the phone on a ride (3 min+)",
     relGpsHint: "Recorded every time. If a meter ride's route is not confirmed by anyone's GPS, the price is the top of the range.",
     relGood: "All good — keep it up!",
     relAttention: "Some figures are red — IL-Y staff may contact you.",
