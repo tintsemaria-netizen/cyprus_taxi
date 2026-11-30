@@ -157,6 +157,10 @@ const staff = {
   zoneMap: { close: "Close", saveFirst: "There are unsaved changes — save them first or press «Cancel».", discard: "Discard the unsaved changes?",menu: "Menu", info: "Info", hide: "Hide the panel", show: "Show the panel"},
   confirm: { on: "Switch on «{name}»?", off: "Switch off «{name}»?", activate: "Activate «{name}»?", deactivate: "Deactivate «{name}»?" },
   noGo: {
+    groupOn: 'All on',
+    groupOff: 'All off',
+    groupOnAsk: 'Switch on all zones of «{group}» ({n})? They apply to orders at once.',
+    groupOffAsk: 'Switch off all zones of «{group}» ({n})?',
     group_uk: 'British bases',
     group_cy: 'Cyprus National Guard',
     group_tr: 'Turkish army',
