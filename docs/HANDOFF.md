@@ -3594,3 +3594,14 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   Switched-off zones lose their map label once a list holds more than 20 zones.
 - Evidence: tsc clean; vitest 559/561 in the full run (cars.db flaky, 6/6 alone); live health ready, group testid in
   the live admin chunk. Not checked: 320×480 view of the grouped list.
+
+## 2026-11-30 — e-mail queue + no-go group switch (merges 496cf618, 39620c5c, deployed)
+- Receipts: while RESEND_API_KEY/EMAIL_FROM are missing, per-ride receipts and digests are not queued and any
+  PENDING/RETRY rows are SKIPPED 'no provider' (operator decision 2026-11-24); «send» → 503 EMAIL_OFF; receipt and
+  /account Receipts say «not connected yet» (rides.receipt.emailOff, 8 langs). Operator has NO server access yet —
+  Resend key + DNS still to do (steps given in chat: Resend add domain il-y.taxi + Cloudflare Domain Connect,
+  3 lines in deploy/.env.production, sudo scripts/deploy.sh).
+- No-go groups: «Вкл. все / Выкл. все» per group (PATCH /api/v1/admin/no-go {ids, active}, NOGO only, audit
+  NO_GO_ZONES_BULK). Test tests/nogo-bulk.db.test.ts. Checked 1280 and 320×480 screenshots.
+- Evidence: tsc clean; vitest 565/567 (applications.db flaky, 15/15 alone); live chunks carry nogo-group-on- and
+  receipts-email-off.
