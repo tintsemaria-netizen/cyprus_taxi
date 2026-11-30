@@ -3633,3 +3633,9 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   silent «Включите геолокацию» sheet (backdrop/Escape hides, back after 30 s).
 - Evidence: vitest 569/570 (1 skipped), tsc clean; live: health ready, /driver/pulse 401 (route exists), sw.js has
   drv.gpsSilent, driver chunk has gps-off-sheet. Not checked: real phones; the account switch screen.
+
+## 2026-11-30 — live demo mode off (merge fda35be9, deployed)
+- docker-compose.yml fixes DEMO_MODE "false" for the live stack (the server's deploy/.env.production value is ignored);
+  demo stays for local dev/tests (.env.example, /tmp/dev.env). Effect on live: no fixture places / straight-line route
+  fallback when Google or the own address base fail (honest «unavailable»), readiness «demo» item green, seed refuses.
+- Verified live: health ready; /api/v1/public/config demoMode=false; address search still answers from the own base.
