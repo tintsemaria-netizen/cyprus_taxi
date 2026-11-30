@@ -48,7 +48,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   // Fleets and accounts (2026-11-30, operator): a driver joins a fleet only by the owner's invitation (a new account);
   // taking him out closes his fleet account and starts a new application «for himself» with his documents.
   if (parsed.data.fleetId !== undefined && parsed.data.fleetId !== driver.fleetId) {
-    if (parsed.data.fleetId) return apiError(409, 'USE_INVITE', 'A driver joins a fleet by the owner\'s invitation.');
+    // The admin may put a driver into a fleet himself too (2026-11-30, operator) — one not in a fleet now.
+    if (parsed.data.fleetId) {
+      if (driver.fleetId) return apiError(409, 'IN_FLEET', 'Take the driver out of his fleet first.');
+      await prisma.driver.update({ where: { id }, data: { fleetId: parsed.data.fleetId } });
+      await prisma.auditEvent.create({ data: { actorId: ctx.user.id, actorRole: 'ADMIN', action: 'DRIVER_FLEET_SET', target: id, detail: parsed.data.fleetId } });
+      return apiOk({ ok: true });
+    }
     const { leaveFleet } = await import('@/server/fleet-join');
     const r = await leaveFleet(id, ctx.user.id);
     if ('error' in r) return apiError(409, r.error ?? 'CONFLICT', r.error === 'ON_TRIP' ? 'The driver is on a trip — try after it ends.' : 'Not in a fleet.');

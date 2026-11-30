@@ -65,9 +65,8 @@ describe('fleet owner', () => {
     // Same login twice → conflict.
     expect((await adminFleets.POST(req('/admin/fleets', { method: 'POST', body: { name: 'X', login: ownerLogin, displayName: 'Y' } }))).status).toBe(409);
 
-    // A driver joins a fleet only by the owner's invitation (2026-11-30): the admin cannot put him in directly.
-    expect((await adminDriver.PATCH(req(`/admin/drivers/${maria.id}`, { method: 'PATCH', body: { fleetId } }), P({ id: maria.id }))).status).toBe(409);
-    await prisma.driver.update({ where: { id: maria.id }, data: { fleetId } });
+    // The admin puts a driver into a fleet himself (2026-11-30: as well as the owner's invitation).
+    expect((await adminDriver.PATCH(req(`/admin/drivers/${maria.id}`, { method: 'PATCH', body: { fleetId } }), P({ id: maria.id }))).status).toBe(200);
     expect((await adminDriver.PATCH(req(`/admin/drivers/${andreas.id}`, { method: 'PATCH', body: { fleetId: 'no-such-fleet' } }), P({ id: andreas.id }))).status).toBe(422);
     if (mariaCar) expect((await adminVehicle.PATCH(req(`/admin/vehicles/${mariaCar}`, { method: 'PATCH', body: { fleetId } }), P({ id: mariaCar }))).status).toBe(200);
     const list = await body(await adminFleets.GET());

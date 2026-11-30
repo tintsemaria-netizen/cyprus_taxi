@@ -121,7 +121,7 @@ const staff = {
     resetPw: 'Reset password',
     empty: 'No drivers yet.',
     fleet: 'Fleet',
-    leave: 'take out of the fleet', leaveHint: 'A driver joins a fleet only by the owner\'s invitation.',
+    leave: 'take out of the fleet', leaveHint: 'Taking out closes his fleet account. The admin or the owner (by invitation) puts a driver into a fleet.', toFleet: 'Into a fleet…',
     leaveConfirm: 'Take {name} out of the fleet «{fleet}»? His fleet account closes (its trips and reports stay with the fleet). To work for himself he signs in with his phone: his documents are already carried over, he adds his car — and you check everything again.',
     leftFleet: '{name}: the fleet account is closed; a new application «for himself» is started with his documents.', leaveOnTrip: 'The driver is with a passenger now — try after the trip.',
     noFleet: 'No fleet (IL-Y)',
@@ -135,7 +135,7 @@ const staff = {
   },
   fleets: {
     title: 'Fleets',
-    sub: 'The fleet owner sees his drivers\' reports (hours, km, done / not done, earnings), his cars and card payouts. He invites his drivers himself — by phone number; a driver brings only his own documents. A driver can own a fleet too: he keeps working and «My fleet» appears in his menu. Add cars to a fleet on «Vehicles»; take a driver out of a fleet on «Drivers» (his fleet account closes).',
+    sub: 'The fleet owner sees his drivers\' reports (hours, km, done / not done, earnings), his cars and card payouts. He invites his drivers himself — by phone number (or the admin puts a driver into a fleet on «Drivers»); a driver brings only his own documents. A driver can own a fleet too: he keeps working and «My fleet» appears in his menu. Add cars to a fleet on «Vehicles»; take a driver out of a fleet on «Drivers» (his fleet account closes).',
     name: 'Fleet name',
     login: 'owner login',
     displayName: 'Owner name',
@@ -152,7 +152,7 @@ const staff = {
   },
   // «Выплаты картой» (2026-11-30): the fleet owner's card money.
   fleetInv: {
-    title: 'Invite a driver', hint: 'A driver joins your fleet only by your invitation. He brings only his own documents: ID, driving licence and taxi licence. The cars, their papers and the IBAN are yours.',
+    title: 'Invite a driver', hint: 'A driver joins your fleet by your invitation (or the IL-Y admin adds him). He brings only his own documents: ID, driving licence and taxi licence. The cars, their papers and the IBAN are yours.',
     phone: 'Driver\'s phone', send: 'Create the invitation', link: 'Send this link to the driver (WhatsApp, Viber, SMS). It works for 14 days and only for this number:',
     copy: 'Copy link', copied: 'Copied', share: 'Send', list: 'Invitations', none: 'No invitations yet.', cancel: 'Cancel',
     badPhone: 'Enter the full number with the country code (+357…).', already: 'This driver is already in your fleet.',
@@ -177,7 +177,6 @@ const staff = {
     payToAdmin: 'The owner\'s IBAN', noIban: 'The owner has not entered an IBAN yet.',
   },
   fleet: {
-    closed: 'account closed',
     title: 'My fleet',
     drivers: 'Drivers',
     vehicles: 'Cars',

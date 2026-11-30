@@ -10,7 +10,9 @@ export async function GET() {
   const ctx = await requireFleetOwner();
   if (!isFleetCtx(ctx)) return ctx.error === 401 ? Errors.unauthorized() : Errors.forbidden();
   const drivers = await prisma.driver.findMany({
-    where: { fleetId: ctx.fleet.id },
+    // Only his current drivers (2026-11-30, operator): a closed account is not listed; its data shows only in his old
+    // trips and reports (payouts, figures for past periods).
+    where: { fleetId: ctx.fleet.id, active: true },
     include: { user: true, bindings: { where: { endedAt: null }, include: { vehicle: true } } },
     orderBy: { createdAt: 'asc' },
   });

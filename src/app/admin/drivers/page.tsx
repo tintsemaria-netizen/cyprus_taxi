@@ -11,7 +11,7 @@ import { useDocAttention, withDocsFirst, DocAttentionLines } from '@/components/
 export const dynamic = 'force-dynamic';
 
 interface DriverRow { id: string; login: string; publicName: string; phone: string; active: boolean; onDuty: boolean; available: boolean; fleetId: string | null; vehicle: { plate: string; label: string } | null; }
-interface FleetRow { id: string; name: string }
+interface FleetRow { id: string; name: string; active?: boolean }
 interface VehicleRow { id: string; plate: string; make: string; model: string; active: boolean; }
 
 export default function Page() {
@@ -69,6 +69,13 @@ function Drivers() {
   }
   // Taking a driver out of his fleet (2026-11-30, operator) closes his fleet account; he continues «for himself» with a
   // new one by his phone. Joining a fleet is only by the owner's invitation.
+  // The admin may also put a driver who is in no fleet into one himself (2026-11-30, operator).
+  async function setFleet(d: DriverRow, fleetId: string) {
+    if (!fleetId) return;
+    setMsg(null);
+    try { await api(`/admin/drivers/${d.id}`, { method: 'PATCH', body: { fleetId } }); await load(); }
+    catch (e) { if (e instanceof ApiRequestError) setMsg(e.body.message); }
+  }
   async function leaveFleet(d: DriverRow, fleetName: string) {
     if (!window.confirm(t('staff.drivers.leaveConfirm', { name: d.publicName, fleet: fleetName }))) return;
     setMsg(null);
@@ -118,6 +125,12 @@ function Drivers() {
             {d.fleetId && d.active && (() => { const fl = fleets.find((f) => f.id === d.fleetId)?.name ?? '—'; return (
               <button type="button" className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => void leaveFleet(d, fl)} data-testid={`driver-leave-${d.login}`} title={t('staff.drivers.leaveHint')}>🏢 {fl} · {t('staff.drivers.leave')}</button>
             ); })()}
+            {!d.fleetId && d.active && fleets.length > 0 && (
+              <select className="field !min-h-0 !w-auto !py-1.5 text-xs" value="" onChange={(e) => void setFleet(d, e.target.value)} aria-label={t('staff.drivers.fleet')} data-testid={`driver-fleet-${d.login}`}>
+                <option value="">{t('staff.drivers.toFleet')}</option>
+                {fleets.filter((f) => f.active !== false).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            )}
             <button className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => resetPw(d)}>{t('staff.drivers.resetPw')}</button>
             <button className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => { if (window.confirm(t(d.active ? 'staff.confirm.deactivate' : 'staff.confirm.activate', { name: d.publicName }))) void toggleActive(d); }}>{d.active ? t('staff.deactivate') : t('staff.activate')}</button>
           </div>

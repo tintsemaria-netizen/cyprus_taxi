@@ -64,9 +64,7 @@ function Fleet({ me }: { me: Me }) {
             <DocAttentionLines items={drvAll[d.id]} owner />
             <div className="flex items-center justify-between gap-2">
               <div className="min-w-0 font-medium">{d.publicName} <span className="text-xs text-muted">@{d.login}</span></div>
-              {/* A closed account (2026-11-30: he left the fleet) stays here with its trips and reports. */}
-              {d.active ? <span className={`chip shrink-0 ${d.onDuty ? '!text-accent' : ''}`}>{d.onDuty ? t('staff.drivers.onDuty') : t('staff.drivers.off')}</span>
-                : <span className="chip shrink-0 !text-muted">{t('staff.fleet.closed')}</span>}
+              <span className={`chip shrink-0 ${d.onDuty ? '!text-accent' : ''}`}>{d.onDuty ? t('staff.drivers.onDuty') : t('staff.drivers.off')}</span>
             </div>
             <div className="text-xs text-muted">{d.phone} · {d.vehicle ? `${d.vehicle.label} (${d.vehicle.plate})` : t('staff.drivers.noVehicle')}</div>
             <DriverFiguresLine f={figs[d.id]} />
