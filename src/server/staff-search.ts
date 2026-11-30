@@ -8,7 +8,7 @@ export { latinVariants };
 
 export type SearchRole = 'ADMIN' | 'DISPATCHER';
 export interface SearchHit {
-  kind: 'booking' | 'driver' | 'passenger' | 'vehicle' | 'fleet' | 'application' | 'zone';
+  kind: 'booking' | 'driver' | 'passenger' | 'vehicle' | 'fleet' | 'application' | 'zone' | 'ticket' | 'news' | 'staff';
   id: string;
   title: string;
   sub: string | null;
@@ -151,6 +151,31 @@ export async function staffSearch(role: SearchRole, rawQ: string, owner = false,
       ...fixed.map((z) => ({ kind: 'zone' as const, id: z.id, title: z.name, sub: 'FIXED', status: null, at: null, href: '/admin/fixed-prices' })),
       ...mins.map((z) => ({ kind: 'zone' as const, id: z.id, title: z.name, sub: 'MIN', status: null, at: null, href: '/admin/min-fares' })),
     ]);
+
+    // «Лупа находит всё» (2026-11-30, operator): tickets (number «#12», the item, any message), announcements (subject or
+    // text) and — the superadmin only — staff members (login or name).
+    const num = /^#?\d{1,7}$/.test(q.trim()) ? Number(q.trim().replace('#', '')) : null;
+    const [tickets, news, staff] = await Promise.all([
+      !want('ticket') ? none : prisma.supportTicket.findMany({
+        where: { OR: [...(num != null ? [{ number: num }] : []), ...anyIns(vs, (v) => ({ itemWhat: ins(v) })), ...anyIns(vs, (v) => ({ messages: { some: { body: ins(v) } } }))] },
+        orderBy: [{ lastMessageAt: 'desc' }, { id: 'asc' }], skip: off, take: TAKE + 1,
+        select: { id: true, number: true, kind: true, status: true, itemWhat: true, openedBy: true, lastMessageAt: true, messages: { orderBy: { createdAt: 'asc' }, take: 1, where: { internal: false }, select: { body: true } } },
+      }),
+      !want('news') ? none : prisma.driverNews.findMany({
+        where: { OR: [...anyIns(vs, (v) => ({ title: ins(v) })), ...anyIns(vs, (v) => ({ body: ins(v) }))] },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], skip: off, take: TAKE + 1, select: { id: true, title: true, body: true, createdAt: true },
+      }),
+      !want('staff') || !owner ? none : prisma.staffUser.findMany({
+        where: { role: { in: ['ADMIN', 'DISPATCHER', 'ACCOUNTANT'] }, OR: [{ login: ins(q) }, ...anyIns(vs, (v) => ({ displayName: ins(v) }))] },
+        orderBy: [{ displayName: 'asc' }, { id: 'asc' }], skip: off, take: TAKE + 1, select: { id: true, login: true, displayName: true, role: true, isOwner: true, active: true },
+      }),
+    ]);
+    push('ticket', tickets.map((x) => ({
+      kind: 'ticket', id: x.id, title: `#${x.number} · ${x.itemWhat ?? x.messages[0]?.body?.slice(0, 60) ?? x.kind}`, sub: `${x.kind} · ${x.openedBy}`,
+      status: `T_${x.status}`, at: x.lastMessageAt.toISOString(), href: `/admin/tickets/${x.id}`,
+    })));
+    push('news', news.map((x) => ({ kind: 'news', id: x.id, title: x.title, sub: x.body.slice(0, 80), status: null, at: x.createdAt.toISOString(), href: '/admin/news' })));
+    push('staff', staff.map((x) => ({ kind: 'staff', id: x.id, title: x.displayName, sub: `@${x.login} · ${x.isOwner ? 'OWNER' : x.role}`, status: x.active ? null : 'INACTIVE', at: null, href: '/admin/staff' })));
   }
   return { q, groups };
 }

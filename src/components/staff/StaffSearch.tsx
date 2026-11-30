@@ -57,7 +57,7 @@ const readRecent = (): string[] => { try { return JSON.parse(localStorage.getIte
 const saveRecent = (q: string) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([q, ...readRecent().filter((x) => x !== q)].slice(0, 5))); } catch { /* private mode */ } };
 
 const ICON: Record<SearchHit['kind'] | 'page', string> = {
-  booking: '🧾', driver: '👤', passenger: '🙋', vehicle: '🚗', fleet: '🏢', application: '📝', zone: '📍', page: '☰',
+  booking: '🧾', driver: '👤', passenger: '🙋', vehicle: '🚗', fleet: '🏢', application: '📝', zone: '📍', page: '☰', ticket: '✉️', news: '📢', staff: '🧑‍💼',
 };
 
 export function StaffSearchButton({ pages, tools }: { pages: SearchPage[]; tools: SearchTool[] }) {
@@ -162,7 +162,7 @@ function SearchWindow({ pages, tools, onClose }: { pages: SearchPage[]; tools: S
 
   // Results by kind as tabs (2026-11-29, operator): a row of buttons «Заказы 6 · Водители 3 · Клиенты 1 …» under the
   // field, one kind shown at a time, so nothing has to be scrolled past. People come first, then orders.
-  const ORDER: (SearchHit['kind'] | 'tool' | 'page')[] = ['tool', 'driver', 'passenger', 'booking', 'vehicle', 'fleet', 'application', 'zone', 'page'];
+  const ORDER: (SearchHit['kind'] | 'tool' | 'page')[] = ['tool', 'driver', 'passenger', 'booking', 'vehicle', 'fleet', 'application', 'ticket', 'news', 'staff', 'zone', 'page'];
   const sections = ORDER.flatMap((k): { key: string; label: string; n: number; more?: boolean; rows: React.ReactNode[] }[] => {
     if (k === 'tool') return toolHits.length ? [{ key: k, label: t('staff.search.tools'), n: toolHits.length,
       rows: toolHits.map((x) => row(`t-${x.label}`, '🛠', t(x.label), x.note ? t(x.note) : pageName(x.href), null, x.href, 'search-hit-tool', x.note ? undefined : t(x.find ?? x.label))) }] : [];
@@ -171,7 +171,7 @@ function SearchWindow({ pages, tools, onClose }: { pages: SearchPage[]; tools: S
     const g = res?.groups.find((x) => x.kind === k);
     return g ? [{ key: k, label: t(`staff.search.g.${k}` as MsgKey), n: g.hits.length, more: g.more,
       rows: g.hits.map((h) => row(`${k}-${h.id}`, ICON[h.kind], h.title,
-        [h.kind === 'zone' && h.sub ? t(`staff.search.zone.${h.sub}` as MsgKey) : h.sub, h.at ? when(h.at) : null].filter(Boolean).join(' · ') || null,
+        [h.kind === 'zone' && h.sub ? t(`staff.search.zone.${h.sub}` as MsgKey) : h.kind === 'ticket' && h.sub ? `${t(`staff.tickets.kind.${h.sub.split(' · ')[0]}` as MsgKey)} · ${t(`staff.tickets.by.${h.sub.split(' · ')[1]}` as MsgKey)}` : h.kind === 'staff' && h.sub ? h.sub.replace(/ · (\w+)$/, (_m, r: string) => ` · ${t(`staff.role.${r}` as MsgKey)}`) : h.sub, h.at ? when(h.at) : null].filter(Boolean).join(' · ') || null,
         status(h), h.href, `search-hit-${h.kind}`)) }] : [];
   });
   const cur = sections.find((x) => x.key === tab) ?? sections[0];

@@ -115,4 +115,21 @@ describe('staff search', () => {
     const r = await staffSearch('DISPATCHER', b.reference.toLowerCase());
     expect(r.groups.find((g) => g.kind === 'booking')?.hits.map((h) => h.id)).toContain(b.id);
   });
+
+  it('finds a request by #number or text, an announcement, and staff only for the superadmin (2026-11-30)', async () => {
+    const RUN = String(Date.now()).slice(-7);
+    const t = await prisma.supportTicket.create({ data: { kind: 'LOST_ITEM', openedBy: 'PASSENGER', itemWhat: `Zontik${RUN}` } });
+    const n = await prisma.driverNews.create({ data: { title: `Newstitle${RUN}`, body: 'b', audience: 'ALL', createdById: (await prisma.staffUser.findFirstOrThrow({ where: { login: 'admin' } })).id } });
+    try {
+      expect((await staffSearch('ADMIN', `#${t.number}`)).groups.find((g) => g.kind === 'ticket')?.hits.map((h) => h.id)).toContain(t.id);
+      expect((await staffSearch('ADMIN', `zontik${RUN}`)).groups.find((g) => g.kind === 'ticket')?.hits[0]).toMatchObject({ href: `/admin/tickets/${t.id}`, status: 'T_NEW' });
+      expect((await staffSearch('ADMIN', `newstitle${RUN}`)).groups.find((g) => g.kind === 'news')?.hits.map((h) => h.id)).toContain(n.id);
+      expect((await staffSearch('ADMIN', 'admin', false)).groups.map((g) => g.kind)).not.toContain('staff');
+      expect((await staffSearch('ADMIN', 'admin', true)).groups.map((g) => g.kind)).toContain('staff');
+      expect((await staffSearch('DISPATCHER', `#${t.number}`)).groups.map((g) => g.kind)).not.toContain('ticket');
+    } finally {
+      await prisma.supportTicket.delete({ where: { id: t.id } });
+      await prisma.driverNews.delete({ where: { id: n.id } });
+    }
+  });
 });

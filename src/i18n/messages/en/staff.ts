@@ -763,7 +763,7 @@ const staff = {
     st: { ACTIVE: 'active', SUPERSEDED: 'was active', REJECTED: 'rejected' },
   },
   search: {
-    tool: { inFleet: 'In the fleet: «Card payouts»', addAccountant: 'Create an accountant login',
+    tool: { appReview: "Review a driver application", viewAs: "See through the driver's eyes", blockDriver: "Block a driver", writeDriver: "Write to a driver", driverReport: "Driver report: earnings, hours, km", driverStatement: "Driver monthly statement (PDF)", driverDocs: "Driver documents and expiry dates", driverTrips: "Driver trips", carDocs: "Car documents: insurance, taxi licence", blockPax: "Block a client", paxRides: "Client trips", tickets: "Client and driver requests", ticketReply: "Reply to a request", ticketAssign: "Assign a request", ticketNote: "Internal note on a request", newsSend: "Send an announcement to drivers", newsRead: "Who read an announcement", analytics: "Analytics: orders, refusals, pickup time", reliability: "Driver reliability: refusals, GPS, rating", alerts: "System alerts and failed e-mails", fixedPrices: "Fixed prices (airport, zones)", minFares: "Minimum fare by zone", noGo: "No-go zones", pickupPoints: "Pickup points", stands: "Taxi stands with a queue", changes: "Admins' change log", accIncome: "Add income", accExpense: "Add an expense", accRecurring: "Recurring payment", accExport: "Export for the accountant (Excel)", accProfit: "Income, expenses, profit, tax", dispPhones: "Phone numbers for the dispatcher", tariffApprove: "Approve a tariff", fleetIban: "Fleet IBAN", fleetOwnerPw: "Reset the fleet owner's password", fleetOff: "Switch a fleet off", notify: "Notifications on the phone", preorders: "Pre-bookings", assignOverride: "Assign an order by hand", inDriver: "In the driver card (Drivers)", inTicket: "In a request (Requests)", inFleet: 'In the fleet: «Card payouts»', addAccountant: 'Create an accountant login',
       shareDiscount: 'Co-rider discount, %', shareNoShow: 'Co-rider pair no-show, €',
       bind: 'Bind a car to a driver', driverPw: 'Reset a driver password', addCar: 'Add a car', paxPw: 'Reset a client password',
       addStaff: 'Add a staff member', staffMfa: 'Reset staff 2FA', staffOff: 'Turn off staff access', findOrder: 'Find an order by number or phone', carsMap: 'Map of cars on duty',
@@ -771,10 +771,10 @@ const staff = {
     },
     tools: 'Tools', toolsOnly: 'Start with «>» to search tools only.',
     open: 'Search', placeholder: 'Order no., address, name, phone, plate…',
-    hint: 'Search everything: order number (CY-…), address, passenger or driver name, last phone digits, car plate, fleet, territory or a menu page.',
+    hint: 'Search everything: order number (CY-…), address, passenger or driver name, last phone digits, car plate, fleet, application, request (#number or text), announcement, territory, menu page and any tool — e.g. «payouts», «block», «tariff».',
     more: 'Show more', recent: 'Recent', none: 'Nothing found for «{q}».',
-    g: { page: 'Menu', booking: 'Orders', driver: 'Drivers', passenger: 'Clients', vehicle: 'Cars', fleet: 'Fleets', application: 'Applications', zone: 'Territories and zones' },
-    st: { ON_DUTY: 'on duty', OFF_DUTY: 'off duty', INACTIVE: 'inactive' },
+    g: { page: 'Menu', booking: 'Orders', driver: 'Drivers', passenger: 'Clients', vehicle: 'Cars', fleet: 'Fleets', application: 'Applications', zone: 'Territories and zones', ticket: 'Requests', news: 'Announcements', staff: 'Staff' },
+    st: { ON_DUTY: 'on duty', OFF_DUTY: 'off duty', INACTIVE: 'inactive', T_NEW: 'new', T_IN_PROGRESS: 'in progress', T_RESOLVED: 'resolved' },
     zone: { NOGO: 'No-go zone', POINT: 'Territory', STAND: 'Queue stand', FIXED: 'Fixed price', MIN: 'Pre-booking minimum' },
   },
 };

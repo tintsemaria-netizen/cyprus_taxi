@@ -19,4 +19,20 @@ describe('search tools', () => {
       expect(typeof get(en, k), `en ${k}`).toBe('string');
     }
   });
+  // «Лупа находит все инструменты» (2026-11-30, operator): every admin page has its tools in the search.
+  it('every admin / dispatch page is reachable from a tool', async () => {
+    const { readdirSync, statSync } = await import('node:fs');
+    const pages: string[] = [];
+    const walk = (dir: string, url: string) => {
+      for (const n of readdirSync(dir)) {
+        const p = `${dir}/${n}`;
+        if (!statSync(p).isDirectory()) { if (n === 'page.tsx' && !url.includes('[')) pages.push(url || '/'); continue; }
+        walk(p, n.startsWith('(') ? url : `${url}/${n}`);
+      }
+    };
+    walk('src/app/admin', '/admin');
+    walk('src/app/dispatch', '/dispatch');
+    const hrefs = new Set(SEARCH_TOOLS.map((x) => x.href));
+    expect(pages.filter((p) => !hrefs.has(p))).toEqual([]);
+  });
 });
