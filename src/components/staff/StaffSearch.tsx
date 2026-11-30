@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '@/lib/api-client';
 import { useT, type MsgKey } from '@/i18n/I18nProvider';
 import { INTL_TAG } from '@/i18n/config';
@@ -76,7 +77,9 @@ export function StaffSearchButton({ pages, tools }: { pages: SearchPage[]; tools
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink hover:bg-elevated">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
       </button>
-      {open && <SearchWindow pages={pages} tools={tools} onClose={() => setOpen(false)} />}
+      {/* In a portal on <body> (2026-11-30): inside the blurred top bar a «fixed» window was cut to the bar on a
+          computer screen and the page behind was not darkened. */}
+      {open && createPortal(<SearchWindow pages={pages} tools={tools} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
