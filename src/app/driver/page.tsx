@@ -28,7 +28,7 @@ import { DriverHomeMap } from '@/components/driver/DriverHomeMap';
 import { DriverDocs, useSlotName } from '@/components/driver/DriverDocs';
 import { MyCars } from '@/components/driver/MyCars';
 import { MyDataSection, OrderSoundSetting, ReliabilityCard } from '@/components/driver/DriverProfileParts';
-import { unlockOfferSound, playOfferChime, vibrateOffer, keepScreenOn } from '@/lib/driver-alerts';
+import { unlockOfferSound, playOfferChime, startOfferRing, stopOfferRing, vibrateOffer, keepScreenOn } from '@/lib/driver-alerts';
 import { autoOpenNav, readNavPrefs, writeNavPrefs, type NavPrefs } from '@/lib/nav-app';
 import { formatFlight } from '@/lib/flight';
 import { useT, useLocale, MsgKey } from '@/i18n/I18nProvider';
@@ -355,7 +355,7 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
     return keepScreenOn();
   }, [data?.onDuty]);
 
-  // Ring + vibrate for a new offer, repeating every 2 s until it is answered or expires.
+  // Ring + vibrate for a new offer until it is answered or expires.
   const offerId = offer?.offerId ?? null;
   // A new offer jumps over whatever the driver is looking at (2026-11-15): back to the main
   // screen (other tabs, profile pages, an open order detail are left) so the offer card is on top.
@@ -365,10 +365,10 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
   }, [offerId]);
   useEffect(() => {
     if (!offerId) return;
-    const ring = () => { playOfferChime(); vibrateOffer(); };
-    ring();
-    const t = setInterval(ring, 2000);
-    return () => clearInterval(t);
+    // The melody loops on its own (2026-11-30); vibration every 2 s as before.
+    startOfferRing(); vibrateOffer();
+    const t = setInterval(vibrateOffer, 2000);
+    return () => { clearInterval(t); stopOfferRing(); };
   }, [offerId]);
 
   // Clock for countdowns/meters: offer, pickup waiting, and paid waiting at the stop (2026-11-15).

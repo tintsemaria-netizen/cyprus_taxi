@@ -447,7 +447,7 @@ const driver: Catalog<typeof en> = {
     relGoodStaff: "كل شيء ضمن المعدل.",
     emailCodeSubject: "IL-Y: رمز تغيير البريد الإلكتروني",
     emailCodeBody: "رمزك في IL-Y لتغيير البريد الإلكتروني: {code}. صالح لمدة 10 دقائق. إن لم تكن أنت، تجاهل هذه الرسالة.",
-    tone: { chime: "مزدوج", bell: "جرس", pulse: "صفير" },
+    tone: { xylophone: "زيلوفون", bells: "أجراس", trill: "ترعيدة" },
   },
   nav: {
     myData: "بياناتي",
