@@ -67,6 +67,8 @@ function Fleets() {
               <div className="font-medium">{f.name}</div>
               <div className="text-xs text-muted">{f.owner.displayName} @{f.owner.login}{f.owner.isDriver ? ` (${t('staff.fleets.ownerIsDriver')})` : ''} · {t('staff.fleets.counts', { d: f.drivers, v: f.vehicles })}</div>
             </div>
+            {/* «Выплаты картой» of this fleet (2026-11-30): the same screen as the owner's. */}
+            <a href={`/admin/fleets/${f.id}/payouts`} className="btn-ghost !min-h-0 !py-1.5 text-xs" data-testid="fleet-payouts">💳 {t('staff.fleetPay.title')}</a>
             <span className={`chip ${f.active ? '!text-accent' : '!text-danger'}`}>{f.active ? t('staff.active') : t('staff.inactive')}</span>
             {!f.owner.isDriver && <button className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => patch(f, { resetPassword: true })}>{t('staff.drivers.resetPw')}</button>}
             <button className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => { if (window.confirm(t(f.active ? 'staff.confirm.deactivate' : 'staff.confirm.activate', { name: f.name }))) void patch(f, { active: !f.active }); }}>{f.active ? t('staff.deactivate') : t('staff.activate')}</button>

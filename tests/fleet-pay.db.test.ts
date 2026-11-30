@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 // one of its cars keeps his own. Who is owed is fixed on the trip (Assignment.payFleetId).
 import { prisma } from '@/lib/db';
 import { createBooking } from '@/server/bookings';
-import { fleetPayouts, setFleetPayTo } from '@/server/fleet-payouts';
+import { fleetPayouts, setFleetPayTo, markPayout, voidPayout } from '@/server/fleet-payouts';
 import { earningsSummary } from '@/server/driver/earnings';
 import type { CreateBookingInput } from '@/lib/validation';
 
@@ -48,6 +48,18 @@ describe('fleet card payouts', () => {
 
       expect(await setFleetPayTo(fleet.id, 'CY17 0020 0128 0000 0012 0052 7601', 'X')).toEqual({ error: 'IBAN' });
       expect(await setFleetPayTo(fleet.id, 'CY17 0020 0128 0000 0012 0052 7600', 'Owner Ltd')).toEqual({ ok: true });
+      // «Выплачено»: any number of marks; a mistaken one is cancelled, not counted.
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Nicosia' }).format(new Date());
+      expect(await markPayout(fleet.id, owner.id, { fromDay: day, toDay: '2000-01-01', amountCents: 100 })).toEqual({ error: 'DAYS' });
+      const m1 = await markPayout(fleet.id, owner.id, { fromDay: day, toDay: day, amountCents: 1500, note: 'tr 1' });
+      const m2 = await markPayout(fleet.id, owner.id, { fromDay: day, toDay: day, amountCents: 999 });
+      if ('error' in m1 || 'error' in m2) throw new Error('mark failed');
+      expect((await fleetPayouts(fleet.id, t0, new Date(Date.now() + 60_000))).paidCents).toBe(2499);
+      expect(await voidPayout(fleet.id, m2.payout.id, owner.id)).toBe(true);
+      expect(await voidPayout(fleet.id, m2.payout.id, owner.id)).toBe(false);
+      const after = await fleetPayouts(fleet.id, t0, new Date(Date.now() + 60_000));
+      expect(after.paidCents).toBe(1500);
+      expect(after.paid).toEqual([expect.objectContaining({ amountCents: 1500, note: 'tr 1' })]);
       expect((await fleetPayouts(fleet.id, t0, new Date())).payTo).toEqual({ iban: 'CY17002001280000001200527600', ibanHolder: 'Owner Ltd' });
     } finally {
       await prisma.vehicle.update({ where: { id: carA }, data: { fleetId: prevCarFleet } });

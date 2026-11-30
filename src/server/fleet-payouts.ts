@@ -34,13 +34,46 @@ async function rows(where: object) {
   return [...by.values()].sort((x, y) => y.cardCents - x.cardCents || y.totalCents - x.totalCents);
 }
 
+const dayRe = /^\d{4}-\d{2}-\d{2}$/;
+const cyDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Nicosia' }).format(d);
+
+export function payoutView(p: { id: string; fromDay: string; toDay: string; amountCents: number; paidAt: Date; note: string | null }) {
+  return { id: p.id, fromDay: p.fromDay, toDay: p.toDay, amountCents: p.amountCents, paidAt: p.paidAt.toISOString(), note: p.note };
+}
+
+/** Payouts marked for days inside the period (a payout counts where its days overlap the period). */
+async function paidIn(fleetId: string, fromDay: string, lastDay: string) {
+  const rows = await prisma.fleetPayout.findMany({ where: { fleetId, voidedAt: null, fromDay: { lte: lastDay }, toDay: { gte: fromDay } }, orderBy: { paidAt: 'desc' } });
+  return rows.map(payoutView);
+}
+
+/** «Отметить выплату» (the superadmin). Any number can be marked, one after another. */
+export async function markPayout(fleetId: string, by: string, raw: { fromDay?: unknown; toDay?: unknown; amountCents?: unknown; note?: unknown }) {
+  const fromDay = typeof raw.fromDay === 'string' && dayRe.test(raw.fromDay) ? raw.fromDay : null;
+  const toDay = typeof raw.toDay === 'string' && dayRe.test(raw.toDay) ? raw.toDay : null;
+  const cents = typeof raw.amountCents === 'number' && Number.isInteger(raw.amountCents) ? raw.amountCents : 0;
+  if (!fromDay || !toDay || toDay < fromDay) return { error: 'DAYS' as const };
+  if (cents < 1 || cents > 100_000_000) return { error: 'AMOUNT' as const };
+  const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 200) || null : null;
+  const p = await prisma.fleetPayout.create({ data: { fleetId, fromDay, toDay, amountCents: cents, paidById: by, note } });
+  return { payout: payoutView(p) };
+}
+
+/** A mistaken mark is cancelled, never deleted. */
+export async function voidPayout(fleetId: string, id: string, by: string): Promise<boolean> {
+  const r = await prisma.fleetPayout.updateMany({ where: { id, fleetId, voidedAt: null }, data: { voidedAt: new Date(), voidedById: by } });
+  return r.count === 1;
+}
+
 /** [from, to) — the fleet's drivers (card → the owner) and other drivers on the fleet's cars (card → themselves). */
 export async function fleetPayouts(fleetId: string, from: Date, to: Date) {
   const endedAt = { gte: from, lt: to };
-  const [mine, guests, fleet] = await Promise.all([
+  const fromDay = cyDay(from), lastDay = cyDay(new Date(to.getTime() - 1));
+  const [mine, guests, fleet, paid] = await Promise.all([
     rows({ payFleetId: fleetId, endedAt }),
     rows({ endedAt, vehicle: { fleetId }, OR: [{ payFleetId: null }, { payFleetId: { not: fleetId } }] }),
     prisma.fleet.findUnique({ where: { id: fleetId }, select: { iban: true, ibanHolder: true } }),
+    paidIn(fleetId, fromDay, lastDay),
   ]);
   const sum = (xs: Row[], k: 'trips' | 'totalCents' | 'cashCents' | 'cardCents') => xs.reduce((s, x) => s + x[k], 0);
   return {
@@ -49,6 +82,10 @@ export async function fleetPayouts(fleetId: string, from: Date, to: Date) {
     drivers: mine,
     guests,
     payTo: { iban: fleet?.iban ?? null, ibanHolder: fleet?.ibanHolder ?? null },
+    // «Выплачено» (2026-11-30): marks by the superadmin; «осталось» = card money − paid.
+    fromDay, lastDay,
+    paid,
+    paidCents: paid.reduce((x, p) => x + p.amountCents, 0),
   };
 }
 

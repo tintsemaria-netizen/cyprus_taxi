@@ -83,6 +83,7 @@ model Fleet {
 
   drivers  Driver[]
   vehicles Vehicle[]
+  payouts  FleetPayout[]
 }
 
 model Driver {
@@ -1522,4 +1523,23 @@ model DriverAccountant {
   driver      Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
 
   @@index([driverId])
+}
+
+/// A card payout to a fleet owner marked as paid (2026-11-30, operator): which days it covers, how much, when. Marked by
+/// the superadmin; the fleet owner sees it. A mistaken mark is cancelled (voidedAt), never deleted.
+model FleetPayout {
+  id          String    @id @default(cuid())
+  fleetId     String
+  fromDay     String // YYYY-MM-DD, Cyprus days, both included
+  toDay       String
+  amountCents Int
+  paidAt      DateTime  @default(now())
+  paidById    String
+  note        String?
+  voidedAt    DateTime?
+  voidedById  String?
+  createdAt   DateTime  @default(now())
+  fleet       Fleet     @relation(fields: [fleetId], references: [id], onDelete: Cascade)
+
+  @@index([fleetId, fromDay])
 }

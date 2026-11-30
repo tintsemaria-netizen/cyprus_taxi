@@ -156,6 +156,12 @@ const staff = {
     guests: 'Other drivers on your cars', guestsHint: 'Not in your fleet — their card money goes to them, not to you. For information.',
     payTo: 'Where to pay you', payToHint: 'Your IBAN for the card payouts. Seen only by you and IL-Y.', holder: 'Account holder, as at the bank',
     save: 'Save', saved: 'Saved.', badIban: 'Check the IBAN: it has a mistake.', failed: 'Could not load. Try again.',
+    paid: 'Paid', left: 'Still to pay', paidOn: 'paid {date}', void: 'Cancel', voidConfirm: 'Cancel the payout of {amount}? It stays in the log as cancelled.',
+    mark: 'Mark a payout', markSave: 'Mark as paid', amount: 'Amount, €', note: 'Note', notePh: 'e.g. bank transfer no.', badAmount: 'Check the amount.',
+    ruleAdmin: 'The card money of this fleet\'s drivers is paid to the fleet owner. Cash stays with the driver. A driver outside the fleet on its car gets his own card money.',
+    owedAdmin: 'Card money for the fleet in this period', toFleet: 'to the fleet', fleetDrivers: 'Fleet drivers', guestsAdmin: 'Other drivers on the fleet\'s cars',
+    guestsHintAdmin: 'Not in this fleet — their card money goes to them, not to the fleet. For information.',
+    payToAdmin: 'The owner\'s IBAN', noIban: 'The owner has not entered an IBAN yet.',
   },
   fleet: {
     title: 'My fleet',
