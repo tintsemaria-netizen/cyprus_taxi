@@ -3639,3 +3639,14 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   demo stays for local dev/tests (.env.example, /tmp/dev.env). Effect on live: no fixture places / straight-line route
   fallback when Google or the own address base fail (honest «unavailable»), readiness «demo» item green, seed refuses.
 - Verified live: health ready; /api/v1/public/config demoMode=false; address search still answers from the own base.
+
+## 2026-11-30 — airport meeting point for pre-booked co-riders (merge 404f7a24, deployed)
+- `sameAirport()` (src/lib/share.ts): both pickups inside one airport territory → fitPair plans Gp = Hp, and
+  finalizePrebookTx moves the guest's pickup to the host's point (shareOrigPickup* kept; restoreFullPriceTx brings it
+  back on a break-up). Pair view `meetLabel` → «📍 Место встречи: …» (share.proposal.meetAt, 8 langs). PREBOOK only.
+- Operator: each airport has ONE point now; if a second point is ever added, ask him which one the pair should use
+  (now: the host's point).
+- Tests: new ride-share case; 7 older pair tests use `lcaOut` (just outside LCA) to keep two pickup points; the
+  no-show case stays at the airport with roles from the group. vitest 570/571 (1 skipped). Live: health ready,
+  track/prebookings chunks carry share-meet / meetAt. Not checked: a real pair on the phone.
+- Dropped by the operator: Android driver app, flight tracking.
