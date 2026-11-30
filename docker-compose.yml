@@ -11,7 +11,9 @@ x-app-env: &app-env
   APP_ENV: ${APP_ENV:-beta}
   SESSION_SECRET: ${SESSION_SECRET}
   TRACKING_RECEIPT_SECRET: ${TRACKING_RECEIPT_SECRET}
-  DEMO_MODE: ${DEMO_MODE}
+  # The live site never serves demo places / straight-line routes to passengers (operator 2026-11-30); demo mode stays
+  # for local development and tests only (not set here → the code's default would be «on», so it is fixed to false).
+  DEMO_MODE: "false"
   NEXT_PUBLIC_MAP_STYLE: ${NEXT_PUBLIC_MAP_STYLE}
   NEXT_PUBLIC_MAP_TILES: ${NEXT_PUBLIC_MAP_TILES}
   NEXT_PUBLIC_MAP_ATTRIBUTION: ${NEXT_PUBLIC_MAP_ATTRIBUTION}
