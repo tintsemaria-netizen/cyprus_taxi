@@ -10,7 +10,8 @@ import { googleConfigured, googleTranslate } from '@/server/google';
 // - «Important» opens over the screen until «Read», but never during a trip (then a thin line at the top).
 // - The admin sees how many read it and who did not.
 
-export type Audience = { audience: 'ALL' } | { audience: 'CITY'; city: string } | { audience: 'FLEET'; fleetId: string };
+// PICK (2026-11-30, operator): one driver or several chosen by name.
+export type Audience = { audience: 'ALL' } | { audience: 'CITY'; city: string } | { audience: 'FLEET'; fleetId: string } | { audience: 'PICK'; driverIds: string[] };
 export const TOWNS = SHARE_TOWNS.map((t) => t.key);
 const RECENT_MS = 14 * 86_400_000;
 
@@ -19,6 +20,11 @@ export function audienceOf(b: Record<string, unknown>): Audience | null {
   if (b.audience === 'ALL') return { audience: 'ALL' };
   if (b.audience === 'CITY' && typeof b.city === 'string' && TOWNS.includes(b.city as never)) return { audience: 'CITY', city: b.city };
   if (b.audience === 'FLEET' && typeof b.fleetId === 'string') return { audience: 'FLEET', fleetId: b.fleetId };
+  if (b.audience === 'PICK') {
+    const raw = Array.isArray(b.driverIds) ? b.driverIds : typeof b.driverIds === 'string' ? b.driverIds.split(',') : [];
+    const ids = [...new Set(raw.filter((x): x is string => typeof x === 'string' && x.length > 0))].slice(0, 500);
+    return ids.length ? { audience: 'PICK', driverIds: ids } : null;
+  }
   return null;
 }
 
@@ -26,6 +32,7 @@ export function audienceOf(b: Record<string, unknown>): Audience | null {
 export async function recipientIds(a: Audience): Promise<string[]> {
   const base: Prisma.DriverWhereInput = { active: true, user: { active: true } };
   if (a.audience === 'FLEET') return (await prisma.driver.findMany({ where: { ...base, fleetId: a.fleetId }, select: { id: true } })).map((d) => d.id);
+  if (a.audience === 'PICK') return (await prisma.driver.findMany({ where: { ...base, id: { in: a.driverIds } }, select: { id: true } })).map((d) => d.id);
   if (a.audience === 'ALL') return (await prisma.driver.findMany({ where: base, select: { id: true } })).map((d) => d.id);
   const town = SHARE_TOWNS.find((t) => t.key === a.city);
   if (!town) return [];

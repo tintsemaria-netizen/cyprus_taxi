@@ -696,7 +696,7 @@ const staff = {
     },
   },
   news: {
-    title: 'Announcements to drivers', to: 'To whom', ALL: 'All', CITY: 'Town', FLEET: 'Fleet', chooseFleet: 'Choose a fleet',
+    title: 'Announcements to drivers', to: 'To whom', ALL: 'All', CITY: 'Town', FLEET: 'Fleet', PICK: 'Chosen drivers', findDriver: 'Find a driver: name, phone, plate', picked: 'chosen: {n}', write: 'Write to this driver', chooseFleet: 'Choose a fleet',
     willGet: 'Will get: {n} drivers', townHint: 'Drivers whose last position in the past 14 days is in this town.',
     subject: 'Title', text: 'Text', important: 'Important — show over the screen (never during a trip)',
     translateNote: 'Each driver reads it in his own language — translated automatically.', send: 'Send to {n} drivers', nobody: 'Nobody to send to.',

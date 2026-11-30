@@ -48,6 +48,14 @@ describe('driver announcements', () => {
     expect(await recipientIds({ audience: 'CITY', city: 'PAPHOS' })).not.toContain(andreasId);
   });
 
+  it('to chosen drivers only', async () => {
+    expect((await recipientIds({ audience: 'PICK', driverIds: [andreasId, mariaId, 'nope'] })).sort()).toEqual([andreasId, mariaId].sort());
+    const r = await sendNews(staffId, { audience: 'PICK', driverIds: [andreasId], title: 'Hi Andreas', body: 'Please call the office' }) as { id: string; count: number };
+    sentIds.push(r.id);
+    expect(r.count).toBe(1);
+    expect((await newsForDriver(mariaId)).map((x) => x.id)).not.toContain(r.id);
+  });
+
   it('refuses an empty one', async () => {
     expect(await sendNews(staffId, { audience: 'ALL', title: ' ', body: 'x' })).toMatchObject({ ok: false, code: 'EMPTY' });
   });

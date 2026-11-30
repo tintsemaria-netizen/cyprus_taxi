@@ -1,5 +1,12 @@
 # Session handoff
 
+## 2026-11-30 — Tickets, blocks, announcements (LOCAL branches, not deployed)
+
+- Branch chain (each on top of the previous, none pushed): desk-search-fix (search window in a portal) → tickets (support bot, complaints, lost/found items, admin «Обращения», migration 20261130120000_support_tickets) → access-blocks (temporary block with reason, AccessBlock, migration 20261130160000_access_blocks, driver home alerts translated) → announcements (DriverNews, migration 20261130180000_driver_news; audiences ALL / CITY / FLEET / PICK; bell; important window not during a trip).
+- Operator decisions: lost item only from «My trips» → trip, only «what» (no where / photos); passenger may call the driver at once; driver may call the passenger only on a found item he reported; bot without «where is my driver»; tickets admin-only (no Support role yet).
+- Waiting for «заливай»: all of the above. Before deploy: rebase origin/main, prisma generate + db push, tsc, build, full vitest, fresh-DB migrate check.
+- Next (operator order): «Глазами водителя» (superadmin only, read-only, logged, no warning to the driver) → our accountant (company turnover, own periods; «Комиссия IL-Y» line kept, 0 % until decided) + driver's accountant (access by e-mail, own periods) → fleet payouts + expiring documents (open question: card money goes to the fleet or the driver).
+
 ## 2026-11-29 (evening) — Search tabs, phone rules, temporary passwords
 
 - Search: results as tabs by kind (people first), «15+» and load-more on scroll (`kind`/`offset` on /staff/search), drivers' phones in full for every admin, clients' only for the superadmin; dispatcher phones follow two superadmin-only switches in Settings (`dispatcherDriverPhones`, `dispatcherClientPhones`, also mask the client phone in /dispatch/bookings/:id). Fleet owner has NO search (operator). Plates match with/without space; menu/tool matching by word start.

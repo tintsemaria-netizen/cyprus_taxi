@@ -40,6 +40,8 @@ export function DriverReportScreen({ id, base, backHref }: { id: string; base: s
         </div>
       )}
       {/* «Закрыть доступ» (2026-11-30): the admin only, not the fleet owner. */}
+      {/* «Написать водителю» (2026-11-30): an announcement to just this driver. */}
+      {!missing && d && base === '/admin/drivers' && <a href={`/admin/news?driver=${id}&name=${encodeURIComponent(d.publicName)}`} className="mt-3 flex items-center justify-between rounded-[12px] border border-edge px-3 py-2.5 text-sm" data-testid="driver-write"><span>📢 {t('staff.news.write')}</span><span className="text-muted">›</span></a>}
       {!missing && d && base === '/admin/drivers' && <AccessBlockPanel base={`/admin/drivers/${id}`} />}
       {d?.documents && d.documents.length > 0 && <ReportDocs docs={d.documents} />}
       {/* «Рейтинг и надёжность» (2026-11-27, operator): the same card the driver sees about himself. */}
