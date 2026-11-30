@@ -8,7 +8,7 @@ import { useT } from '@/i18n/I18nProvider';
 import { formatIban } from '@/lib/iban';
 import { readOfferSound, writeOfferSound, previewOfferSound, OFFER_TONES, type OfferSoundPrefs } from '@/lib/driver-alerts';
 
-interface Profile { name: string; phone: string; email: string | null; emergencyName: string | null; emergencyPhone: string | null; iban: string | null; ibanHolder: string | null; emailEditable: boolean }
+interface Profile { name: string; phone: string; email: string | null; emergencyName: string | null; emergencyPhone: string | null; iban: string | null; ibanHolder: string | null; emailEditable: boolean; fleetName?: string | null }
 
 const input = 'w-full rounded-[10px] border border-edge bg-page px-3 py-2 text-sm text-ink outline-none focus:border-accent';
 const smallBtn = 'rounded-full border border-edge px-3 py-1 text-xs font-semibold';
@@ -131,6 +131,7 @@ function EmergencyAndPayout({ p, setP }: { p: Profile; setP: (p: Profile) => voi
       <div className="space-y-2 pt-3" data-testid="me-payout">
         <div className="text-sm font-semibold">{t('driver.me.payout')}</div>
         <p className="text-xs text-muted">{t('driver.me.payoutHint')}</p>
+        {p.fleetName && <p className="text-xs text-warn" data-testid="me-payout-fleet">{t('driver.me.payoutFleet', { name: p.fleetName })}</p>}
         <input className={`${input} font-mono`} dir="ltr" autoCapitalize="characters" placeholder="CY17 0020 0128 0000 0012 0052 7600" value={pay.iban} onChange={(e) => setPay({ ...pay, iban: e.target.value })} />
         <input className={input} placeholder={t('driver.me.payoutHolder')} value={pay.holder} onChange={(e) => setPay({ ...pay, holder: e.target.value })} />
         {note('pay')}

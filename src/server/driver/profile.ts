@@ -15,6 +15,8 @@ export interface DriverProfile {
   emergencyPhone: string | null;
   iban: string | null;
   ibanHolder: string | null;
+  /** His fleet (2026-11-30): its owner receives his card money. */
+  fleetName?: string | null;
   /** Drivers registered through the app have an application record that holds the e-mail. */
   emailEditable: boolean;
 }
@@ -27,10 +29,10 @@ export async function applicantOfDriver(driverId: string) {
 }
 
 export async function driverProfile(driverId: string): Promise<DriverProfile | null> {
-  const d = await prisma.driver.findUnique({ where: { id: driverId }, select: { publicName: true, phone: true, emergencyName: true, emergencyPhone: true, iban: true, ibanHolder: true } });
+  const d = await prisma.driver.findUnique({ where: { id: driverId }, select: { publicName: true, phone: true, emergencyName: true, emergencyPhone: true, iban: true, ibanHolder: true, fleet: { select: { name: true, active: true } } } });
   if (!d) return null;
   const a = await applicantOfDriver(driverId);
-  return { name: d.publicName, phone: d.phone, email: a?.email ?? null, emergencyName: d.emergencyName, emergencyPhone: d.emergencyPhone, iban: d.iban, ibanHolder: d.ibanHolder, emailEditable: !!a };
+  return { name: d.publicName, phone: d.phone, email: a?.email ?? null, emergencyName: d.emergencyName, emergencyPhone: d.emergencyPhone, iban: d.iban, ibanHolder: d.ibanHolder, emailEditable: !!a, fleetName: d.fleet?.active ? d.fleet.name : null };
 }
 
 export type ProfilePatch = { emergencyName?: string | null; emergencyPhone?: string | null; iban?: string | null; ibanHolder?: string | null };

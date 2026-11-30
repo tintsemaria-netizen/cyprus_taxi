@@ -229,6 +229,7 @@ const driver: Catalog<typeof en> = {
   },
   analytics: { openList: "Liste", doneShort: "Erledigt", notDone: "Nicht erledigt", none: "Keine", youCanceledShort: "storniert", missedShort: "verpasst", title: "Analyse", day: "Tag", week: "Woche", prev: "Früher", next: "Später", pickDay: "Tag wählen", done: "Erledigt und verdient", pending: "noch ohne Endbetrag: {n}", youCanceled: "Von Ihnen storniert", paxCanceled: "Fahrgast storniert oder nicht erschienen", missed: "Verpasste Angebote", could: "hätten Sie verdienen können", note: "«Hätten Sie verdienen können» ist der Wert dieser Fahrten (End- oder Schätzpreis); er zählt nicht zum Verdienst.", dayCol: "Tag", doneCol: "Erledigt", lostCol: "Verpasst", tileHint: "Details" },
   earnings: {
+    cardToFleet: "Kartengeld geht an Ihre Flotte «{name}».",
     title: "Einnahmen",
     completedTrips: "Abgeschlossene Fahrten",
     onlineTime: "Online-Zeit",
@@ -373,6 +374,7 @@ const driver: Catalog<typeof en> = {
   // Driver profile parts (2026-11-27, operator).
   // Monthly statement (2026-11-28, operator).
   statement: {
+    cardToFleet: "davon an die Flotte",
     open: "Monatsauszug (PDF)",
     title: "Monatsauszug",
     generated: "Erstellt",
@@ -402,6 +404,7 @@ const driver: Catalog<typeof en> = {
     retry: "Ist an — erneut prüfen",
   },
   me: {
+    payoutFleet: "Sie gehören zur Flotte «{name}»: Kartengeld Ihrer Fahrten erhält deren Inhaber.",
     name: "Name",
     phone: "Telefon",
     email: "E-Mail",

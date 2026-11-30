@@ -11,7 +11,7 @@ import { INTL_TAG, type Locale } from '@/i18n/config';
 import { MonthlyStatement } from './MonthlyStatement';
 
 type Kind = 'month' | 'quarter' | 'year' | 'custom';
-interface Cur { currency: string; completedTrips: number; recordedEarningsCents: number; pendingFinalTrips: number; cashCents?: number; cardCents?: number }
+interface Cur { currency: string; completedTrips: number; recordedEarningsCents: number; pendingFinalTrips: number; cashCents?: number; cardCents?: number; cardToFleetCents?: number }
 interface Data { summary: { byCurrency: Cur[]; completedTrips: number; pendingFinalTrips: number; onlineSeconds: number }; daily: { day: string; recordedEarningsCents: number; completedTrips: number; currency: string }[] }
 
 const todayKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Nicosia' }).format(new Date());
@@ -35,49 +35,28 @@ function shift(kind: Kind, at: string, by: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function PeriodFigures({ base, headers, commissionPct = 0 }: { base: string; headers?: Record<string, string>; commissionPct?: number }) {
-  const { t, tp } = useT();
-  const locale = useLocale() as Locale;
-  const tag = INTL_TAG[locale] ?? 'en-GB';
+/** The chosen period (month / quarter / year / own dates) — shared by every «choose your period» report (2026-11-30). */
+export function usePeriod() {
   const today = todayKey();
   const [kind, setKind] = useState<Kind>('month');
   const [at, setAt] = useState(today);
   const [custom, setCustom] = useState<[string, string]>([`${today.slice(0, 7)}-01`, today]);
-  const [data, setData] = useState<Data | null>(null);
-  const [err, setErr] = useState(false);
-  const [statement, setStatement] = useState(false);
   const [from, to] = useMemo(() => bounds(kind, at, custom), [kind, at, custom]);
+  return { kind, setKind, at, setAt, custom, setCustom, from, to, today };
+}
 
-  const load = useCallback(async () => {
-    setErr(false); setData(null);
-    try { setData(await api<Data>(`${base}/earnings?range=custom&from=${from}&to=${to}`, headers ? { headers } : {})); } catch { setErr(true); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base, from, to]);
-  useEffect(() => { void load(); }, [load]);
-
-  const money = (c: number, cur = 'EUR') => new Intl.NumberFormat(tag, { style: 'currency', currency: cur }).format(c / 100);
-  const fmtDay = (k: string, year = false) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(`${k}T12:00:00Z`));
+export function PeriodPicker({ p }: { p: ReturnType<typeof usePeriod> }) {
+  const { t } = useT();
+  const locale = useLocale() as Locale;
+  const tag = INTL_TAG[locale] ?? 'en-GB';
+  const { kind, setKind, at, setAt, custom, setCustom, from, to, today } = p;
+  const fmtDay = (k: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${k}T12:00:00Z`));
   const label = kind === 'month'
     ? (() => { const x = new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${from}T12:00:00Z`)); return x.charAt(0).toLocaleUpperCase(tag) + x.slice(1); })()
     : kind === 'quarter' ? `Q${Math.floor((Number(from.slice(5, 7)) - 1) / 3) + 1} ${from.slice(0, 4)}`
-    : kind === 'year' ? from.slice(0, 4) : `${fmtDay(from, true)} — ${fmtDay(to, true)}`;
-
-  async function downloadCsv() {
-    const res = await fetch(`/api/v1${base}/export?range=custom&from=${from}&to=${to}`, { headers: headers ?? {}, credentials: 'same-origin' });
-    if (!res.ok) { setErr(true); return; }
-    const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement('a');
-    a.href = url; a.download = `il-y-${from}_${to}.csv`; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-  }
-
-  if (statement) return <MonthlyStatement path={`${base}/monthly`} headers={headers} onClose={() => setStatement(false)} />;
-  const eur = data?.summary.byCurrency.find((c) => c.currency === 'EUR');
-  const totalEur = eur?.recordedEarningsCents ?? 0;
-  const days = (data?.daily ?? []).filter((d) => d.completedTrips > 0);
-
+    : kind === 'year' ? from.slice(0, 4) : `${fmtDay(from)} — ${fmtDay(to)}`;
   return (
-    <div className="space-y-3" data-testid="period-figures">
+    <>
       <div className="flex gap-1 rounded-[12px] border border-edge bg-elevated p-1">
         {(['month', 'quarter', 'year', 'custom'] as Kind[]).map((k) => (
           <button key={k} type="button" onClick={() => { setKind(k); if (k !== 'custom') setAt(today); }} data-testid={`pf-${k}`}
@@ -97,6 +76,46 @@ export function PeriodFigures({ base, headers, commissionPct = 0 }: { base: stri
         </div>
       )}
       {kind === 'custom' && addDays(custom[0], 366) <= custom[1] && <p className="text-xs text-warn">{t('driver.books.maxYear')}</p>}
+    </>
+  );
+}
+
+export function PeriodFigures({ base, headers, commissionPct = 0 }: { base: string; headers?: Record<string, string>; commissionPct?: number }) {
+  const { t, tp } = useT();
+  const locale = useLocale() as Locale;
+  const tag = INTL_TAG[locale] ?? 'en-GB';
+  const per = usePeriod();
+  const { from, to } = per;
+  const [data, setData] = useState<Data | null>(null);
+  const [err, setErr] = useState(false);
+  const [statement, setStatement] = useState(false);
+
+  const load = useCallback(async () => {
+    setErr(false); setData(null);
+    try { setData(await api<Data>(`${base}/earnings?range=custom&from=${from}&to=${to}`, headers ? { headers } : {})); } catch { setErr(true); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [base, from, to]);
+  useEffect(() => { void load(); }, [load]);
+
+  const money = (c: number, cur = 'EUR') => new Intl.NumberFormat(tag, { style: 'currency', currency: cur }).format(c / 100);
+  const fmtDay = (k: string, year = false) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(`${k}T12:00:00Z`));
+  async function downloadCsv() {
+    const res = await fetch(`/api/v1${base}/export?range=custom&from=${from}&to=${to}`, { headers: headers ?? {}, credentials: 'same-origin' });
+    if (!res.ok) { setErr(true); return; }
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a');
+    a.href = url; a.download = `il-y-${from}_${to}.csv`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  if (statement) return <MonthlyStatement path={`${base}/monthly`} headers={headers} onClose={() => setStatement(false)} />;
+  const eur = data?.summary.byCurrency.find((c) => c.currency === 'EUR');
+  const totalEur = eur?.recordedEarningsCents ?? 0;
+  const days = (data?.daily ?? []).filter((d) => d.completedTrips > 0);
+
+  return (
+    <div className="space-y-3" data-testid="period-figures">
+      <PeriodPicker p={per} />
       {err && <p className="text-sm text-danger">{t('driver.detail.loadFailed')} <button type="button" className="underline" onClick={() => void load()}>{t('driver.trips.retry')}</button></p>}
       {!data && !err && <p className="text-sm text-muted">{t('common.loading')}</p>}
       {data && (
@@ -109,7 +128,7 @@ export function PeriodFigures({ base, headers, commissionPct = 0 }: { base: stri
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-[12px] border border-edge bg-elevated px-3 py-2" data-testid="pf-cash"><div className="text-[11px] text-muted">💶 {t('driver.statement.cash')}</div><div className="text-lg font-semibold tabular-nums">{money(eur?.cashCents ?? 0)}</div></div>
-            <div className="rounded-[12px] border border-edge bg-elevated px-3 py-2" data-testid="pf-card"><div className="text-[11px] text-muted">💳 {t('driver.statement.card')}</div><div className="text-lg font-semibold tabular-nums">{money(eur?.cardCents ?? 0)}</div></div>
+            <div className="rounded-[12px] border border-edge bg-elevated px-3 py-2" data-testid="pf-card"><div className="text-[11px] text-muted">💳 {t('driver.statement.card')}</div><div className="text-lg font-semibold tabular-nums">{money(eur?.cardCents ?? 0)}</div>{(eur?.cardToFleetCents ?? 0) > 0 && <div className="text-[11px] text-muted">{t('driver.statement.cardToFleet')}: {money(eur?.cardToFleetCents ?? 0)}</div>}</div>
           </div>
           {/* «Комиссия IL-Y» (2026-11-30, operator: the line stays, 0 % for now). */}
           <div className="flex justify-between rounded-[12px] border border-edge px-3 py-2 text-sm" data-testid="pf-commission"><span className="text-muted">{t('driver.books.commission', { pct: commissionPct })}</span><span className="font-semibold tabular-nums">{money(Math.round((totalEur * commissionPct) / 100))}</span></div>

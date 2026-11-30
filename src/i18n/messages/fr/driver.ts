@@ -229,6 +229,7 @@ const driver: Catalog<typeof en> = {
   },
   analytics: { openList: "Liste", doneShort: "Effectuées", notDone: "Non effectuées", none: "Aucune", youCanceledShort: "annulée", missedShort: "manquée", title: "Analyse", day: "Jour", week: "Semaine", prev: "Plus tôt", next: "Plus tard", pickDay: "Choisir un jour", done: "Effectuées et gagné", pending: "encore sans montant final : {n}", youCanceled: "Vous avez annulé", paxCanceled: "Passager a annulé ou absent", missed: "Offres manquées", could: "auriez pu gagner", note: "«Auriez pu gagner» est la valeur de ces courses (prix final ou estimé) ; ce n’est pas compté dans vos gains.", dayCol: "Jour", doneCol: "Effectuées", lostCol: "Manquées", tileHint: "Détails" },
   earnings: {
+    cardToFleet: "L’argent par carte va à votre flotte «{name}».",
     title: "Gains",
     completedTrips: "Courses terminées",
     onlineTime: "Temps en ligne",
@@ -373,6 +374,7 @@ const driver: Catalog<typeof en> = {
   // Driver profile parts (2026-11-27, operator).
   // Monthly statement (2026-11-28, operator).
   statement: {
+    cardToFleet: "dont à la flotte",
     open: "Relevé mensuel (PDF)",
     title: "Relevé mensuel",
     generated: "Créé le",
@@ -402,6 +404,7 @@ const driver: Catalog<typeof en> = {
     retry: "C’est activé — vérifier",
   },
   me: {
+    payoutFleet: "Vous êtes dans la flotte «{name}» : l’argent par carte de vos courses est versé à son propriétaire.",
     name: "Nom",
     phone: "Téléphone",
     email: "E-mail",

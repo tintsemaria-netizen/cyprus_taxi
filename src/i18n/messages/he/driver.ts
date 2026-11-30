@@ -229,6 +229,7 @@ const driver: Catalog<typeof en> = {
   },
   analytics: { openList: "רשימה", doneShort: "בוצעו", notDone: "לא בוצעו", none: "אין", youCanceledShort: "בוטל", missedShort: "הוחמץ", title: "ניתוח", day: "יום", week: "שבוע", prev: "מוקדם יותר", next: "מאוחר יותר", pickDay: "בחרו יום", done: "בוצעו והרווחתם", pending: "עדיין ללא סכום סופי: {n}", youCanceled: "ביטלתם", paxCanceled: "הנוסע ביטל או לא הגיע", missed: "הצעות שהוחמצו", could: "יכולתם להרוויח", note: "«יכולתם להרוויח» הוא שווי הנסיעות האלה (מחיר סופי או משוער); זה לא חלק מהרווחים.", dayCol: "יום", doneCol: "בוצעו", lostCol: "הוחמצו", tileHint: "פרטים" },
   earnings: {
+    cardToFleet: "כסף מכרטיס עובר לצי שלך «{name}».",
     title: "רווחים",
     completedTrips: "נסיעות שהושלמו",
     onlineTime: "זמן באוויר",
@@ -373,6 +374,7 @@ const driver: Catalog<typeof en> = {
   // Driver profile parts (2026-11-27, operator).
   // Monthly statement (2026-11-28, operator).
   statement: {
+    cardToFleet: "מתוכם לצי",
     open: "דוח חודשי (PDF)",
     title: "דוח חודשי",
     generated: "נוצר",
@@ -402,6 +404,7 @@ const driver: Catalog<typeof en> = {
     retry: "הפעלתי — בדיקה",
   },
   me: {
+    payoutFleet: "אתה בצי «{name}»: הכסף מכרטיס עבור הנסיעות שלך משולם לבעלים שלו.",
     name: "שם",
     phone: "טלפון",
     email: "אימייל",

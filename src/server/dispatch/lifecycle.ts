@@ -129,7 +129,10 @@ async function finalizeCompletion(
       },
     });
   }
-  await tx.assignment.update({ where: { id: a.id }, data: { endedAt: new Date(), reason: 'completed', activeBookingId: null, activeDriverId: null, activeVehicleId: null, queuedDriverId: null } });
+  // Card money (2026-11-30, operator): a fleet driver's goes to his fleet's owner — fixed on the trip at completion, so
+  // later moves between fleets never change who is owed what. A driver outside a fleet keeps his own.
+  const payFleet = await tx.driver.findUnique({ where: { id: a.driverId }, select: { fleetId: true, fleet: { select: { active: true } } } });
+  await tx.assignment.update({ where: { id: a.id }, data: { endedAt: new Date(), reason: 'completed', activeBookingId: null, activeDriverId: null, activeVehicleId: null, queuedDriverId: null, payFleetId: payFleet?.fleet?.active ? payFleet.fleetId : null } });
   // A shared ride's other leg may still be in the car: it takes over and the driver stays busy.
   // The amount the driver typed on the completion screen (meter ride): recorded once, final from now on.
   if (meterCents != null && !isUpfront && !(await tx.driverSettlement.findFirst({ where: { bookingId: b.id }, select: { id: true } }))) {

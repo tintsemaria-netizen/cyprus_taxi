@@ -147,6 +147,16 @@ const staff = {
     createdDriver: 'Fleet created. The owner is driver «{login}» — «My fleet» appears in his driver menu, same login.',
     empty: 'No fleets yet.',
   },
+  // «Выплаты картой» (2026-11-30): the fleet owner's card money.
+  fleetPay: {
+    title: 'Card payouts', rule: 'Card money from your drivers\' trips is paid to you. Cash stays with the driver who took it. A driver outside your fleet who drives your car with your permission gets his own card money.',
+    owed: 'Card money for you in this period', totalLine: '{trips} trips · all {total} · of it cash {cash} (with the drivers)',
+    noCardYet: 'Passengers do not pay by card yet — once they do, the amounts appear here.',
+    yourDrivers: 'Your drivers', none: 'No trips in this period.', rowLine: '{trips} trips · cash {cash} · all {total}', toYou: 'to you', toDriver: 'to the driver',
+    guests: 'Other drivers on your cars', guestsHint: 'Not in your fleet — their card money goes to them, not to you. For information.',
+    payTo: 'Where to pay you', payToHint: 'Your IBAN for the card payouts. Seen only by you and IL-Y.', holder: 'Account holder, as at the bank',
+    save: 'Save', saved: 'Saved.', badIban: 'Check the IBAN: it has a mistake.', failed: 'Could not load. Try again.',
+  },
   fleet: {
     title: 'My fleet',
     drivers: 'Drivers',

@@ -50,6 +50,8 @@ function Fleet({ me }: { me: Me }) {
         <h1 className="min-w-0 truncate text-xl font-bold">{name || t('staff.fleet.title')}</h1>
       </div>
       <div className="mt-4"><FiguresTotals figs={figs} /></div>
+      {/* «Выплаты картой» (2026-11-30): his drivers' card money goes to him. */}
+      <a href="/fleet/payouts" className="card mt-3 flex items-center justify-between p-3 text-sm" data-testid="fleet-payouts-link"><span>💳 {t('staff.fleetPay.title')}</span><span className="text-muted">›</span></a>
 
       {/* «Мои машины» (2026-11-24): drivers asking to work on a fleet car — the owner decides. */}
       <FleetCarAsks />

@@ -2,7 +2,7 @@ import { apiOk, Errors, clientIp } from '@/lib/http';
 import { config } from '@/lib/config';
 import { rateLimit } from '@/lib/rate-limit';
 import { driverForToken } from '@/server/driver-books';
-import { driverHead, driverReportResponse } from '@/server/reports/driver-report';
+import { driverHead, driverReportResponse, reportMonthly } from '@/server/reports/driver-report';
 import { activeTariff } from '@/server/tariff-store';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +22,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ part: st
     // Name and car only — no phone, documents or login for the accountant.
     return apiOk({ name: h.publicName, vehicle: h.vehicle, email: who.email, commissionPct: activeTariff().values.commissionPct ?? 0 });
   }
-  if (!['earnings', 'monthly', 'export'].includes(part)) return Errors.notFound();
+  // The monthly statement without the driver's phone (2026-11-30, operator: «номер там не нужен»): name and car only.
+  if (part === 'monthly') {
+    const s = await reportMonthly(who.driverId, new URL(req.url));
+    return apiOk({ ...s, driver: s.driver ? { ...s.driver, phone: null } : null });
+  }
+  if (!['earnings', 'export'].includes(part)) return Errors.notFound();
   return driverReportResponse(who.driverId, part, new URL(req.url));
 }

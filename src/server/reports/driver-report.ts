@@ -20,7 +20,9 @@ export async function reportEarnings(driverId: string, url: URL) {
     earningsSummary(driverId, w.from, w.to), earningsDaily(driverId, w.from, w.to),
     days ? driverAnalytics(driverId, nicosiaDayKey(w.from), days) : Promise.resolve(null),
   ]);
-  return { range: w.range, summary, daily, notDone: an ? an.driverCanceled.count + an.missedOffers.count : null };
+  // His fleet now (2026-11-30): its owner receives the card money of his trips — said under the card tile.
+  const d = await prisma.driver.findUnique({ where: { id: driverId }, select: { fleet: { select: { name: true, active: true } } } });
+  return { range: w.range, summary, daily, notDone: an ? an.driverCanceled.count + an.missedOffers.count : null, cardToFleet: d?.fleet?.active ? d.fleet.name : null };
 }
 
 /** Hours online, on orders and km — today and Monday → Sunday of this week. */

@@ -26,7 +26,7 @@ export function resolveFinal(
 }
 
 // Map bookingId → current (max-revision) settlement for a set of bookings (no N+1).
-async function currentSettlements(bookingIds: string[]): Promise<Map<string, { reportedFinalCents: number; currency: string; paymentReceived: boolean }>> {
+export async function currentSettlements(bookingIds: string[]): Promise<Map<string, { reportedFinalCents: number; currency: string; paymentReceived: boolean }>> {
   if (bookingIds.length === 0) return new Map();
   const rows = await prisma.driverSettlement.findMany({ where: { bookingId: { in: bookingIds } }, orderBy: { revision: 'asc' }, select: { bookingId: true, reportedFinalCents: true, currency: true, paymentReceived: true } });
   const m = new Map<string, { reportedFinalCents: number; currency: string; paymentReceived: boolean }>();
@@ -43,6 +43,7 @@ export interface CurrencyEarnings {
   collectedCents: number;        // where payment confirmed
   cashCents: number;             // known finals paid in cash (Fare.paymentMethod CASH_*) — 2026-11-20
   cardCents: number;             // known finals paid by card (any CARD_* method; none at booking yet)
+  cardToFleetCents?: number;     // of it, owed to the fleet owner (2026-11-30): trips done as a fleet driver
 }
 
 export interface EarningsSummary {
@@ -56,7 +57,7 @@ export interface EarningsSummary {
 async function completedAssignments(driverId: string, from: Date, to: Date) {
   return prisma.assignment.findMany({
     where: { driverId, reason: 'completed', endedAt: { gte: from, lt: to } },
-    select: { bookingId: true, endedAt: true, booking: { select: { fare: { select: { priceType: true, estimateCents: true, waitingCents: true, finalCents: true, currency: true, paymentStatus: true, paymentMethod: true } } } } },
+    select: { bookingId: true, endedAt: true, payFleetId: true, booking: { select: { fare: { select: { priceType: true, estimateCents: true, waitingCents: true, finalCents: true, currency: true, paymentStatus: true, paymentMethod: true } } } } },
   });
 }
 
@@ -67,13 +68,13 @@ export async function earningsSummary(driverId: string, from: Date, to: Date): P
   let pending = 0;
   for (const a of asgs) {
     const r = resolveFinal(a.booking.fare, settle.get(a.bookingId) ?? null);
-    const c = byCur.get(r.currency) ?? { currency: r.currency, completedTrips: 0, recordedEarningsCents: 0, knownFinalTrips: 0, pendingFinalTrips: 0, collectedCents: 0, cashCents: 0, cardCents: 0 };
+    const c = byCur.get(r.currency) ?? { currency: r.currency, completedTrips: 0, recordedEarningsCents: 0, knownFinalTrips: 0, pendingFinalTrips: 0, collectedCents: 0, cashCents: 0, cardCents: 0, cardToFleetCents: 0 };
     c.completedTrips += 1;
     if (r.finalCents != null) {
       c.knownFinalTrips += 1;
       c.recordedEarningsCents += r.finalCents;
       if (r.collected) c.collectedCents += r.finalCents;
-      if (/CARD/i.test(a.booking.fare?.paymentMethod ?? '')) c.cardCents += r.finalCents; else c.cashCents += r.finalCents;
+      if (/CARD/i.test(a.booking.fare?.paymentMethod ?? '')) { c.cardCents += r.finalCents; if (a.payFleetId) c.cardToFleetCents = (c.cardToFleetCents ?? 0) + r.finalCents; } else c.cashCents += r.finalCents;
     } else {
       c.pendingFinalTrips += 1;
       pending += 1;

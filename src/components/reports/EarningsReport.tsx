@@ -15,7 +15,8 @@ import { useRefreshOnReturn } from '@/components/useRefreshOnReturn';
 // The driver opens his own (apiBase '/driver'); the admin any driver's ('/admin/drivers/<id>/report').
 
 // ---- Earnings ----
-export type Range = 'today' | 'week' | 'month';
+export type Range = 'today' | 'week' | 'month' | 'custom';
+const dayKey = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Nicosia' }).format(d);
 
 export function EarningsReport({ initialRange = 'week', openAnalytics, apiBase = '/driver', exportHref, title, onBack }: { initialRange?: Range; openAnalytics?: boolean; apiBase?: string; exportHref?: (range: Range) => string; title?: string; onBack?: () => void } = {}) {
   const { t, tp, tError } = useT();
@@ -25,14 +26,17 @@ export function EarningsReport({ initialRange = 'week', openAnalytics, apiBase =
   const [duty, setDuty] = useState(false); // «Время на линии» tile → hours & km pane (2026-11-20) // «Выполнено заказов» tile → analytics sub-screen (2026-11-19)
   const { money, dur } = useReportFmt();
   const [range, setRange] = useState<Range>(initialRange);
-  const [data, setData] = useState<{ summary: { byCurrency: { currency: string; completedTrips: number; recordedEarningsCents: number; knownFinalTrips: number; pendingFinalTrips: number; collectedCents: number; cashCents?: number; cardCents?: number }[]; completedTrips: number; pendingFinalTrips: number; onlineSeconds: number }; daily: { day: string; recordedEarningsCents: number; completedTrips: number; currency: string }[]; notDone?: number | null } | null>(null);
+  // «Свои даты» (2026-11-30, operator): both days included, at most a year (the server keeps 366 days).
+  const [days, setDays] = useState<[string, string]>(() => [`${dayKey().slice(0, 7)}-01`, dayKey()]);
+  const q = range === 'custom' ? `range=custom&from=${days[0]}&to=${days[1]}` : `range=${range}`;
+  const [data, setData] = useState<{ summary: { byCurrency: { currency: string; completedTrips: number; recordedEarningsCents: number; knownFinalTrips: number; pendingFinalTrips: number; collectedCents: number; cashCents?: number; cardCents?: number }[]; completedTrips: number; pendingFinalTrips: number; onlineSeconds: number }; daily: { day: string; recordedEarningsCents: number; completedTrips: number; currency: string }[]; notDone?: number | null; cardToFleet?: string | null } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setErr(null);
-    try { setData(await api(`${apiBase}/earnings?range=${range}`)); } catch (e) { setErr(e ? tError(e) : t('driver.detail.loadFailed')); } finally { setLoading(false); }
-  }, [range, t, tError, apiBase]);
+    try { setData(await api(`${apiBase}/earnings?${q}`)); } catch (e) { setErr(e ? tError(e) : t('driver.detail.loadFailed')); } finally { setLoading(false); }
+  }, [q, t, tError, apiBase]);
   useEffect(() => { load(); }, [load]);
   useRefreshOnReturn(load); // resumed app: fresh data at once (2026-11-22)
 
@@ -49,8 +53,14 @@ export function EarningsReport({ initialRange = 'week', openAnalytics, apiBase =
         <h1 className="min-w-0 truncate text-xl font-semibold">{title ?? t('driver.earnings.title')}</h1>
       </div>
       <div className="flex gap-1 rounded-[12px] border border-edge bg-elevated p-1">
-        {(['today', 'week', 'month'] as Range[]).map((r) => <button key={r} onClick={() => setRange(r)} className={`flex-1 rounded-[9px] px-3 py-2 text-sm font-medium ${range === r ? 'bg-accent text-[#0d1608]' : 'text-muted'}`}>{t(`driver.range.${r}`)}</button>)}
+        {(['today', 'week', 'month', 'custom'] as Range[]).map((r) => <button key={r} onClick={() => setRange(r)} data-testid={`range-${r}`} className={`flex-1 rounded-[9px] px-2 py-2 text-sm font-medium ${range === r ? 'bg-accent text-[#0d1608]' : 'text-muted'}`}>{r === 'custom' ? t('driver.books.custom') : t(`driver.range.${r}`)}</button>)}
       </div>
+      {range === 'custom' && (
+        <div className="grid grid-cols-2 gap-2" data-testid="range-dates">
+          <label className="text-xs text-muted">{t('driver.books.from')}<input type="date" className="field mt-1" value={days[0]} max={days[1]} onChange={(e) => e.target.value && setDays([e.target.value, days[1]])} data-testid="range-from" /></label>
+          <label className="text-xs text-muted">{t('driver.books.to')}<input type="date" className="field mt-1" value={days[1]} min={days[0]} max={dayKey()} onChange={(e) => e.target.value && setDays([days[0], e.target.value])} data-testid="range-to" /></label>
+        </div>
+      )}
       {err && <div className="rounded-[12px] border border-danger/40 bg-danger/10 p-3 text-sm">{t('driver.earnings.loadFailed', { error: err })} <button className="underline" onClick={load}>{t('driver.trips.retry')}</button></div>}
       {loading && !data && <p className="text-muted">{t('common.loading')}</p>}
       {data && (
@@ -78,6 +88,8 @@ export function EarningsReport({ initialRange = 'week', openAnalytics, apiBase =
               </div>
             </div>
           ))}
+          {/* A fleet driver's card money goes to the fleet owner (2026-11-30, operator). */}
+          {data.cardToFleet && <p className="text-xs text-muted" data-testid="earn-card-fleet">💳 {t('driver.earnings.cardToFleet', { name: data.cardToFleet })}</p>}
           <div className="grid grid-cols-[1.55fr_1fr] gap-2">
             <button type="button" onClick={() => setAnalytics(true)} data-testid="analytics-tile"
               className="flex items-center justify-around rounded-[12px] border border-edge bg-elevated px-3 py-2 active:bg-white/5"
@@ -107,7 +119,7 @@ export function EarningsReport({ initialRange = 'week', openAnalytics, apiBase =
           <button type="button" className="btn-secondary block w-full text-center" onClick={() => setStatement(true)} data-testid="open-statement">📄 {t('driver.statement.open')}</button>
           {/* «Мой бухгалтер» (2026-11-30): access for the driver's own accountant — on the driver's own screen only. */}
           {apiBase === '/driver' && <button type="button" className="btn-secondary block w-full text-center" onClick={() => setBooks(true)} data-testid="open-books">🧾 {t('driver.books.title')}</button>}
-          <a href={exportHref ? exportHref(range) : `/api/v1${apiBase === '/driver' ? '/driver/earnings' : apiBase}/export?range=${range}`} className="btn-ghost block w-full text-center">{t('driver.earnings.download')}</a>
+          <a href={exportHref ? exportHref(range) : `/api/v1${apiBase === '/driver' ? '/driver/earnings' : apiBase}/export?${q}`} className="btn-ghost block w-full text-center">{t('driver.earnings.download')}</a>
         </>
       )}
     </div>

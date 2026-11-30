@@ -229,6 +229,7 @@ const driver: Catalog<typeof en> = {
   },
   analytics: { openList: "القائمة", doneShort: "منجزة", notDone: "غير منجزة", none: "لا شيء", youCanceledShort: "أُلغيت", missedShort: "فائتة", title: "التحليلات", day: "يوم", week: "أسبوع", prev: "أقدم", next: "أحدث", pickDay: "اختر يومًا", done: "المنجز والأرباح", pending: "بدون مبلغ نهائي بعد: {n}", youCanceled: "ألغيتَ", paxCanceled: "ألغى الراكب أو لم يحضر", missed: "عروض فائتة", could: "كان يمكنك أن تربح", note: "«كان يمكنك أن تربح» هو قيمة هذه الرحلات (السعر النهائي أو التقديري)؛ ولا يدخل في أرباحك.", dayCol: "اليوم", doneCol: "منجز", lostCol: "فائت", tileHint: "التفاصيل" },
   earnings: {
+    cardToFleet: "أموال البطاقة تذهب إلى أسطولك «{name}».",
     title: "الأرباح",
     completedTrips: "الرحلات المكتملة",
     onlineTime: "وقت الاتصال",
@@ -373,6 +374,7 @@ const driver: Catalog<typeof en> = {
   // Driver profile parts (2026-11-27, operator).
   // Monthly statement (2026-11-28, operator).
   statement: {
+    cardToFleet: "منها للأسطول",
     open: "كشف شهري (PDF)",
     title: "كشف شهري",
     generated: "أُنشئ",
@@ -402,6 +404,7 @@ const driver: Catalog<typeof en> = {
     retry: "شغّلته — تحقّق",
   },
   me: {
+    payoutFleet: "أنت في الأسطول «{name}»: أموال البطاقة عن رحلاتك تُدفع لمالكه.",
     name: "الاسم",
     phone: "الهاتف",
     email: "البريد الإلكتروني",

@@ -229,6 +229,7 @@ const driver: Catalog<typeof en> = {
   },
   analytics: { openList: "Λίστα", doneShort: "Ολοκληρώθηκαν", notDone: "Δεν ολοκληρώθηκαν", none: "Καμία", youCanceledShort: "ακυρώθηκε", missedShort: "χάθηκε", title: "Ανάλυση", day: "Ημέρα", week: "Εβδομάδα", prev: "Νωρίτερα", next: "Αργότερα", pickDay: "Επιλέξτε ημέρα", done: "Ολοκληρώθηκαν και κερδίσατε", pending: "χωρίς τελικό ποσό ακόμη: {n}", youCanceled: "Ακυρώσατε", paxCanceled: "Ακύρωσε ο επιβάτης ή δεν ήρθε", missed: "Χαμένες προσφορές", could: "θα μπορούσατε να κερδίσετε", note: "«Θα μπορούσατε να κερδίσετε» είναι η αξία αυτών των διαδρομών (τελική ή εκτιμώμενη τιμή)· δεν περιλαμβάνεται στα κέρδη.", dayCol: "Ημέρα", doneCol: "Ολοκλ.", lostCol: "Χαμένα", tileHint: "Λεπτομέρειες" },
   earnings: {
+    cardToFleet: "Τα χρήματα κάρτας πηγαίνουν στον στόλο σας «{name}».",
     title: 'Έσοδα',
     completedTrips: 'Ολοκληρωμένες διαδρομές',
     onlineTime: 'Χρόνος σε υπηρεσία',
@@ -373,6 +374,7 @@ const driver: Catalog<typeof en> = {
   // Driver profile parts (2026-11-27, operator).
   // Monthly statement (2026-11-28, operator).
   statement: {
+    cardToFleet: "από αυτά στον στόλο",
     open: "Μηνιαία κατάσταση (PDF)",
     title: "Μηνιαία κατάσταση",
     generated: "Δημιουργήθηκε",
@@ -402,6 +404,7 @@ const driver: Catalog<typeof en> = {
     retry: "Το άνοιξα — έλεγχος",
   },
   me: {
+    payoutFleet: "Είστε στον στόλο «{name}»: τα χρήματα κάρτας των διαδρομών σας τα λαμβάνει ο ιδιοκτήτης του.",
     name: "Όνομα",
     phone: "Τηλέφωνο",
     email: "E-mail",

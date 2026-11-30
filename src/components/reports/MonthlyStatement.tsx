@@ -8,10 +8,10 @@ import { api } from '@/lib/api-client';
 import { useT, useLocale } from '@/i18n/I18nProvider';
 import { BackArrow } from '@/components/BackArrow';
 
-interface CurrencyEarnings { currency: string; completedTrips: number; recordedEarningsCents: number; pendingFinalTrips: number; cashCents: number; cardCents: number }
+interface CurrencyEarnings { currency: string; completedTrips: number; recordedEarningsCents: number; pendingFinalTrips: number; cashCents: number; cardCents: number; cardToFleetCents?: number }
 interface Statement {
   month: string; from: string; to: string; generatedAt: string;
-  driver: { name: string; phone: string; vehicle: string | null } | null;
+  driver: { name: string; phone: string | null; vehicle: string | null } | null;
   summary: { byCurrency: CurrencyEarnings[]; completedTrips: number; pendingFinalTrips: number; onlineSeconds: number };
   daily: { day: string; recordedEarningsCents: number; completedTrips: number; currency: string }[];
   km: number; notDone: number;
@@ -73,7 +73,7 @@ export function MonthlyStatement({ path, onClose, headers }: { path: string; onC
             {s.driver && (
               <div className="mt-3 rounded-[10px] bg-black/[0.04] p-3 text-[13px]">
                 <div className="font-semibold">{s.driver.name}</div>
-                <div dir="ltr" className="text-black/70">{s.driver.phone}</div>
+                {s.driver.phone && <div dir="ltr" className="text-black/70">{s.driver.phone}</div>}
                 {s.driver.vehicle && <div className="text-black/70">{s.driver.vehicle}</div>}
               </div>
             )}
@@ -84,6 +84,7 @@ export function MonthlyStatement({ path, onClose, headers }: { path: string; onC
                 {row(t('driver.statement.earned'), money(c.recordedEarningsCents, c.currency), true)}
                 {row(t('driver.statement.cash'), money(c.cashCents, c.currency))}
                 {row(t('driver.statement.card'), money(c.cardCents, c.currency))}
+                {(c.cardToFleetCents ?? 0) > 0 && row(`— ${t('driver.statement.cardToFleet')}`, money(c.cardToFleetCents ?? 0, c.currency))}
               </div>
             ))}
             {row(t('driver.statement.done'), String(s.summary.completedTrips))}

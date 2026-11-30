@@ -226,6 +226,7 @@ const driver = {
   },
   analytics: { openList: "List", doneShort: "Done", notDone: "Not done", none: "None", youCanceledShort: "cancelled", missedShort: "missed", title: "Analytics", day: "Day", week: "Week", prev: "Earlier", next: "Later", pickDay: "Pick a day", done: "Done and earned", pending: "still without a final amount: {n}", youCanceled: "You cancelled", paxCanceled: "Passenger cancelled or no-show", missed: "Missed offers", could: "could have earned", note: "«Could have earned» is what those rides were worth (final or estimated price); it is not part of your earnings.", dayCol: "Day", doneCol: "Done", lostCol: "Missed", tileHint: "Details" },
   earnings: {
+    cardToFleet: "Card money goes to your fleet «{name}».",
     title: 'Earnings',
     completedTrips: 'Completed trips',
     onlineTime: 'Time online',
@@ -370,6 +371,7 @@ const driver = {
   // Driver profile parts (2026-11-27, operator).
   // Monthly statement (2026-11-28, operator).
   statement: {
+    cardToFleet: "of it to the fleet",
     open: "Monthly statement (PDF)",
     title: "Monthly statement",
     generated: "Created",
@@ -399,6 +401,7 @@ const driver = {
     retry: "It's on — check again",
   },
   me: {
+    payoutFleet: "You are in the fleet «{name}»: card money for your trips is paid to its owner.",
     name: "Name",
     phone: "Phone",
     email: "E-mail",

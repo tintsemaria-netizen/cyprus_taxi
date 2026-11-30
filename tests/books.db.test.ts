@@ -70,6 +70,9 @@ describe("the driver's accountant", () => {
       expect(JSON.stringify(hj)).not.toContain(maria.phone);
       const earn = await part.GET(new Request('http://localhost/api/v1/books/earnings?range=custom&from=2026-01-01&to=2026-12-31', { headers: { 'x-books-token': token } }), { params: Promise.resolve({ part: 'earnings' }) });
       expect(earn.status).toBe(200);
+      const mon = await part.GET(new Request('http://localhost/api/v1/books/monthly?month=2026-11', { headers: { 'x-books-token': token } }), { params: Promise.resolve({ part: 'monthly' }) });
+      expect(mon.status).toBe(200);
+      expect(JSON.stringify(await mon.json())).not.toContain(maria.phone);
       expect((await part.GET(new Request('http://localhost/api/v1/books/trips', { headers: { 'x-books-token': token } }), { params: Promise.resolve({ part: 'trips' }) })).status).toBe(404);
       expect((await part.GET(new Request('http://localhost/api/v1/books/head'), { params: Promise.resolve({ part: 'head' }) })).status).toBe(404);
 

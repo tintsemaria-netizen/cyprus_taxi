@@ -229,6 +229,7 @@ const driver: Catalog<typeof en> = {
   },
   analytics: { openList: "Список", doneShort: "Выполнено", notDone: "Не выполнено", none: "Нет", youCanceledShort: "отменили", missedShort: "пропущено", title: "Аналитика", day: "День", week: "Неделя", prev: "Раньше", next: "Позже", pickDay: "Выбрать день", done: "Выполнено и заработано", pending: "ещё без итоговой суммы: {n}", youCanceled: "Вы отменили", paxCanceled: "Отменил клиент или не пришёл", missed: "Пропущенные предложения", could: "могли заработать", note: "«Могли заработать» — цена этих поездок (итоговая или расчётная); в заработок не входит.", dayCol: "День", doneCol: "Выполнено", lostCol: "Упущено", tileHint: "Подробнее" },
   earnings: {
+    cardToFleet: "Деньги за карту получает ваш автопарк «{name}».",
     title: 'Заработок',
     completedTrips: 'Выполнено заказов',
     onlineTime: 'Время на линии',
@@ -373,6 +374,7 @@ const driver: Catalog<typeof en> = {
   // Driver profile parts (2026-11-27, operator).
   // Monthly statement (2026-11-28, operator).
   statement: {
+    cardToFleet: "из них автопарку",
     open: "Выписка за месяц (PDF)",
     title: "Выписка за месяц",
     generated: "Создана",
@@ -402,6 +404,7 @@ const driver: Catalog<typeof en> = {
     retry: "Я включил — проверить",
   },
   me: {
+    payoutFleet: "Вы в автопарке «{name}»: деньги за ваши поездки картой получает его владелец.",
     name: "Имя",
     phone: "Телефон",
     email: "E-mail",
