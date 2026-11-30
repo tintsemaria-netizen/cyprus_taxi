@@ -1,5 +1,14 @@
 # Session handoff
 
+## 2026-11-30 (night) — New proposal list shown (mockups /tmp/mk3, not in Git), waiting for the operator
+
+1. Demand map for drivers (zones with many orders / few free cars, last 30 min, no client data).
+2. Trip wishes: child seat, pet, help with luggage, quiet ride; driver marks what his car has; seat/pet orders only to drivers who have it. Question: extra charge or free?
+3. Driver rest: after N hours online in 24 h no new orders for a break (admin setting, superadmin approval). 
+4. Hotel / company login ordering for guests (guest gets SMS link), guests' trips and monthly report. Question: monthly invoice to the company or only ordering?
+5. Favourite driver: pre-bookings offered to him first (2 min), then normal search.
+6. «Мои оценки» for the driver (average, tags, recent comments without names); same tool for admin / fleet owner.
+
 ## 2026-11-30 (evening) — Eleven parts deployed (tickets … fleet invitations)
 
 - Deployed to il-y.taxi from branch `fleet-invite` (chain desk-search-fix → tickets → access-blocks → announcements → view-as → books → fleet-pay → fleet-pay2 → fleet-invite), rebased on origin/main (airport meeting point, GPS guard).
