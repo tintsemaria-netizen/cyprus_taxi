@@ -50,6 +50,11 @@ Confirmed beta target: https://cyprustaxi.ackedberryes.store on 92.39.53.229. Cl
   keeps only what it changes and is applied on top of what is active when it is approved.
 - Resumed apps (2026-11-22): installed phone apps are resumed, not reloaded. A screen that loads data or the position
   once must refresh when it comes back (`useRefreshOnReturn` from `src/components/useRefreshOnReturn.ts`).
+- Memory (2026-11-30): when the operator asks about something earlier (a decision, a postponed task, an open
+  question) that you cannot find in your own memory of the conversation, look it up yourself in docs/HANDOFF.md
+  (then task files and git log) before answering, and say plainly «нашёл в HANDOFF» or «в HANDOFF этого нет».
+  Never ask the operator to remind you first and never guess. Postponed tasks and open questions always go into
+  HANDOFF the moment they appear.
 
 # This is NOT the Next.js you know
 
