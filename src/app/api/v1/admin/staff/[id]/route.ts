@@ -22,7 +22,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const p = schema.safeParse(raw);
   if (!p.success) return Errors.validation({ action: 'Unknown action.' });
   const u = await prisma.staffUser.findUnique({ where: { id } });
-  if (!u || !['ADMIN', 'DISPATCHER'].includes(u.role)) return Errors.notFound();
+  if (!u || !['ADMIN', 'DISPATCHER', 'ACCOUNTANT'].includes(u.role)) return Errors.notFound();
   if (u.id === ctx.user.id || u.isOwner) return Errors.conflict('Not for the owner\'s own account.');
   let temporaryPassword: string | undefined;
   const bump = { sessionVersion: { increment: 1 } }; // signs the account out everywhere

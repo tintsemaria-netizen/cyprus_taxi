@@ -25,7 +25,7 @@ function shiftMonth(m: string, by: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-export function MonthlyStatement({ path, onClose }: { path: string; onClose: () => void }) {
+export function MonthlyStatement({ path, onClose, headers }: { path: string; onClose: () => void; headers?: Record<string, string> }) {
   const { t } = useT();
   const locale = useLocale();
   const tag = INTL[locale] ?? 'en-GB';
@@ -35,7 +35,8 @@ export function MonthlyStatement({ path, onClose }: { path: string; onClose: () 
   const [err, setErr] = useState(false);
   useEffect(() => {
     setS(null); setErr(false);
-    api<Statement>(`${path}?month=${month}`).then(setS).catch(() => setErr(true));
+    api<Statement>(`${path}?month=${month}`, headers ? { headers } : {}).then(setS).catch(() => setErr(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, month]);
   const money = (c: number, cur: string) => new Intl.NumberFormat(tag, { style: 'currency', currency: cur }).format(c / 100);
   const monthName = (m: string) => { const x = new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`)); return x.charAt(0).toLocaleUpperCase(tag) + x.slice(1); };

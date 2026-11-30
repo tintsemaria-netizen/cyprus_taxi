@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const ctx = await requireOwner();
   if ('error' in ctx) return ctx.error === 401 ? Errors.unauthorized() : Errors.forbidden();
-  const users = await prisma.staffUser.findMany({ where: { role: { in: ['ADMIN', 'DISPATCHER'] } }, orderBy: [{ isOwner: 'desc' }, { createdAt: 'asc' }] });
+  const users = await prisma.staffUser.findMany({ where: { role: { in: ['ADMIN', 'DISPATCHER', 'ACCOUNTANT'] } }, orderBy: [{ isOwner: 'desc' }, { createdAt: 'asc' }] });
   const last = await prisma.authSession.groupBy({ by: ['userId'], where: { userId: { in: users.map((u) => u.id) } }, _max: { createdAt: true } });
   const lastBy = new Map(last.map((l) => [l.userId, l._max.createdAt]));
   return apiOk({
@@ -22,7 +22,7 @@ export async function GET() {
 const createSchema = z.object({
   login: z.string().trim().min(3).max(40).regex(/^[a-zA-Z0-9._-]+$/),
   displayName: z.string().trim().min(1).max(100),
-  role: z.enum(['ADMIN', 'DISPATCHER']),
+  role: z.enum(['ADMIN', 'DISPATCHER', 'ACCOUNTANT']),
 });
 
 export async function POST(req: Request) {

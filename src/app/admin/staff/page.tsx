@@ -9,7 +9,7 @@ import { useT } from '@/i18n/I18nProvider';
 
 export const dynamic = 'force-dynamic';
 
-interface Person { id: string; login: string; displayName: string; role: 'ADMIN' | 'DISPATCHER'; isOwner: boolean; active: boolean; mfa: boolean; lastSignIn: string | null }
+interface Person { id: string; login: string; displayName: string; role: 'ADMIN' | 'DISPATCHER' | 'ACCOUNTANT'; isOwner: boolean; active: boolean; mfa: boolean; lastSignIn: string | null }
 
 export default function Page() {
   return <StaffShell roles={['ADMIN']}>{(me) => <Team me={me} />}</StaffShell>;
@@ -18,7 +18,7 @@ export default function Page() {
 function Team({ me }: { me: Me }) {
   const { t, fmt } = useT();
   const [rows, setRows] = useState<Person[] | null>(null);
-  const [form, setForm] = useState<{ login: string; displayName: string; role: 'ADMIN' | 'DISPATCHER' } | null>(null);
+  const [form, setForm] = useState<{ login: string; displayName: string; role: 'ADMIN' | 'DISPATCHER' | 'ACCOUNTANT' } | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
   const load = useCallback(async () => { setRows((await api<{ staff: Person[] }>('/admin/staff')).staff); }, []);
@@ -59,11 +59,14 @@ function Team({ me }: { me: Me }) {
             <label className="block text-sm">{t('staff.team.login')}<input className="field mt-1" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} autoCapitalize="none" data-testid="team-login" /></label>
             <label className="block text-sm">{t('staff.team.name')}<input className="field mt-1" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} data-testid="team-name" /></label>
             <label className="block text-sm">{t('staff.team.role')}
-              <select className="field mt-1" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as 'ADMIN' | 'DISPATCHER' })}>
+              <select className="field mt-1" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as 'ADMIN' | 'DISPATCHER' | 'ACCOUNTANT' })}>
                 <option value="ADMIN">{t('staff.role.ADMIN')}</option><option value="DISPATCHER">{t('staff.role.DISPATCHER')}</option>
+                {/* Our accountant (2026-11-30): reads «Бухгалтерия» only, changes nothing. */}
+                <option value="ACCOUNTANT">{t('staff.role.ACCOUNTANT')}</option>
               </select>
             </label>
           </div>
+          {form.role === 'ACCOUNTANT' && <p className="text-xs text-muted" data-testid="team-acc-hint">{t('staff.team.accountantHint')}</p>}
           <div className="flex gap-2">
             <button type="button" className="btn-ghost !min-h-[44px] !py-2 text-sm" onClick={() => setForm(null)}>{t('staff.team.cancel')}</button>
             <button type="button" className="btn-primary !min-h-[44px] flex-1 !py-2 text-sm" onClick={() => void create()} data-testid="team-create">{t('staff.team.create')}</button>

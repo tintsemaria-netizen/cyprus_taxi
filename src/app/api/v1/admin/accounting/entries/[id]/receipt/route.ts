@@ -1,6 +1,6 @@
 import { apiOk, Errors } from '@/lib/http';
 import { prisma } from '@/lib/db';
-import { requireOwner } from '@/server/accounting';
+import { requireOwner, requireBooks } from '@/server/accounting';
 import { saveLedgerReceipt, readDocument, deleteDocumentFile } from '@/server/storage';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const ctx = await requireOwner();
+  const ctx = await requireBooks(); // our accountant may open receipts too (2026-11-30)
   if ('error' in ctx) return ctx.error === 401 ? Errors.unauthorized() : Errors.forbidden();
   const { id } = await params;
   const e = await prisma.ledgerEntry.findFirst({ where: { id, deletedAt: null } });

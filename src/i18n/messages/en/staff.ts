@@ -9,7 +9,7 @@ const staff = {
     dispatch: 'Dispatch', analytics: 'Analytics', reliability: 'Reliability', applications: 'Applications',
     passengers: 'Clients', drivers: 'Drivers', vehicles: 'Vehicles', settings: 'Settings', news: 'Announcements', groupClients: 'Clients', tickets: 'Tickets', tariffs: 'Tariffs', fixedPrices: 'Fixed prices', minFares: 'Pre-booking minimum', noGo: 'No-go zone', pickupPoints: "Territories", stands: 'Queue stands', accounting: 'Accounting', changes: 'Not your changes', staff: 'Staff', security: 'Security',
   },
-  role: { OWNER: 'Superadmin', ADMIN: 'Admin', DISPATCHER: 'Dispatcher', DRIVER: 'Driver', FLEET_OWNER: 'Fleet owner' },
+  role: { OWNER: 'Superadmin', ADMIN: 'Admin', DISPATCHER: 'Dispatcher', DRIVER: 'Driver', FLEET_OWNER: 'Fleet owner', ACCOUNTANT: 'Accountant' },
   status: {
     REQUESTED: 'Requested', SEARCHING: 'Searching', NO_DRIVER: 'No driver', ASSIGNED: 'Assigned', EN_ROUTE: 'En route',
     ARRIVED: 'Arrived', IN_PROGRESS: 'In progress', COMPLETED: 'Completed', CANCELED: 'Canceled',
@@ -557,7 +557,10 @@ const staff = {
   acc: {
     title: 'Accounting',
     sub: 'IL-Y income and expenses. Only you can see this.',
-    month: 'Month', quarter: 'Quarter', year: 'Year',
+    month: 'Month', quarter: 'Quarter', year: 'Year', custom: 'Own dates', from: 'From', to: 'To',
+    mfaHintAccountant: 'Tip: turn on two-step sign-in in «Security» — these are the company\'s figures.',
+    subAccountant: 'IL-Y books, read-only: income, expenses, receipts and the turnover of the drivers. Choose any period; ⬇ CSV opens in Excel.',
+    commission: 'IL-Y commission {pct}%',
     income: 'Income', expense: 'Expenses', profit: 'Profit',
     taxInfo: 'Corporate tax {rate}% — for information',
     taxNote: 'An estimate. Your accountant calculates the exact amount.',
@@ -601,7 +604,8 @@ const staff = {
   },
   team: {
     title: 'Staff',
-    sub: 'Admins and dispatchers. Only the superadmin can create them, switch them off and reset passwords.',
+    sub: 'Admins, dispatchers and accountants. Only the superadmin can create them, switch them off and reset passwords.',
+    accountantHint: 'The accountant sees only «Accounting» — income, expenses, receipts, the drivers\' turnover — for any period, and changes nothing.',
     add: '+ Staff member',
     login: 'Login', name: 'Name', role: 'Role', create: 'Create', cancel: 'Cancel',
     tempPassword: 'Temporary password for {login}: {password} — give it to them; it is shown only now. At the first sign-in they choose their own.',

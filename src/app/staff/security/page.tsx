@@ -103,5 +103,5 @@ function Security({ admin = false }: { admin?: boolean }) {
 }
 
 export default function Page() {
-  return <StaffShell roles={['ADMIN', 'DISPATCHER', 'FLEET_OWNER']}>{(me) => <Security admin={me.role === 'ADMIN'} />}</StaffShell>;
+  return <StaffShell roles={['ADMIN', 'DISPATCHER', 'FLEET_OWNER', 'ACCOUNTANT']}>{(me) => <Security admin={me.role === 'ADMIN'} />}</StaffShell>;
 }

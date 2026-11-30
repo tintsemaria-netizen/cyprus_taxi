@@ -16,6 +16,7 @@ export default function StaffHome() {
         if (m.mfa?.setupRequired) router.replace('/staff/security');
         else if (m.role === 'DRIVER') router.replace('/driver');
         else if (m.role === 'FLEET_OWNER') router.replace('/fleet');
+        else if (m.role === 'ACCOUNTANT') router.replace('/books');
         else router.replace('/dispatch');
       })
       .catch(() => router.replace('/staff/login'));

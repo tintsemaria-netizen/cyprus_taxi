@@ -57,6 +57,7 @@ export default function DriverLogin() {
       if (me.role === 'DRIVER') router.push('/driver');
       else if (me.mfaSetupRequired) router.push('/staff/security');
       else if (me.role === 'FLEET_OWNER') router.push('/fleet');
+      else if (me.role === 'ACCOUNTANT') router.push('/books');
       else router.push('/dispatch');
     } catch (e2) {
       if (e2 instanceof ApiRequestError && e2.body.code === 'MFA_REQUIRED') { router.push('/staff/login'); return; }

@@ -23,7 +23,7 @@ export interface Me {
   /** Driver documents (2026-11-24): rows to look at in «Водители» / «Машины»; uploads waiting for a check. */
   docAlerts?: DocAlerts | null;
   id: string;
-  role: 'ADMIN' | 'DISPATCHER' | 'DRIVER' | 'FLEET_OWNER';
+  role: 'ADMIN' | 'DISPATCHER' | 'DRIVER' | 'FLEET_OWNER' | 'ACCOUNTANT';
   displayName: string;
   driverId: string | null;
   fleet?: { id: string; name: string } | null; // a fleet this user owns (FLEET_OWNER, or a driver who owns one)
@@ -107,6 +107,7 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
           setState('denied');
           if (m.role === 'DRIVER') router.replace('/driver');
           else if (m.role === 'FLEET_OWNER') router.replace('/fleet');
+          else if (m.role === 'ACCOUNTANT') router.replace('/books');
           else router.replace('/dispatch');
           return;
         }
@@ -150,6 +151,8 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
       ? [one('/driver', t('common.myTrip')), ...(me.fleet ? [one('/fleet', t('staff.nav.myFleet'))] : [])]
       : me.role === 'FLEET_OWNER'
       ? [one('/fleet', t('staff.nav.myFleet')), one('/staff/security', t('staff.nav.security'))]
+      : me.role === 'ACCOUNTANT' // our accountant (2026-11-30): the books and his security only
+      ? [one('/books', t('staff.nav.accounting')), one('/staff/security', t('staff.nav.security'))]
       : me.role !== 'ADMIN'
       ? [one('/dispatch', t('staff.nav.dispatch')), one('/staff/security', t('staff.nav.security'))]
       : [

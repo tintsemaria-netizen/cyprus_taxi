@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { MonthlyStatement } from '@/components/reports/MonthlyStatement';
+import { DriverBooks } from '@/components/driver/DriverBooks';
 import { useT } from '@/i18n/I18nProvider';
 import { api } from '@/lib/api-client';
 import { BackArrow } from '@/components/BackArrow';
@@ -20,6 +21,7 @@ export function EarningsReport({ initialRange = 'week', openAnalytics, apiBase =
   const { t, tp, tError } = useT();
   const [analytics, setAnalytics] = useState(!!openAnalytics);
   const [statement, setStatement] = useState(false);
+  const [books, setBooks] = useState(false); // «Мой бухгалтер» (2026-11-30): the driver's own screen only
   const [duty, setDuty] = useState(false); // «Время на линии» tile → hours & km pane (2026-11-20) // «Выполнено заказов» tile → analytics sub-screen (2026-11-19)
   const { money, dur } = useReportFmt();
   const [range, setRange] = useState<Range>(initialRange);
@@ -35,6 +37,7 @@ export function EarningsReport({ initialRange = 'week', openAnalytics, apiBase =
   useRefreshOnReturn(load); // resumed app: fresh data at once (2026-11-22)
 
   const max = Math.max(1, ...(data?.daily.map((d) => d.recordedEarningsCents) ?? [0]));
+  if (books) return <DriverBooks onBack={() => setBooks(false)} />;
   if (statement) return <MonthlyStatement path={apiBase === '/driver' ? '/driver/monthly' : `${apiBase}/monthly`} onClose={() => setStatement(false)} />;
   if (analytics) return <DriverAnalytics apiBase={apiBase} onBack={() => setAnalytics(false)} />;
   // Hours & km in the earnings screen too (2026-11-20, operator): the same pane as on the map card.
@@ -102,6 +105,8 @@ export function EarningsReport({ initialRange = 'week', openAnalytics, apiBase =
           </div>
           {/* Monthly statement (2026-11-28): the same screen for the driver, the admin and the fleet owner. */}
           <button type="button" className="btn-secondary block w-full text-center" onClick={() => setStatement(true)} data-testid="open-statement">📄 {t('driver.statement.open')}</button>
+          {/* «Мой бухгалтер» (2026-11-30): access for the driver's own accountant — on the driver's own screen only. */}
+          {apiBase === '/driver' && <button type="button" className="btn-secondary block w-full text-center" onClick={() => setBooks(true)} data-testid="open-books">🧾 {t('driver.books.title')}</button>}
           <a href={exportHref ? exportHref(range) : `/api/v1${apiBase === '/driver' ? '/driver/earnings' : apiBase}/export?range=${range}`} className="btn-ghost block w-full text-center">{t('driver.earnings.download')}</a>
         </>
       )}

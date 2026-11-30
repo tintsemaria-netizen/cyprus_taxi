@@ -19,6 +19,7 @@ enum Role {
   DISPATCHER
   DRIVER
   FLEET_OWNER // 2026-11-20: sees only his fleet's drivers & vehicles (read-only)
+  ACCOUNTANT // 2026-11-30: our accountant — reads the company books only
 }
 
 enum VehicleClass {
@@ -85,6 +86,7 @@ model Driver {
   id            String            @id @default(uuid())
   user          StaffUser         @relation(fields: [userId], references: [id])
   userId        String            @unique
+  accountants   DriverAccountant[] // his own accountants (2026-11-30)
   publicName    String
   phone         String // operational contact shown to matched passenger
   onDuty        Boolean           @default(false)
@@ -1497,4 +1499,19 @@ model ViewAsSession {
   endedAt     DateTime?
 
   @@index([staffId, endedAt])
+}
+
+/// The driver's own accountant (2026-11-30, operator): the driver gives read-only access to his figures by e-mail.
+/// The link carries a secret token (only its digest is stored); the driver can take it back at any time.
+model DriverAccountant {
+  id          String    @id @default(cuid())
+  driverId    String
+  email       String
+  tokenDigest String    @unique
+  createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime?
+  revokedAt   DateTime?
+  driver      Driver    @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([driverId])
 }

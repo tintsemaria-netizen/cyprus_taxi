@@ -1,17 +1,15 @@
 import { apiOk, Errors } from '@/lib/http';
 import { prisma } from '@/lib/db';
-import { requireOwner, accountingView, entrySchema, entryView, type PeriodKind } from '@/server/accounting';
+import { requireOwner, requireBooks, accountingView, entrySchema, entryView, periodFromUrl } from '@/server/accounting';
 
 export const dynamic = 'force-dynamic';
 
-// Owner's bookkeeping (2026-11-23). GET ?period=month|quarter|year&key=2026-11 — figures + entries.
+// Owner's bookkeeping (2026-11-23). GET ?period=month|quarter|year&key=2026-11 (or period=custom&from=&to=) —
+// figures + entries. Our accountant (2026-11-30) reads the same; only the owner changes anything.
 export async function GET(req: Request) {
-  const ctx = await requireOwner();
+  const ctx = await requireBooks();
   if ('error' in ctx) return ctx.error === 401 ? Errors.unauthorized() : Errors.forbidden();
-  const u = new URL(req.url);
-  const k = u.searchParams.get('period');
-  const kind: PeriodKind = k === 'quarter' || k === 'year' ? k : 'month';
-  return apiOk(await accountingView(kind, u.searchParams.get('key')));
+  return apiOk({ ...(await accountingView(periodFromUrl(new URL(req.url)))), readOnly: ctx.user.role === 'ACCOUNTANT' });
 }
 
 // POST — a new income / expense entered by hand.

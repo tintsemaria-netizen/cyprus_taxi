@@ -26,6 +26,7 @@ export default function StaffLogin() {
       if (m.mfa?.setupRequired) router.replace('/staff/security');
       else if (m.role === 'DRIVER') router.replace('/driver');
       else if (m.role === 'FLEET_OWNER') router.replace('/fleet');
+      else if (m.role === 'ACCOUNTANT') router.replace('/books');
       else router.replace('/dispatch');
     }).catch(() => {});
   }, [router]);
@@ -39,6 +40,7 @@ export default function StaffLogin() {
       if (me.role === 'DRIVER') router.push('/driver');
       else if (me.mfaSetupRequired) router.push('/staff/security');
       else if (me.role === 'FLEET_OWNER') router.push('/fleet');
+      else if (me.role === 'ACCOUNTANT') router.push('/books');
       else router.push('/dispatch');
     } catch (err) {
       if (err instanceof ApiRequestError && err.body.code === 'MFA_REQUIRED') { setNeedCode(true); setError(null); setBusy(false); return; }
