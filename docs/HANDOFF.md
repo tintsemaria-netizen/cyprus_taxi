@@ -1,5 +1,12 @@
 # Session handoff
 
+## PARKED LIST (collected 2026-11-30 from this file; check each in code before starting)
+
+Waiting for outside things: Twilio (SMS login codes back on, invitation SMS; guest ordering `PASSENGER_GUEST=true` and passenger SMS codes were switched off «for testing» 2026-11-19 — turn back when SMS works); bank (automatic fleet payouts); receipt e-mail provider (clear the waiting ReceiptEmail queue first); Google bill (docs/todo/FREE-MAP-AND-PLACES.md); meter test rides (docs/todo/METER-CALIBRATION.md).
+Parked by the operator «потом»: Admin → Настройки rework (docs/todo/ADMIN-SETTINGS.md); map on the co-rider board (branch share-map-2); re-plan a pre-booked pair's stop order from the car's position; contact phone for guest orders; idea «Когда готовы выехать» instead of «крюк» (waiting for answers).
+Not done: co-rider stops as markers on the driver's navigation map; driver self-service «leave the fleet».
+Small open questions: «автопарк» in the dispatcher's search hint; promo.trackD «начните поездку своим 4-значным кодом»; move «‹» beside the title on the other 7 passenger pages.
+
 ## 2026-11-30 (night) — New proposal list shown (mockups /tmp/mk3, not in Git), waiting for the operator
 
 1. Demand map for drivers (zones with many orders / few free cars, last 30 min, no client data).
