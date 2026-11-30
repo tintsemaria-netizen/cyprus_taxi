@@ -66,6 +66,7 @@ describe('fleet owner', () => {
     expect((await adminFleets.POST(req('/admin/fleets', { method: 'POST', body: { name: 'X', login: ownerLogin, displayName: 'Y' } }))).status).toBe(409);
 
     // The admin puts a driver into a fleet himself (2026-11-30: as well as the owner's invitation).
+    await prisma.driver.update({ where: { id: maria.id }, data: { fleetId: null } }); // in no fleet before
     expect((await adminDriver.PATCH(req(`/admin/drivers/${maria.id}`, { method: 'PATCH', body: { fleetId } }), P({ id: maria.id }))).status).toBe(200);
     expect((await adminDriver.PATCH(req(`/admin/drivers/${andreas.id}`, { method: 'PATCH', body: { fleetId: 'no-such-fleet' } }), P({ id: andreas.id }))).status).toBe(422);
     if (mariaCar) expect((await adminVehicle.PATCH(req(`/admin/vehicles/${mariaCar}`, { method: 'PATCH', body: { fleetId } }), P({ id: mariaCar }))).status).toBe(200);
