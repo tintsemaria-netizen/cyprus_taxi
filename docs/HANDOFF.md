@@ -3675,3 +3675,13 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   no-show case stays at the airport with roles from the group. vitest 570/571 (1 skipped). Live: health ready,
   track/prebookings chunks carry share-meet / meetAt. Not checked: a real pair on the phone.
 - Dropped by the operator: Android driver app, flight tracking.
+
+## 2026-11-30 — security: Next.js 16.4.6 (merge db5e81a6, deployed)
+- npm audit (prod deps) was 1 critical + 3 high (next 16.3.8: RCE in the image optimizer with SVG, `use cache` issues,
+  cookie exposure on edge routes, response injection; sharp/librsvg; source-map-js; zod). Now next 16.4.6 +
+  eslint-config-next 16.4.6, `npm audit fix` for sharp/source-map-js. Left: zod <4.6.6 (memory on huge arrays without
+  a length limit; no 3.x fix) — mitigated: every z.array in src has .max() (admin settings polygon got .max(5000)).
+  Zod 4 is a breaking upgrade — later.
+- Evidence: tsc clean, vitest 590/591 (1 skipped), `next build` OK locally; live health ready, new chunk set served.
+  `eslint src --quiet` shows 8 errors that already existed before this change (react-hooks «use» false positives).
+- Still open (told the operator): staff 2FA not enforced; ClamAV; backups on the server not verified.
