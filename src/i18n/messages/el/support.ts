@@ -84,5 +84,15 @@ const support: Catalog<typeof en> = {
     trips: "Οι διαδρομές και τα κέρδη μου",
     paxTrips: "Οι διαδρομές μου",
   },
+  news: {
+    title: "Ανακοινώσεις",
+    none: "Δεν υπάρχουν ακόμη ανακοινώσεις.",
+    read: "Διάβασα ✓",
+    readDone: "Διαβάστηκε",
+    important: "Σημαντικό",
+    translated: "μεταφρασμένο",
+    original: "Πρωτότυπο",
+    bell: "Ανακοινώσεις",
+  },
 };
 export default support;

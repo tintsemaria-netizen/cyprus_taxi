@@ -84,5 +84,15 @@ const support: Catalog<typeof en> = {
     trips: "Mes courses et gains",
     paxTrips: "Mes courses",
   },
+  news: {
+    title: "Annonces",
+    none: "Aucune annonce pour l’instant.",
+    read: "Lu ✓",
+    readDone: "Lu",
+    important: "Important",
+    translated: "traduit",
+    original: "Original",
+    bell: "Annonces",
+  },
 };
 export default support;

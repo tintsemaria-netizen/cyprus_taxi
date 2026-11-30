@@ -80,6 +80,8 @@ export async function driverDashboard(driver: DriverRow) {
   return {
     driver: { name: driver.publicName.split(' ')[0] || driver.publicName, eligibility: driver.eligibility, canWork: eligible, rating },
     block,
+    // Announcements (2026-11-30): the bell's count and the first unread «important» one.
+    news: await (await import('@/server/driver-news')).newsBadge(driver.id),
     status: { onDuty: driver.onDuty, available: driver.available, sharingSessionOpen: await hasOpenSession(driver.id), hasActiveTrip: !!activeAsg?.activeBookingId, activeBookingId: activeAsg?.activeBookingId ?? null },
     vehicle: binding ? { plate: binding.vehicle.plate, vClass: binding.vehicle.vClass, seats: binding.vehicle.seats, label: `${binding.vehicle.color} ${binding.vehicle.make} ${binding.vehicle.model}` } : null,
     today: {

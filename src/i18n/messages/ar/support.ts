@@ -84,5 +84,15 @@ const support: Catalog<typeof en> = {
     trips: "رحلاتي وأرباحي",
     paxTrips: "رحلاتي",
   },
+  news: {
+    title: "الإعلانات",
+    none: "لا توجد إعلانات بعد.",
+    read: "قرأت ✓",
+    readDone: "تمت القراءة",
+    important: "مهم",
+    translated: "مترجم",
+    original: "الأصل",
+    bell: "الإعلانات",
+  },
 };
 export default support;

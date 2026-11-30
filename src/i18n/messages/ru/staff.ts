@@ -9,7 +9,7 @@ const staff: Catalog<typeof en> = {
     groupDrivers: 'Водители и машины', groupPrices: 'Цены', groupReports: 'Отчёты', groupOwner: 'Суперадмин', groupSettings: 'Настройки',
     fleets: 'Автопарки', myFleet: 'Мой автопарк',
     dispatch: 'Диспетчерская', analytics: 'Аналитика', reliability: 'Надёжность', applications: 'Заявки',
-    passengers: 'Клиенты', drivers: 'Водители', vehicles: 'Автомобили', settings: 'Настройки', groupClients: 'Клиенты', tickets: 'Обращения', tariffs: 'Тарифы', fixedPrices: 'Фикс. цены', minFares: 'Минимум предзаказа', noGo: 'Запретная зона', pickupPoints: "Территории", stands: 'Стоянки с очередью', accounting: 'Бухгалтерия', changes: 'Не ваши изменения', staff: 'Сотрудники', security: 'Безопасность',
+    passengers: 'Клиенты', drivers: 'Водители', vehicles: 'Автомобили', settings: 'Настройки', news: 'Объявления', groupClients: 'Клиенты', tickets: 'Обращения', tariffs: 'Тарифы', fixedPrices: 'Фикс. цены', minFares: 'Минимум предзаказа', noGo: 'Запретная зона', pickupPoints: "Территории", stands: 'Стоянки с очередью', accounting: 'Бухгалтерия', changes: 'Не ваши изменения', staff: 'Сотрудники', security: 'Безопасность',
   },
   role: { OWNER: 'Суперадмин', ADMIN: 'Администратор', DISPATCHER: 'Диспетчер', DRIVER: 'Водитель', FLEET_OWNER: 'Владелец автопарка' },
   status: {
@@ -696,6 +696,14 @@ const staff: Catalog<typeof en> = {
       REJECTED: "Отказано",
       APPROVED: "Одобрено",
     },
+  },
+  news: {
+    title: 'Объявления водителям', to: 'Кому', ALL: 'Всем', CITY: 'Город', FLEET: 'Автопарк', chooseFleet: 'Выберите автопарк',
+    willGet: 'Получат: {n} водителей', townHint: 'Водители, чьё последнее место за 14 дней — в этом городе.',
+    subject: 'Заголовок', text: 'Текст', important: 'Важное — показать поверх экрана (никогда во время поездки)',
+    translateNote: 'Каждый водитель прочитает на своём языке — перевод автоматический.', send: 'Отправить {n} водителям', nobody: 'Отправлять некому.',
+    sentOk: 'Отправлено {n} водителям.', sent: 'Отправленные', readOf: 'Прочитали {r} из {t}', unread: 'Не прочитали: {n}', impTag: 'важное',
+    town: { LARNACA: 'Ларнака', NICOSIA: 'Никосия', PAPHOS: 'Пафос', AYIA_NAPA: 'Айя-Напа', LIMASSOL: 'Лимассол' },
   },
   blocks: {
     title: 'Закрыть доступ', active: 'Доступ закрыт', until: 'до {when}', forever: 'до отдельного решения',

@@ -82,5 +82,15 @@ const support = {
     trips: "My trips and earnings",
     paxTrips: "My trips",
   },
+  news: {
+    title: "Announcements",
+    none: "No announcements yet.",
+    read: "Read ✓",
+    readDone: "Read",
+    important: "Important",
+    translated: "translated",
+    original: "Original",
+    bell: "Announcements",
+  },
 };
 export default support;

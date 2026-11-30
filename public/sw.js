@@ -53,6 +53,17 @@ function shareText(tag, body, L) {
 // language missing here → the server's English title/body. `…C` values are euro cents.
 const MSG_TEXT = {
   // Chat (2026-11-24): the title in the reader's language, the message itself as written.
+  // Announcements to drivers (2026-11-30): the subject as written.
+  'news.new': {
+    ru: ["Объявление IL-Y", "{title}"],
+    en: ["IL-Y announcement", "{title}"],
+    el: ["Ανακοίνωση IL-Y", "{title}"],
+    de: ["IL-Y Mitteilung", "{title}"],
+    fr: ["Annonce IL-Y", "{title}"],
+    pl: ["Ogłoszenie IL-Y", "{title}"],
+    he: ["הודעה מ-IL-Y", "{title}"],
+    ar: ["إعلان من IL-Y", "{title}"],
+  },
   // Support tickets (2026-11-30): lost / found item, replies.
   'support.lostItem': {
     ru: ["Пассажир забыл вещь в вашей машине", "{what}"],

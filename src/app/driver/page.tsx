@@ -34,6 +34,7 @@ import { unlockOfferSound, playOfferChime, startOfferRing, stopOfferRing, vibrat
 import { autoOpenNav, readNavPrefs, writeNavPrefs, type NavPrefs } from '@/lib/nav-app';
 import { formatFlight } from '@/lib/flight';
 import { BlockedWindow } from '@/components/support/BlockedWindow';
+import { NewsImportant } from '@/components/driver/NewsParts';
 import { useT, useLocale, MsgKey } from '@/i18n/I18nProvider';
 import { rememberPushLocale } from '@/lib/push-client';
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
@@ -74,6 +75,7 @@ interface Offer {
 interface Dashboard {
   driver: { name: string; eligibility: string; canWork: boolean; rating: { average: number | null; count: number } };
   block?: { id: string; reason: string; until: string | null } | null;
+  news?: { unread: number; importantId: string | null };
   status: { onDuty: boolean; available: boolean; sharingSessionOpen: boolean; hasActiveTrip: boolean; activeBookingId: string | null };
   vehicle: { plate: string; vClass: string; seats: number; label: string } | null;
   today: { recordedEarnings: { currency: string; cents: number }[]; pendingFinalTrips: number; completedTrips: number; onlineSeconds: number; cash?: { currency: string; cents: number }[]; card?: { currency: string; cents: number }[]; canceledTrips?: number };
@@ -123,7 +125,10 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
   const [activeDetailId, setActiveDetailId] = useState<string | null>(null);
   const [data, setData] = useState<CurrentTrip | null>(null);
   const [dash, setDash] = useState<Dashboard | null>(null);
-  const [blockSeen, setBlockSeen] = useState(false); // the block window was closed via «My trips»; «Details» opens it again
+  const [blockSeen, setBlockSeen] = useState(false);
+  const [newsDone, setNewsDone] = useState<string | null>(null);
+  // The bell's count in the top bar (2026-11-30).
+  useEffect(() => { window.dispatchEvent(new CustomEvent('il-y:driver-news', { detail: dash?.news?.unread ?? 0 })); }, [dash?.news?.unread]); // the block window was closed via «My trips»; «Details» opens it again
   const [banner, setBanner] = useState<string | null>(null);
   // Notices like «Срок предложения истёк» go away by themselves after 6 s (2026-11-19).
   useEffect(() => { if (!banner) return; const id = setTimeout(() => setBanner(null), 6000); return () => clearTimeout(id); }, [banner]);
@@ -469,6 +474,10 @@ function Driver({ fleet }: { fleet: { id: string; name: string } | null }) {
   return (
     <div className="mx-auto max-w-lg p-4 pb-24 sm:p-6 sm:pb-24">
       {/* A block with a reason (2026-11-30): shown over the main screen; trips and earnings stay open. */}
+      {/* An «important» announcement (2026-11-30): over the screen, or a thin line during a trip. */}
+      {dash?.news?.importantId && dash.news.importantId !== newsDone && !dash.block && (
+        <NewsImportant id={dash.news.importantId} onTrip={!!dash.status.hasActiveTrip} onDone={() => { setNewsDone(dash.news!.importantId); void loadDash(); }} />
+      )}
       {dash?.block && tab === 'home' && !blockSeen && <BlockedWindow block={dash.block} who="DRIVER" onTrips={() => { setBlockSeen(true); setTab('trips'); }} />}
       {banner && tab !== 'home' && <p className="mb-3 rounded-[12px] border border-warn/40 bg-warn/10 px-3 py-2 text-sm text-warn" onClick={() => setBanner(null)}>{banner}</p>}
 

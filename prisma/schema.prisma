@@ -1452,3 +1452,34 @@ model AccessBlock {
   @@index([passengerId, liftedAt])
   @@index([liftedAt, until])
 }
+
+// Announcements to drivers (2026-11-30, operator mockups s06/s07/t05). An admin writes to all drivers, to the drivers in
+// one town (by their last known position) or of one fleet. Each driver reads it in his language (Google translation,
+// cached), gets a push, finds it under the bell, and the admin sees who read it. «Important» opens over the screen,
+// but never during a trip — then only a thin line at the top.
+model DriverNews {
+  id           String                @id @default(uuid())
+  title        String
+  body         String
+  lang         String?
+  translations Json?
+  audience     String // ALL | CITY | FLEET
+  city         String?
+  fleetId      String?
+  important    Boolean               @default(false)
+  createdById  String
+  createdAt    DateTime              @default(now())
+  recipients   DriverNewsRecipient[]
+
+  @@index([createdAt])
+}
+
+model DriverNewsRecipient {
+  news     DriverNews @relation(fields: [newsId], references: [id], onDelete: Cascade)
+  newsId   String
+  driverId String
+  readAt   DateTime?
+
+  @@id([newsId, driverId])
+  @@index([driverId, readAt])
+}

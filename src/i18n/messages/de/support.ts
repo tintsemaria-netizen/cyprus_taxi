@@ -84,5 +84,15 @@ const support: Catalog<typeof en> = {
     trips: "Meine Fahrten und Verdienste",
     paxTrips: "Meine Fahrten",
   },
+  news: {
+    title: "Mitteilungen",
+    none: "Noch keine Mitteilungen.",
+    read: "Gelesen ✓",
+    readDone: "Gelesen",
+    important: "Wichtig",
+    translated: "übersetzt",
+    original: "Original",
+    bell: "Mitteilungen",
+  },
 };
 export default support;

@@ -84,5 +84,15 @@ const support: Catalog<typeof en> = {
     trips: "הנסיעות וההכנסות שלי",
     paxTrips: "הנסיעות שלי",
   },
+  news: {
+    title: "הודעות",
+    none: "אין עדיין הודעות.",
+    read: "קראתי ✓",
+    readDone: "נקרא",
+    important: "חשוב",
+    translated: "תורגם",
+    original: "מקור",
+    bell: "הודעות",
+  },
 };
 export default support;

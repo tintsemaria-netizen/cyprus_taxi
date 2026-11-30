@@ -57,6 +57,7 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
   const [pendingApps, setPendingApps] = useState(0);
   const [pendingTariffs, setPendingTariffs] = useState(0);
   const [newTickets, setNewTickets] = useState(0);
+  const [newsUnread, setNewsUnread] = useState(0); // the driver's bell (2026-11-30), told by the driver page
   const [docA, setDocA] = useState<DocAlerts | null>(null);
   const [popup, setPopup] = useState<ChangeLast | null>(null);
   const isAdmin = me?.role === 'ADMIN';
@@ -92,7 +93,9 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
   useEffect(() => {
     const on = (e: Event) => setDriverBack(!!(e as CustomEvent<boolean>).detail);
     window.addEventListener('il-y:driver-back-visible', on);
-    return () => window.removeEventListener('il-y:driver-back-visible', on);
+    const onNews = (e: Event) => setNewsUnread(Number((e as CustomEvent).detail) || 0);
+    window.addEventListener('il-y:driver-news', onNews);
+    return () => { window.removeEventListener('il-y:driver-back-visible', on); window.removeEventListener('il-y:driver-news', onNews); };
   }, []);
 
 
@@ -156,6 +159,7 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
             { href: '/admin/drivers', label: `${t('staff.nav.drivers')}${drvDocs ? ` (${drvDocs})` : ''}`, alert: drvDocs > 0 },
             { href: '/admin/vehicles', label: `${t('staff.nav.vehicles')}${carDocs ? ` (${carDocs})` : ''}`, alert: carDocs > 0 },
             { href: '/admin/fleets', label: t('staff.nav.fleets') },
+            { href: '/admin/news', label: t('staff.nav.news') }, // announcements to drivers (2026-11-30)
           ] },
           // «Обращения» (2026-11-30): next to the clients; red while new tickets wait.
           { key: 'clients', label: t('staff.nav.groupClients'), alert: newTickets > 0, tabs: [
@@ -216,6 +220,13 @@ export function StaffShell({ roles, children }: { roles: Me['role'][]; children:
           {(me.role === 'ADMIN' || me.role === 'DISPATCHER') && <StaffSearchButton tools={toolsFor(me.role, !!me.isOwner)} pages={groups.flatMap((g) => g.tabs.map((x) => ({ href: x.href, label: x.label.replace(/ \(\d+\)$/, ''), group: g.tabs.length > 1 ? g.label : undefined })))} />}
           {me.role !== 'DRIVER' && <LanguageSwitcher compact />}
           {me.role !== 'DRIVER' && <button onClick={logout} className="btn-ghost !min-h-0 !py-1.5 text-sm">{t('common.signOut')}</button>}
+          {/* The driver's bell (2026-11-30): announcements, red count of unread ones. */}
+          {me.role === 'DRIVER' && (
+            <a href="/driver/news" data-testid="driver-bell" aria-label={t('support.news.bell')} className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink hover:bg-elevated">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
+              {newsUnread > 0 && <span className="absolute -end-0.5 -top-0.5 min-w-5 rounded-full bg-danger px-1 text-center text-[11px] font-bold leading-5 text-white" data-testid="driver-bell-count">{newsUnread}</span>}
+            </a>
+          )}
           {/* Drivers: a round button with his initials (like the passenger's, 2026-11-26) opens the side menu. */}
           {me.role === 'DRIVER' && (
             <button type="button" data-testid="driver-menu-btn" aria-label={t('driver.navigation.menu')}

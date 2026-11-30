@@ -7,7 +7,7 @@ const staff = {
     groupDrivers: 'Drivers & cars', groupPrices: 'Prices', groupReports: 'Reports', groupOwner: 'Superadmin', groupSettings: 'Settings',
     fleets: 'Fleets', myFleet: 'My fleet',
     dispatch: 'Dispatch', analytics: 'Analytics', reliability: 'Reliability', applications: 'Applications',
-    passengers: 'Clients', drivers: 'Drivers', vehicles: 'Vehicles', settings: 'Settings', groupClients: 'Clients', tickets: 'Tickets', tariffs: 'Tariffs', fixedPrices: 'Fixed prices', minFares: 'Pre-booking minimum', noGo: 'No-go zone', pickupPoints: "Territories", stands: 'Queue stands', accounting: 'Accounting', changes: 'Not your changes', staff: 'Staff', security: 'Security',
+    passengers: 'Clients', drivers: 'Drivers', vehicles: 'Vehicles', settings: 'Settings', news: 'Announcements', groupClients: 'Clients', tickets: 'Tickets', tariffs: 'Tariffs', fixedPrices: 'Fixed prices', minFares: 'Pre-booking minimum', noGo: 'No-go zone', pickupPoints: "Territories", stands: 'Queue stands', accounting: 'Accounting', changes: 'Not your changes', staff: 'Staff', security: 'Security',
   },
   role: { OWNER: 'Superadmin', ADMIN: 'Admin', DISPATCHER: 'Dispatcher', DRIVER: 'Driver', FLEET_OWNER: 'Fleet owner' },
   status: {
@@ -694,6 +694,14 @@ const staff = {
       REJECTED: "Refused",
       APPROVED: "Approved",
     },
+  },
+  news: {
+    title: 'Announcements to drivers', to: 'To whom', ALL: 'All', CITY: 'Town', FLEET: 'Fleet', chooseFleet: 'Choose a fleet',
+    willGet: 'Will get: {n} drivers', townHint: 'Drivers whose last position in the past 14 days is in this town.',
+    subject: 'Title', text: 'Text', important: 'Important — show over the screen (never during a trip)',
+    translateNote: 'Each driver reads it in his own language — translated automatically.', send: 'Send to {n} drivers', nobody: 'Nobody to send to.',
+    sentOk: 'Sent to {n} drivers.', sent: 'Sent', readOf: 'Read {r} of {t}', unread: 'Not read: {n}', impTag: 'important',
+    town: { LARNACA: 'Larnaca', NICOSIA: 'Nicosia', PAPHOS: 'Paphos', AYIA_NAPA: 'Ayia Napa', LIMASSOL: 'Limassol' },
   },
   blocks: {
     title: 'Close access', active: 'Access closed', until: 'until {when}', forever: 'until further notice',
