@@ -121,9 +121,10 @@ const staff = {
     resetPw: 'Reset password',
     empty: 'No drivers yet.',
     fleet: 'Fleet',
-    leave: 'take out of the fleet', leaveHint: 'Taking out closes his fleet account. The admin or the owner (by invitation) puts a driver into a fleet.', toFleet: 'Into a fleet…',
-    leaveConfirm: 'Take {name} out of the fleet «{fleet}»? His fleet account closes (its trips and reports stay with the fleet). To work for himself he signs in with his phone: his documents are already carried over, he adds his car — and you check everything again.',
-    leftFleet: '{name}: the fleet account is closed; a new application «for himself» is started with his documents.', leaveOnTrip: 'The driver is with a passenger now — try after the trip.',
+    moved: 'moved', movedHint: 'An earlier record: the driver was moved to another fleet or «to himself». Its trips stay with the old place.',
+    leave: 'take out of the fleet', leaveHint: 'Taking out moves the driver «to himself»: his trips in the fleet stay with the fleet. The admin or the owner (by invitation) puts a driver into a fleet.', toFleet: 'Into a fleet…',
+    leaveConfirm: 'Take {name} out of the fleet «{fleet}»? The driver is moved: his trips and reports in the fleet stay with the fleet and he no longer sees them. To work for himself he signs in with his phone: his documents are already moved, he adds his car — and you check everything again.',
+    leftFleet: '{name} moved «to himself»: documents moved, waiting for his car.', leaveOnTrip: 'The driver is with a passenger now — try after the trip.',
     noFleet: 'No fleet (IL-Y)',
     report: 'Report',
     today: 'Today',
@@ -135,7 +136,7 @@ const staff = {
   },
   fleets: {
     title: 'Fleets',
-    sub: 'The fleet owner sees his drivers\' reports (hours, km, done / not done, earnings), his cars and card payouts. He invites his drivers himself — by phone number (or the admin puts a driver into a fleet on «Drivers»); a driver brings only his own documents. A driver can own a fleet too: he keeps working and «My fleet» appears in his menu. Add cars to a fleet on «Vehicles»; take a driver out of a fleet on «Drivers» (his fleet account closes).',
+    sub: 'The fleet owner sees his drivers\' reports (hours, km, done / not done, earnings), his cars and card payouts. He invites his drivers himself — by phone number (or the admin puts a driver into a fleet on «Drivers»); a driver brings only his own documents. A driver can own a fleet too: he keeps working and «My fleet» appears in his menu. Add cars to a fleet on «Vehicles»; take a driver out of a fleet on «Drivers» (his trips in the fleet stay with the fleet).',
     name: 'Fleet name',
     login: 'owner login',
     displayName: 'Owner name',
@@ -364,7 +365,7 @@ const staff = {
   apps: {
     forFleet: 'Joining the fleet «{fleet}» by invitation — only his own documents (ID, driving licence, taxi licence). The cars and the IBAN are the fleet\'s.',
     carried: 'Documents carried over from his previous account — check them again.',
-    replaces: 'Approving closes his account «{name}» ({where}); its trips and reports stay there.', ownAccount: 'worked for himself',
+    replaces: 'On approval the driver moves from «{name}» ({where}): the trips there stay with the old place and he no longer sees them.', ownAccount: 'worked for himself',
     // Car vs documents cross-check (2026-11-24).
     match: {
       byPlate: "plate",

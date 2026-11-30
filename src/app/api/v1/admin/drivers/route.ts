@@ -17,6 +17,8 @@ export async function GET() {
     drivers: drivers.map((d) => ({
       id: d.id,
       login: d.user.login.split('~')[0],
+      // A record left behind when the driver was moved to another fleet / «to himself» (2026-11-30).
+      moved: d.user.login.includes('~closed'),
       publicName: d.publicName,
       phone: d.phone,
       active: d.active && d.user.active,

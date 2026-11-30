@@ -116,7 +116,7 @@ const driverReg = {
     joinTitle: "Invitation to a fleet",
     joinBody: "The fleet «{fleet}» invites you to drive with it. The invitation is for the number {phone}.",
     joinNeed: "You will need only your own documents: ID or passport, a selfie, driving licence and taxi licence.",
-    joinNewAccount: "If you already drive with IL-Y, a new account is made for the fleet; your current one closes when the new one is approved — its trips and reports stay where they are.",
+    joinNewAccount: "If you already drive with IL-Y, you are moved to the fleet when it is approved: your documents move with you; your earlier trips stay where they were and you no longer see them.",
     joinGo: "Continue",
     joinGone: "This invitation does not work any more. Ask the fleet owner for a new one.",
     joinOtherPhone: "This invitation is for another number. Sign in with the number it was sent to.",

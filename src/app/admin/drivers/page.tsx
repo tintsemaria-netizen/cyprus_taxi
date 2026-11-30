@@ -10,7 +10,7 @@ import { useDocAttention, withDocsFirst, DocAttentionLines } from '@/components/
 
 export const dynamic = 'force-dynamic';
 
-interface DriverRow { id: string; login: string; publicName: string; phone: string; active: boolean; onDuty: boolean; available: boolean; fleetId: string | null; vehicle: { plate: string; label: string } | null; }
+interface DriverRow { id: string; login: string; publicName: string; phone: string; active: boolean; onDuty: boolean; available: boolean; fleetId: string | null; moved?: boolean; vehicle: { plate: string; label: string } | null; }
 interface FleetRow { id: string; name: string; active?: boolean }
 interface VehicleRow { id: string; plate: string; make: string; model: string; active: boolean; }
 
@@ -117,7 +117,8 @@ function Drivers() {
               <DriverFiguresLine f={figs[d.id]} />
               <div className="mt-0.5 text-xs font-semibold text-accent">{t('staff.drivers.report')} ›</div>
             </a>
-            <span className={`chip ${d.active ? '!text-accent' : '!text-danger'}`}>{d.active ? t('staff.active') : t('staff.inactive')}</span>
+            {d.moved ? <span className="chip !text-muted" title={t('staff.drivers.movedHint')}>{t('staff.drivers.moved')}</span>
+              : <span className={`chip ${d.active ? '!text-accent' : '!text-danger'}`}>{d.active ? t('staff.active') : t('staff.inactive')}</span>}
             <select className="field !min-h-0 !w-auto !py-1.5 text-xs" defaultValue="" onChange={(e) => bind(d, e.target.value)}>
               <option value="">{t('staff.drivers.bind')}</option>
               {vehicles.filter((v) => v.active).map((v) => <option key={v.id} value={v.id}>{v.make} {v.model} · {v.plate}</option>)}
@@ -132,7 +133,7 @@ function Drivers() {
               </select>
             )}
             <button className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => resetPw(d)}>{t('staff.drivers.resetPw')}</button>
-            <button className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => { if (window.confirm(t(d.active ? 'staff.confirm.deactivate' : 'staff.confirm.activate', { name: d.publicName }))) void toggleActive(d); }}>{d.active ? t('staff.deactivate') : t('staff.activate')}</button>
+            {!d.moved && <button className="btn-ghost !min-h-0 !py-1.5 text-xs" onClick={() => { if (window.confirm(t(d.active ? 'staff.confirm.deactivate' : 'staff.confirm.activate', { name: d.publicName }))) void toggleActive(d); }}>{d.active ? t('staff.deactivate') : t('staff.activate')}</button>}
           </div>
         ))}
         {drivers.length === 0 && <p className="p-4 text-sm text-muted">{t('staff.drivers.empty')}</p>}

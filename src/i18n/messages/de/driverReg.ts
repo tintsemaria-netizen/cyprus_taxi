@@ -119,7 +119,7 @@ const driverReg: Catalog<typeof en> = {
     joinTitle: "Einladung in eine Flotte",
     joinBody: "Die Flotte «{fleet}» lädt Sie ein, für sie zu fahren. Die Einladung gilt für die Nummer {phone}.",
     joinNeed: "Sie brauchen nur Ihre eigenen Dokumente: Ausweis oder Reisepass, Selfie, Führerschein und Taxischein.",
-    joinNewAccount: "Wenn Sie schon bei IL-Y fahren, wird für die Flotte ein neues Konto angelegt; Ihr jetziges wird geschlossen, sobald das neue freigegeben ist — seine Fahrten und Berichte bleiben dort.",
+    joinNewAccount: "Wenn Sie schon bei IL-Y fahren, werden Sie nach der Freigabe in die Flotte übernommen: Ihre Dokumente kommen mit; frühere Fahrten bleiben, wo sie waren, und Sie sehen sie nicht mehr.",
     joinGo: "Weiter",
     joinGone: "Diese Einladung gilt nicht mehr. Bitten Sie den Flotteninhaber um eine neue.",
     joinOtherPhone: "Diese Einladung gilt für eine andere Nummer. Melden Sie sich mit der Nummer an, an die sie geschickt wurde.",

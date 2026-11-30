@@ -163,7 +163,7 @@ export async function leaveFleet(driverId: string, actorId: string) {
   const phone = d.phone;
   // Tell him first, while his phone is still subscribed to this account.
   const { enqueueDriver } = await import('@/server/push');
-  await enqueueDriver(prisma, driverId, 'IL-Y account closed', `You left ${d.fleet?.name ?? 'the fleet'}. Sign in with your phone to continue for yourself.`, { url: '/driver/register', tag: 'account', dedupeKey: `leftfleet:${driverId}`, msg: { k: 'driver.leftFleet', p: { fleet: d.fleet?.name ?? '' } } });
+  await enqueueDriver(prisma, driverId, 'IL-Y: you left the fleet', `You were moved out of ${d.fleet?.name ?? 'the fleet'}. Sign in with your phone to work for yourself.`, { url: '/driver/register', tag: 'account', dedupeKey: `leftfleet:${driverId}`, msg: { k: 'driver.leftFleet', p: { fleet: d.fleet?.name ?? '' } } });
   // His next sign-in by phone opens the registration with his documents already there (made before the account
   // closes, while his login still finds the old documents).
   const applicant = (await prisma.driverApplicant.findUnique({ where: { phone } })) ?? (await prisma.driverApplicant.create({ data: { phone, legalName: d.user.displayName } }));

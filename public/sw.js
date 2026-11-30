@@ -53,16 +53,16 @@ function shareText(tag, body, L) {
 // language missing here → the server's English title/body. `…C` values are euro cents.
 const MSG_TEXT = {
   // Chat (2026-11-24): the title in the reader's language, the message itself as written.
-  // A driver taken out of his fleet (2026-11-30): the fleet account closed.
+  // A driver taken out of his fleet (2026-11-30): moved «to himself»; his fleet trips stay with the fleet.
   'driver.leftFleet': {
-    ru: ["IL-Y: аккаунт в автопарке закрыт", "Вы больше не в «{fleet}». Войдите по своему номеру, чтобы работать на себя."],
-    en: ["IL-Y: fleet account closed", "You are no longer with «{fleet}». Sign in with your phone to work for yourself."],
-    el: ["IL-Y: ο λογαριασμός στόλου έκλεισε", "Δεν είστε πια στον «{fleet}». Συνδεθείτε με το τηλέφωνό σας για να εργαστείτε για εσάς."],
-    de: ["IL-Y: Flottenkonto geschlossen", "Sie sind nicht mehr bei «{fleet}». Melden Sie sich mit Ihrer Nummer an, um selbstständig zu fahren."],
-    fr: ["IL-Y : compte de flotte fermé", "Vous n’êtes plus chez «{fleet}». Connectez-vous avec votre numéro pour travailler à votre compte."],
-    pl: ["IL-Y: konto we flocie zamknięte", "Nie jesteś już w «{fleet}». Zaloguj się swoim numerem, aby jeździć na siebie."],
-    he: ["IL-Y: חשבון הצי נסגר", "אתה כבר לא ב-«{fleet}». התחבר עם המספר שלך כדי לעבוד באופן עצמאי."],
-    ar: ["IL-Y: تم إغلاق حساب الأسطول", "لم تعد في «{fleet}». سجّل الدخول برقمك للعمل لحسابك."],
+    ru: ["IL-Y: вы больше не в автопарке", "Вы перенесены из «{fleet}». Войдите по своему номеру, чтобы работать на себя: документы уже перенесены."],
+    en: ["IL-Y: you left the fleet", "You were moved out of «{fleet}». Sign in with your phone to work for yourself: your documents are already moved."],
+    el: ["IL-Y: δεν είστε πια στον στόλο", "Μεταφερθήκατε από τον «{fleet}». Συνδεθείτε με το τηλέφωνό σας για να εργαστείτε για εσάς: τα έγγραφα έχουν ήδη μεταφερθεί."],
+    de: ["IL-Y: Sie sind nicht mehr in der Flotte", "Sie wurden aus «{fleet}» übernommen. Melden Sie sich mit Ihrer Nummer an, um selbstständig zu fahren: Ihre Dokumente sind schon übertragen."],
+    fr: ["IL-Y : vous n’êtes plus dans la flotte", "Vous avez été transféré hors de «{fleet}». Connectez-vous avec votre numéro pour travailler à votre compte : vos documents sont déjà transférés."],
+    pl: ["IL-Y: nie jesteś już we flocie", "Przeniesiono Cię z «{fleet}». Zaloguj się swoim numerem, aby jeździć na siebie: dokumenty są już przeniesione."],
+    he: ["IL-Y: אתה כבר לא בצי", "הועברת מ-«{fleet}». התחבר עם המספר שלך כדי לעבוד באופן עצמאי: המסמכים כבר הועברו."],
+    ar: ["IL-Y: لم تعد في الأسطول", "تم نقلك من «{fleet}». سجّل الدخول برقمك للعمل لحسابك: مستنداتك نُقلت بالفعل."],
   },
   // Card payout to a fleet owner (2026-11-30): automatic or marked by hand.
   'fleet.paid': {
