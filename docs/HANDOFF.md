@@ -3685,3 +3685,14 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
 - Evidence: tsc clean, vitest 590/591 (1 skipped), `next build` OK locally; live health ready, new chunk set served.
   `eslint src --quiet` shows 8 errors that already existed before this change (react-hooks «use» false positives).
 - Still open (told the operator): staff 2FA not enforced; ClamAV; backups on the server not verified.
+
+## 2026-11-30 23:51 — PLANNED: operator rents a NEW server and installs Claude Code on it
+- Goal: Claude on the server does the server-side work itself (ClamAV, staff 2FA enforce, Resend key, backups check,
+  real-SMS keys, env settings in docs/EXTERNAL-ENABLEMENT.md §0) — keys stay on the server, never in chat/Git.
+- Advised spec: Ubuntu 24.04 LTS, 4 vCPU, 16 GB RAM (8 GB minimum: db 2g + app 1g + worker 1.28g + analytics +
+  ClamAV ~1.5g), 160 GB+ SSD, EU location (Cyprus/Greece/Germany), daily provider snapshots.
+- Migration needs (not done yet): Postgres dump + restore (deploy/backup.sh, deploy/restore-verify.sh), the
+  `taxicy_uploads` volume (driver documents), `deploy/.env.production` (copied server-to-server, not via chat), nginx
+  vhosts (deploy/nginx-*.conf), systemd autodeploy units (deploy/systemd), Cloudflare DNS switch for il-y.taxi,
+  a short write freeze during the final copy. Old server 92.39.53.229 kept until the new one is verified.
+- Next action when he has the server: write the step-by-step migration runbook (offered in chat).
