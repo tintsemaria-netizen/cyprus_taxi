@@ -10,12 +10,15 @@ CREATE TABLE "FleetPayout" (
     "toDay" TEXT NOT NULL,
     "amountCents" INTEGER NOT NULL,
     "paidAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "paidById" TEXT NOT NULL,
+    "paidById" TEXT,
+    "source" TEXT NOT NULL DEFAULT 'MANUAL',
+    "providerRef" TEXT,
     "note" TEXT,
     "voidedAt" TIMESTAMP(3),
     "voidedById" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "FleetPayout_pkey" PRIMARY KEY ("id")
 );
+CREATE UNIQUE INDEX "FleetPayout_providerRef_key" ON "FleetPayout"("providerRef");
 CREATE INDEX "FleetPayout_fleetId_fromDay_idx" ON "FleetPayout"("fleetId", "fromDay");
 ALTER TABLE "FleetPayout" ADD CONSTRAINT "FleetPayout_fleetId_fkey" FOREIGN KEY ("fleetId") REFERENCES "Fleet"("id") ON DELETE CASCADE ON UPDATE CASCADE;

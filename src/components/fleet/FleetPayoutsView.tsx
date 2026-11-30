@@ -11,12 +11,13 @@ import { useT } from '@/i18n/I18nProvider';
 import { usePeriod, PeriodPicker } from '@/components/reports/PeriodFigures';
 import { useRefreshOnReturn } from '@/components/useRefreshOnReturn';
 import { formatIban } from '@/lib/iban';
+import { NotifyToggle } from '@/components/NotifyToggle';
 
 interface Row { driverId: string; name: string; trips: number; totalCents: number; cashCents: number; cardCents: number }
-interface Paid { id: string; fromDay: string; toDay: string; amountCents: number; paidAt: string; note: string | null }
+interface Paid { id: string; fromDay: string; toDay: string; amountCents: number; paidAt: string; note: string | null; auto: boolean }
 interface View { fleet?: { name: string }; canMark?: boolean; paid: Paid[]; paidCents: number; fromDay: string; lastDay: string; totals: { trips: number; totalCents: number; cashCents: number; cardCents: number }; drivers: Row[]; guests: Row[]; payTo: { iban: string | null; ibanHolder: string | null } }
 
-export function FleetPayoutsView({ apiBase, backHref, admin = false }: { apiBase: string; backHref: string; admin?: boolean }) {
+export function FleetPayoutsView({ apiBase, backHref, admin = false, pushUrl }: { apiBase: string; backHref: string; admin?: boolean; pushUrl?: string }) {
   const { t, fmt } = useT();
   const [mark, setMark] = useState<{ amount: string; from: string; to: string; note: string } | null>(null);
   const [markMsg, setMarkMsg] = useState<string | null>(null);
@@ -80,6 +81,8 @@ export function FleetPayoutsView({ apiBase, backHref, admin = false }: { apiBase
         <h1 className="min-w-0 truncate text-xl font-bold">{t('staff.fleetPay.title')}{v?.fleet ? ` · ${v.fleet.name}` : ''}</h1>
       </div>
       <p className="mt-1 text-sm text-muted">{admin ? t('staff.fleetPay.ruleAdmin') : t('staff.fleetPay.rule')}</p>
+      {/* «Вам выплатили» push (2026-11-30): the owner turns it on here. */}
+      {pushUrl && <div className="mt-2 flex items-center justify-between gap-2 rounded-[12px] border border-edge px-3 py-2 text-xs" data-testid="pay-push"><span className="text-muted">🔔 {t('staff.fleetPay.pushHint')}</span><NotifyToggle pushUrl={pushUrl} /></div>}
       <div className="mt-3 space-y-3"><PeriodPicker p={per} /></div>
       {err && <p className="mt-3 text-sm text-danger">{t('staff.fleetPay.failed')}</p>}
       {v && (
@@ -100,7 +103,8 @@ export function FleetPayoutsView({ apiBase, backHref, admin = false }: { apiBase
               {v.paid.map((p) => (
                 <div key={p.id} className="flex items-center gap-3 p-3 text-sm" data-testid="pay-mark">
                   <div className="min-w-0 flex-1">
-                    <div className="font-medium">✓ {money(p.amountCents)} <span className="text-xs font-normal text-muted">· {dayShort(p.fromDay)} — {dayShort(p.toDay)}</span></div>
+                    <div className="font-medium">✓ {money(p.amountCents)} <span className="text-xs font-normal text-muted">· {dayShort(p.fromDay)} — {dayShort(p.toDay)}</span>
+                      <span className="ms-1 rounded-full bg-elevated px-1.5 py-0.5 text-[10px] text-muted">{p.auto ? `↻ ${t('staff.fleetPay.auto')}` : `✎ ${t('staff.fleetPay.manual')}`}</span></div>
                     <div className="text-xs text-muted">{t('staff.fleetPay.paidOn', { date: fmt.date(p.paidAt) })}{p.note ? ` · ${p.note}` : ''}</div>
                   </div>
                   {v.canMark && <button type="button" className="shrink-0 text-xs text-danger" onClick={() => void voidMark(p)}>{t('staff.fleetPay.void')}</button>}

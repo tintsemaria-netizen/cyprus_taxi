@@ -160,6 +160,8 @@ const staff = {
     mark: 'Mark a payout', markSave: 'Mark as paid', amount: 'Amount, €', note: 'Note', notePh: 'e.g. bank transfer no.', badAmount: 'Check the amount.',
     ruleAdmin: 'The card money of this fleet\'s drivers is paid to the fleet owner. Cash stays with the driver. A driver outside the fleet on its car gets his own card money.',
     owedAdmin: 'Card money for the fleet in this period', toFleet: 'to the fleet', fleetDrivers: 'Fleet drivers', guestsAdmin: 'Other drivers on the fleet\'s cars',
+    auto: 'automatic', manual: 'by hand',
+    pushHint: 'A notification when a payout is made',
     guestsHintAdmin: 'Not in this fleet — their card money goes to them, not to the fleet. For information.',
     payToAdmin: 'The owner\'s IBAN', noIban: 'The owner has not entered an IBAN yet.',
   },
@@ -761,7 +763,7 @@ const staff = {
     st: { ACTIVE: 'active', SUPERSEDED: 'was active', REJECTED: 'rejected' },
   },
   search: {
-    tool: {
+    tool: { inFleet: 'In the fleet: «Card payouts»', addAccountant: 'Create an accountant login',
       shareDiscount: 'Co-rider discount, %', shareNoShow: 'Co-rider pair no-show, €',
       bind: 'Bind a car to a driver', driverPw: 'Reset a driver password', addCar: 'Add a car', paxPw: 'Reset a client password',
       addStaff: 'Add a staff member', staffMfa: 'Reset staff 2FA', staffOff: 'Turn off staff access', findOrder: 'Find an order by number or phone', carsMap: 'Map of cars on duty',

@@ -37,8 +37,43 @@ async function rows(where: object) {
 const dayRe = /^\d{4}-\d{2}-\d{2}$/;
 const cyDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Nicosia' }).format(d);
 
-export function payoutView(p: { id: string; fromDay: string; toDay: string; amountCents: number; paidAt: Date; note: string | null }) {
-  return { id: p.id, fromDay: p.fromDay, toDay: p.toDay, amountCents: p.amountCents, paidAt: p.paidAt.toISOString(), note: p.note };
+export function payoutView(p: { id: string; fromDay: string; toDay: string; amountCents: number; paidAt: Date; note: string | null; source: string }) {
+  return { id: p.id, fromDay: p.fromDay, toDay: p.toDay, amountCents: p.amountCents, paidAt: p.paidAt.toISOString(), note: p.note, auto: p.source === 'AUTO' };
+}
+
+/** «Вам выплатили» push to the fleet owner (2026-11-30, operator), in his language (public/sw.js MSG_TEXT 'fleet.paid'). */
+async function tellOwner(fleetId: string, payoutId: string, cents: number, fromDay: string, toDay: string) {
+  const f = await prisma.fleet.findUnique({ where: { id: fleetId }, select: { owner: { select: { id: true, role: true } } } });
+  if (!f) return;
+  const amount = (cents / 100).toFixed(2);
+  const { enqueue } = await import('@/server/outbox');
+  // An owner who also drives signs in with his driver login: his phone is subscribed as a driver.
+  await enqueue(prisma, {
+    audience: f.owner.role === 'DRIVER' ? `DRIVER:${f.owner.id}` : `STAFF:${f.owner.id}`,
+    title: 'IL-Y payout', body: `€${amount} paid · ${fromDay} — ${toDay}`, url: '/fleet/payouts', tag: `fleet-paid-${payoutId}`,
+    msg: { k: 'fleet.paid', p: { amount, from: fromDay, to: toDay } }, dedupeKey: `fleetpaid:${payoutId}`,
+  });
+}
+
+/**
+ * The automatic payout (2026-11-30, operator: «в основном автоматическая выплата») writes its own record here when the
+ * bank / payment system confirms it — the same list the superadmin marks by hand. Reported twice = written once.
+ */
+export async function recordAutoPayout(input: { fleetId: string; fromDay: string; toDay: string; amountCents: number; providerRef: string; paidAt?: Date }) {
+  if (!dayRe.test(input.fromDay) || !dayRe.test(input.toDay) || input.toDay < input.fromDay) return { error: 'DAYS' as const };
+  if (!Number.isInteger(input.amountCents) || input.amountCents < 1) return { error: 'AMOUNT' as const };
+  const ref = input.providerRef.trim().slice(0, 120);
+  if (!ref) return { error: 'REF' as const };
+  const was = await prisma.fleetPayout.findUnique({ where: { providerRef: ref } });
+  if (was) return { payout: payoutView(was), duplicate: true };
+  try {
+    const p = await prisma.fleetPayout.create({ data: { fleetId: input.fleetId, fromDay: input.fromDay, toDay: input.toDay, amountCents: input.amountCents, source: 'AUTO', providerRef: ref, paidAt: input.paidAt ?? new Date() } });
+    await tellOwner(p.fleetId, p.id, p.amountCents, p.fromDay, p.toDay);
+    return { payout: payoutView(p), duplicate: false };
+  } catch {
+    const p = await prisma.fleetPayout.findUnique({ where: { providerRef: ref } }); // a parallel report won
+    return p ? { payout: payoutView(p), duplicate: true } : { error: 'REF' as const };
+  }
 }
 
 /** Payouts marked for days inside the period (a payout counts where its days overlap the period). */
@@ -47,7 +82,7 @@ async function paidIn(fleetId: string, fromDay: string, lastDay: string) {
   return rows.map(payoutView);
 }
 
-/** «Отметить выплату» (the superadmin). Any number can be marked, one after another. */
+/** «Отметить выплату» by hand (the superadmin) — next to the automatic ones. Any number, one after another. */
 export async function markPayout(fleetId: string, by: string, raw: { fromDay?: unknown; toDay?: unknown; amountCents?: unknown; note?: unknown }) {
   const fromDay = typeof raw.fromDay === 'string' && dayRe.test(raw.fromDay) ? raw.fromDay : null;
   const toDay = typeof raw.toDay === 'string' && dayRe.test(raw.toDay) ? raw.toDay : null;
@@ -56,6 +91,7 @@ export async function markPayout(fleetId: string, by: string, raw: { fromDay?: u
   if (cents < 1 || cents > 100_000_000) return { error: 'AMOUNT' as const };
   const note = typeof raw.note === 'string' ? raw.note.trim().slice(0, 200) || null : null;
   const p = await prisma.fleetPayout.create({ data: { fleetId, fromDay, toDay, amountCents: cents, paidById: by, note } });
+  await tellOwner(fleetId, p.id, cents, fromDay, toDay);
   return { payout: payoutView(p) };
 }
 

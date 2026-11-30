@@ -1534,7 +1534,12 @@ model FleetPayout {
   toDay       String
   amountCents Int
   paidAt      DateTime  @default(now())
-  paidById    String
+  paidById    String? // null = paid automatically by the payment system
+  // MANUAL = marked by the superadmin; AUTO = written by the automatic payout itself (2026-11-30, operator: «в основном
+  // автоматическая выплата — всё заполняется само, но можно и вручную»). providerRef = the bank / payment system's
+  // payout id: the same payout reported twice is written once.
+  source      String    @default("MANUAL")
+  providerRef String?   @unique
   note        String?
   voidedAt    DateTime?
   voidedById  String?

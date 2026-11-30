@@ -52,6 +52,11 @@ export const SEARCH_TOOLS: SearchTool[] = [
   { label: 'staff.search.tool.staffMfa', find: 'staff.team.resetMfa', href: '/admin/staff', roles: A, owner: true, words: '2fa двухфакторный сбросить код сотрудник reset mfa' },
   { label: 'staff.search.tool.staffOff', find: 'staff.team.disable', href: '/admin/staff', roles: A, owner: true, words: 'выключить доступ сотрудник уволить заблокировать disable staff' },
   { label: 'staff.acc.vatTitle', href: '/admin/accounting', roles: A, owner: true, words: 'ндс налог оборот порог vat tax' },
+  // Card payouts to fleets and accountants (2026-11-30).
+  { label: 'staff.fleetPay.title', note: 'staff.search.tool.inFleet', href: '/admin/fleets', roles: A, words: 'выплаты выплата выплатить карта картой автопарк таксопарк iban payout payouts card fleet' },
+  { label: 'staff.fleetPay.mark', find: 'staff.fleetPay.title', note: 'staff.search.tool.inFleet', href: '/admin/fleets', roles: A, owner: true, words: 'отметить выплату выплаты выплачено оплачено перевод mark payout payouts paid' },
+  { label: 'staff.search.tool.addAccountant', find: 'staff.team.add', href: '/admin/staff', roles: A, owner: true, words: 'бухгалтер бухгалтерия доступ бухгалтеру сотрудник accountant books' },
+  { label: 'staff.acc.custom', href: '/admin/accounting', roles: A, owner: true, words: 'свои даты период с по бухгалтерия own dates period accounting' },
   // Admin and dispatcher
   { label: 'staff.sec.tfa', href: '/staff/security', roles: AD, words: '2fa двухфакторная безопасность код вход security two factor' },
   { label: 'staff.search.tool.findOrder', find: 'staff.dispatch.search', href: '/dispatch', roles: AD, words: 'найти заказ по телефону номер заказа очередь заказов find order phone' },

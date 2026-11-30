@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 // one of its cars keeps his own. Who is owed is fixed on the trip (Assignment.payFleetId).
 import { prisma } from '@/lib/db';
 import { createBooking } from '@/server/bookings';
-import { fleetPayouts, setFleetPayTo, markPayout, voidPayout } from '@/server/fleet-payouts';
+import { fleetPayouts, setFleetPayTo, markPayout, voidPayout, recordAutoPayout } from '@/server/fleet-payouts';
 import { earningsSummary } from '@/server/driver/earnings';
 import type { CreateBookingInput } from '@/lib/validation';
 
@@ -59,11 +59,23 @@ describe('fleet card payouts', () => {
       expect(await voidPayout(fleet.id, m2.payout.id, owner.id)).toBe(false);
       const after = await fleetPayouts(fleet.id, t0, new Date(Date.now() + 60_000));
       expect(after.paidCents).toBe(1500);
-      expect(after.paid).toEqual([expect.objectContaining({ amountCents: 1500, note: 'tr 1' })]);
+      expect(after.paid).toEqual([expect.objectContaining({ amountCents: 1500, note: 'tr 1', auto: false })]);
+      // The owner is told (push in his language).
+      expect(await prisma.notificationOutbox.count({ where: { dedupeKey: `fleetpaid:${m1.payout.id}`, audience: `STAFF:${owner.id}` } })).toBe(1);
+      // Automatic payout: written by itself, the same bank id twice = once.
+      const ref = `bank-${RUN}`;
+      const a1 = await recordAutoPayout({ fleetId: fleet.id, fromDay: day, toDay: day, amountCents: 500, providerRef: ref });
+      const a2 = await recordAutoPayout({ fleetId: fleet.id, fromDay: day, toDay: day, amountCents: 500, providerRef: ref });
+      if ('error' in a1 || 'error' in a2) throw new Error('auto failed');
+      expect(a1.duplicate).toBe(false); expect(a2.duplicate).toBe(true);
+      const withAuto = await fleetPayouts(fleet.id, t0, new Date(Date.now() + 60_000));
+      expect(withAuto.paidCents).toBe(2000);
+      expect(withAuto.paid.filter((p) => p.auto)).toHaveLength(1);
       expect((await fleetPayouts(fleet.id, t0, new Date())).payTo).toEqual({ iban: 'CY17002001280000001200527600', ibanHolder: 'Owner Ltd' });
     } finally {
       await prisma.vehicle.update({ where: { id: carA }, data: { fleetId: prevCarFleet } });
       await prisma.assignment.updateMany({ where: { payFleetId: fleet.id }, data: { payFleetId: null } });
+      await prisma.notificationOutbox.deleteMany({ where: { audience: `STAFF:${owner.id}` } });
       await prisma.fleet.delete({ where: { id: fleet.id } });
       await prisma.staffUser.delete({ where: { id: owner.id } });
     }

@@ -53,6 +53,17 @@ function shareText(tag, body, L) {
 // language missing here → the server's English title/body. `…C` values are euro cents.
 const MSG_TEXT = {
   // Chat (2026-11-24): the title in the reader's language, the message itself as written.
+  // Card payout to a fleet owner (2026-11-30): automatic or marked by hand.
+  'fleet.paid': {
+    ru: ["IL-Y: вам выплатили €{amount}", "Выплата за карту · {from} — {to}"],
+    en: ["IL-Y: €{amount} paid to you", "Card payout · {from} — {to}"],
+    el: ["IL-Y: σας καταβλήθηκαν €{amount}", "Πληρωμή κάρτας · {from} — {to}"],
+    de: ["IL-Y: €{amount} an Sie ausgezahlt", "Kartenauszahlung · {from} — {to}"],
+    fr: ["IL-Y : €{amount} vous ont été versés", "Versement carte · {from} — {to}"],
+    pl: ["IL-Y: wypłacono Ci €{amount}", "Wypłata za karty · {from} — {to}"],
+    he: ["IL-Y: שולמו לך €{amount}", "תשלום כרטיסים · {from} — {to}"],
+    ar: ["IL-Y: تم دفع €{amount} لك", "دفعة البطاقة · {from} — {to}"],
+  },
   // Announcements to drivers (2026-11-30): the subject as written.
   'news.new': {
     ru: ["Объявление IL-Y", "{title}"],

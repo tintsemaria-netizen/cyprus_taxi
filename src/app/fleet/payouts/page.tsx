@@ -7,5 +7,5 @@ import { FleetPayoutsView } from '@/components/fleet/FleetPayoutsView';
 export const dynamic = 'force-dynamic';
 
 export default function Page() {
-  return <StaffShell roles={['FLEET_OWNER', 'DRIVER']}>{() => <FleetPayoutsView apiBase="/fleet/payouts" backHref="/fleet" />}</StaffShell>;
+  return <StaffShell roles={['FLEET_OWNER', 'DRIVER']}>{(me) => <FleetPayoutsView apiBase="/fleet/payouts" backHref="/fleet" pushUrl={me.role === 'DRIVER' ? '/driver/push' : '/staff/push'} />}</StaffShell>;
 }
