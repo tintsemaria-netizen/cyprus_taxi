@@ -25,6 +25,17 @@ export function shareZone(p: LatLng): string | null {
   return SHARE_TOWNS.find((t) => haversineMeters(p, t) <= t.radiusM)?.key ?? null;
 }
 
+/**
+ * A pre-booked pair leaving the same airport meets at ONE point (operator 2026-11-30: «the same points I set in the
+ * airports»): the co-rider is picked up at the first passenger's pickup point — a point of that airport's territory,
+ * where every airport pickup already lands. Both in the same airport → that airport's code, else null.
+ * Needs ensureAirportAreas() first (the airport = a territory marked «это аэропорт»).
+ */
+export function sameAirport(a: LatLng, b: LatLng): string | null {
+  const x = airportAt(a.lat, a.lng);
+  return x && x === airportAt(b.lat, b.lng) ? x : null;
+}
+
 /** Ride-share is offered between two DIFFERENT places of the list above. */
 export function isShareRoute(pickup: LatLng, dropoff: LatLng): boolean {
   const a = shareZone(pickup);

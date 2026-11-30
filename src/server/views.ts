@@ -1,3 +1,4 @@
+import { sameAirport } from '@/lib/share';
 import { pairStopsFor } from '@/server/pair-route';
 import { completedTotalCents } from '@/lib/fare-total';
 import { config } from '@/lib/config';
@@ -212,8 +213,9 @@ async function passengerShareView(booking: { id: string; shareOptIn: boolean }) 
     where: { OR: [{ activeHostBookingId: booking.id }, { activeGuestBookingId: booking.id }] },
     include: { host: true, guest: true },
   });
+  if (groups.length) await (await import('@/server/no-go')).ensureAirportAreas(); // for sameAirport (meeting point)
   const counts = (b: { passengerCount: number; childCount: number; luggageCount: number }) => ({ adults: b.passengerCount - b.childCount, children: b.childCount, luggage: b.luggageCount });
-  type Timing = { arriveAt: string | null; pickupAt: string | null; waitMin: number; approx: boolean };
+  type Timing = { arriveAt: string | null; pickupAt: string | null; waitMin: number; approx: boolean; meetLabel: string | null };
   let shareProposal = null as null | ({ groupId: string; mode: string; expiresAt: string; extraMin: number; fullFareCents: number; newFareCents: number; coRider: ReturnType<typeof counts>; options?: { pickupAt: string; arriveAt: string }[] } & Timing);
   let shared = null as null | ({ status: string; discountPct: number; fullFareCents: number; fareCents: number; extraMin: number; coRider: ReturnType<typeof counts> } & Timing);
   for (const g of groups) {
@@ -234,6 +236,11 @@ async function passengerShareView(booking: { id: string; shareOptIn: boolean }) 
       // Signed (2026-11-21): negative = the car comes EARLIER than the time they booked.
       waitMin: pickup && booked ? Math.round((pickup.getTime() - booked.getTime()) / 60_000) : 0,
       approx: !g.roadRouted,
+      // A pre-booked pair at one airport (2026-11-30): both meet at the first passenger's pickup point.
+      meetLabel: g.mode === 'PREBOOK' && sameAirport(
+        { lat: g.host.shareOrigPickupLat ?? g.host.pickupLat, lng: g.host.shareOrigPickupLng ?? g.host.pickupLng },
+        { lat: g.guest.shareOrigPickupLat ?? g.guest.pickupLat, lng: g.guest.shareOrigPickupLng ?? g.guest.pickupLng },
+      ) ? g.host.pickupLabel : null,
     };
     if (g.status === 'PROPOSED' && !myAnswer && g.expiresAt > new Date()) {
       shareProposal = {
