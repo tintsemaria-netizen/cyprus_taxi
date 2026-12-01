@@ -3703,3 +3703,6 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   new server runs with the worker OFF and a test hostname (no real offers/pushes from two servers). Final cut: stop
   old app+worker, final pg_dump + uploads rsync, restore, start, Cloudflare A record → new IP, verify; keep the old
   server 1–2 weeks. Also decide the old domain cyprustaxi.ackedberryes.store.
+- 2026-12-01 03:01: new server CREATED — Hetzner Cloud «ily-prod», Nuremberg (nbg1), 8 GB, Ubuntu, public IPv4
+  2.31.15.101, Hetzner daily backups ON (7 slots). Next: Hetzner Cloud Firewall (in: 22/80/443 TCP + ICMP; out: open),
+  then SSH → user `ily`, tmux, Claude Code install, `gh auth login`, clone (steps given in chat 2026-12-01 00:18).
