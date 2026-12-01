@@ -1,5 +1,44 @@
 # Session handoff
 
+## 2026-12-01 17:15 — MOVE TO THE NEW SERVER: last entry from the cloud session (this repo is now READ-ONLY for it)
+
+- Main repo is now https://github.com/zimonidis-star/cyprus_taxi (full copy of tintsemaria-netizen/cyprus_taxi,
+  109 branches, checked by the server Claude). Work continues with Claude Code on the new server 2.31.15.101
+  (user `ily`, tmux `claude`, Remote Control). This cloud session pushes nothing more to tintsemaria-netizen.
+  All its local branches are contained in remote branches (checked 2026-12-01); nothing unpushed. Untracked local
+  junk only (android-driver/ build output, __pycache__, AGENTS.md written by `next dev`).
+- Data decision OPEN (operator): fresh start vs. transfer. The operator has NO access to 92.39.53.229 and no Claude
+  runs there that he can reach (a migration request was pasted into this cloud session by mistake — not executed).
+  Fresh start = new secrets/.env.production, empty DB, push subscriptions must be re-allowed on test phones,
+  admin values re-entered (list below). Old site keeps running until Cloudflare is switched by the operator.
+- Live snapshot of the admin values that ARE public (from /api/v1/public/config and /api/v1/no-go, 2026-12-01 17:03):
+  `docs/migration/ily-live-settings-2026-12-01.json`. Polygons are [lat,lng].
+  - Pickup territories (NoGoZone kind POINT, all with points on): «Lca» (airport LCA), «Pfo» (airport PFO),
+    «New port Limassol», «COD» (point «City of Dreams Mediterranean»), «Parklane» — each 1 pickup + 1 drop-off point.
+  - NOGO zone with a point next to it: «Запретная зона 1» → point «Lady's Mile Beach». No plain NOGO zones active
+    (military zones come from migrations, all off).
+  - Public config equals the code defaults: tariff version 0 (markup 5 %, XL +40 %), ride-share discount 30 %,
+    no-show fee €10, terms 2026-11-23 / max extra 15 min / wait 15 min, pre-booking ≥ 60 min and ≤ 30 days,
+    ride-share ≥ 180 min, slots 60 min, time mode DEPART, classes Comfort 4 / XL 6, service area = default
+    rectangle, support phone / e-mail / operator name / address / Google review link EMPTY.
+  - NOT public, unknown here — the operator was asked to screenshot them on il-y.taxi/admin before the switch:
+    fixed prices (routes, sums, «Точка подачи для этих цен»), min-fare areas (Nicosia seeded €20/€20; Limassol,
+    Larnaca, Paphos, Ayia Napa seeded OFF — prices/switches he may have changed), taxi stands with queue (STAND zones,
+    territory link), Settings switches (dispatcherDriverPhones / dispatcherClientPhones, pairReplanMaxLateMin — code
+    default 15, gps fresh/stale), staff accounts, fleets, drivers, cars, tariff proposals.
+  - Env switches on the old server known from chat: DEMO_MODE=false; passenger SMS codes and PASSENGER_GUEST were
+    switched off «for testing» 2026-11-19 (turn back on when Twilio works); no e-mail provider (receipts hidden,
+    rides.receipt.emailOff); Twilio not configured.
+- Still open from this session (also in PARKED LIST): Resend key, Twilio keys, ClamAV (needs RAM — new server has
+  8 GB), staff 2FA enforcement, backup restore check, lawyer review of the passenger-route privacy paragraph
+  (legal.ts en/ru/el), operator phone checks (offer melodies xylophone/bells/trill, GPS-off sheet, airport meeting
+  point). Unmerged branches: briefing-docs, free-map (waiting); offer-tones (obsolete), android-driver (dropped by
+  the operator, kept for later native work).
+- Server-side TODO for the new server (from docs/EXTERNAL-ENABLEMENT.md §0): Google Maps keys, VAPID (new if fresh),
+  SESSION_SECRET, TRACKING_RECEIPT_SECRET, autodeploy from zimonidis-star (needs a deploy key there), nginx/TLS,
+  Cloudflare A record il-y.taxi → 2.31.15.101 only with the operator's yes; decide cyprustaxi.ackedberryes.store.
+
+
 ## 2026-12-01 — Pre-booked pair: pickup order from the car (DEPLOYED 2026-12-01 ~14:50, main c27be5b, old server 92.39.53.229)
 
 - `replanPrebookPair` (src/server/share.ts): from the car (free driver, fresh GPS) every order with either pickup first (`prebookOrdersFrom`, src/lib/share.ts; road minutes + km via planWithRoads, km now cached), timed from the first pickup; kept only if each passenger stays in their window (`startRange`, now with `arrive.hostPickup`), extra-minute limit, and no drop-off later than the current plan by more than settings `pairReplanMaxLateMin` (admin «Настройки», default 5). First pickup keeps its time where it can. Auto only for a gain ≥ 3 (min+km) and only to change who is first. Writes plan/arrivals/startAt, both scheduledAt (shareOrigScheduledAt kept), PreAssignment.pickupAt = startAt; pushes `share.pickupMoved` (passengers whose time moved) and `drv.pairOrder` (driver, auto only); event SHARE_REPLANNED. Prices untouched.
