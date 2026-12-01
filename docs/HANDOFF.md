@@ -1,6 +1,6 @@
 # Session handoff
 
-## 2026-12-01 — Pre-booked pair: pickup order from the car (LOCAL branch `pair-order`, not deployed)
+## 2026-12-01 — Pre-booked pair: pickup order from the car (DEPLOYED 2026-12-01 ~14:50, main c27be5b, old server 92.39.53.229)
 
 - `replanPrebookPair` (src/server/share.ts): from the car (free driver, fresh GPS) every order with either pickup first (`prebookOrdersFrom`, src/lib/share.ts; road minutes + km via planWithRoads, km now cached), timed from the first pickup; kept only if each passenger stays in their window (`startRange`, now with `arrive.hostPickup`), extra-minute limit, and no drop-off later than the current plan by more than settings `pairReplanMaxLateMin` (admin «Настройки», default 5). First pickup keeps its time where it can. Auto only for a gain ≥ 3 (min+km) and only to change who is first. Writes plan/arrivals/startAt, both scheduledAt (shareOrigScheduledAt kept), PreAssignment.pickupAt = startAt; pushes `share.pickupMoved` (passengers whose time moved) and `drv.pairOrder` (driver, auto only); event SHARE_REPLANNED. Prices untouched.
 - When: checkReach ticks (60→30 min before, driver free + fresh GPS) and right after conversion; reach / conversion checks use `firstPickupOf`; go-online reminders name the first pickup; orders before the pair may end near EITHER pickup (`PrebookHold.alt`, fitsBeforePrebook). Locked once a booking is ARRIVED / IN_PROGRESS.
@@ -11,7 +11,7 @@
 ## PARKED LIST (collected 2026-11-30 from this file; check each in code before starting)
 
 Waiting for outside things: Twilio (SMS login codes back on, invitation SMS; guest ordering `PASSENGER_GUEST=true` and passenger SMS codes were switched off «for testing» 2026-11-19 — turn back when SMS works); bank (automatic fleet payouts); receipt e-mail provider (clear the waiting ReceiptEmail queue first); Google bill (docs/todo/FREE-MAP-AND-PLACES.md); meter test rides (docs/todo/METER-CALIBRATION.md).
-Parked by the operator «потом»: Admin → Настройки rework (docs/todo/ADMIN-SETTINGS.md); re-plan of a pre-booked pair's order — DONE locally on branch `pair-order` 2026-12-01, waiting «заливай» (see entry below); push to anyone whose pickup time moved; driver may swap the order himself with the same checks; orders before the pickup may end near EITHER pickup point (fitsBeforePrebook today: the first only). Mockup /tmp/mk4/p3.png shown, waiting «верно»; open: 5 or 7 min); contact phone for guest orders; idea «Когда готовы выехать» instead of «крюк» (waiting for answers).
+Parked by the operator «потом»: Admin → Настройки rework (docs/todo/ADMIN-SETTINGS.md); (re-plan of a pre-booked pair's order — deployed 2026-12-01); push to anyone whose pickup time moved; driver may swap the order himself with the same checks; orders before the pickup may end near EITHER pickup point (fitsBeforePrebook today: the first only). Mockup /tmp/mk4/p3.png shown, waiting «верно»; open: 5 or 7 min); contact phone for guest orders; idea «Когда готовы выехать» instead of «крюк» (waiting for answers).
 Not done: driver self-service «leave the fleet». (Co-rider stop markers on the driver map were done 2026-11-22; the share-map branches were deleted locally on the operator's word 2026-11-30 — not needed.)
 Small open questions: «автопарк» in the dispatcher's search hint; move «‹» beside the title on the other 7 passenger pages.
 
