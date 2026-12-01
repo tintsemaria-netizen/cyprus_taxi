@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const a = await (await b.newContext({ viewport: { width: 1200, height: 820 }, locale: 'ru-RU' })).newPage();
+await a.goto('http://localhost:3000/staff/login');
+await a.evaluate(() => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await a.goto('http://localhost:3000/admin/pickup-points'); await a.waitForSelector('[data-testid="nogo-new"]', { timeout: 180000 }); await a.waitForTimeout(5000);
+await a.locator('[data-testid="nogo-row"]').filter({ hasText: 'Аэропорт Ларнаки' }).locator('text=Изменить').click();
+await a.waitForTimeout(4000);
+await a.click('[data-testid="nogo-mode-point"]'); await a.waitForTimeout(1500);
+await a.screenshot({ path: '/tmp/shots/admin-pin.png', clip: { x: 40, y: 40, width: 770, height: 490 } });
+await b.close();

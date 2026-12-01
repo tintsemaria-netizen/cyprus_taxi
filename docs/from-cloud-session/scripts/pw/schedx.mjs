@@ -1,0 +1,15 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true, colorScheme: 'dark', geolocation: { latitude: 34.7754, longitude: 32.4245 }, permissions: ['geolocation'] });
+await c.addInitScript(() => { try { localStorage.setItem('ily-notify-asked', '1'); } catch {} });
+const p = await c.newPage();
+await p.goto('http://localhost:3000/');
+await p.evaluate(async (email) => { await fetch('/api/v1/passenger/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: process.env.LOCAL_TEST_PASSWORD, name: 'Ilias' }) }); }, `x${Date.now()}@example.com`);
+await p.reload(); await p.waitForTimeout(5000);
+await p.locator('[data-testid="schedule-chip"]').click(); await p.waitForTimeout(1200);
+await p.getByRole('button', { name: /Свернуть/ }).first().click(); await p.waitForTimeout(1500);
+console.log('✕ visible after fold:', await p.locator('[data-testid="sheet-close"]').isVisible());
+await p.screenshot({ path: '/tmp/shots/170-folded.png' });
+await p.locator('[data-testid="sheet-close"]').click(); await p.waitForTimeout(1200);
+console.log('after ✕ panel:', await p.locator('[data-testid="schedule-panel"]').count(), 'tiles:', await p.locator('[data-testid="quick-picks"]').count());
+await b.close();

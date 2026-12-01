@@ -1,0 +1,24 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f1416;color:#e9eef0;font:16px/1.35 Inter,Arial,sans-serif;width:390px;min-height:844px;padding:22px 18px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{display:flex;align-items:center;gap:6px;font-weight:800;color:#e9eef0}.logo b{display:inline-block;width:26px;height:26px;border-radius:50%;background:#C8FF46}
+.lang{border:1px solid #3a4549;border-radius:10px;padding:6px 10px;font-size:14px}
+h1{font-size:26px;margin:26px 0 4px}.sub{color:#93a1a6;font-size:14px;margin-bottom:18px}
+.card{background:#1b2326;border:1px solid #2c363a;border-radius:16px;padding:16px;margin-bottom:12px}
+.big{display:flex;align-items:center;gap:14px;padding:18px 16px}
+.ico{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;background:#25302f;flex:none}
+.t{font-weight:700;font-size:18px}.d{color:#93a1a6;font-size:13px;margin-top:2px}
+.arrow{margin-left:auto;color:#93a1a6;font-size:22px}
+.btn{display:block;text-align:center;border-radius:12px;padding:14px;font-weight:700;font-size:16px;margin-top:10px}
+.p{background:#C8FF46;color:#0b0f10}.g{background:#232d30;border:1px solid #34403f;color:#e9eef0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:16px;padding:16px 14px;min-height:118px;display:flex;flex-direction:column;justify-content:space-between}
+.tile .t{font-size:17px}.tile.p .d{color:#2c3a10}
+.small{color:#93a1a6;font-size:14px;text-align:center;margin-top:22px}.small a{color:#C8FF46}
+.sec{color:#93a1a6;font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#1b2326;border:1px solid #2c363a;border-radius:14px;padding:4px;margin-bottom:16px}
+.tabs div{text-align:center;padding:11px;border-radius:10px;font-weight:700}.tabs .on{background:#C8FF46;color:#0b0f10}
+.lbl{color:#93a1a6;font-size:13px;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.05em}
+.in{border:1px solid #3a4549;border-radius:12px;height:50px;background:#151c1f}
+.back{font-size:26px;color:#e9eef0;margin-right:6px}
+.badge{position:fixed;top:0;left:0;background:#F472D0;color:#0b0f10;font-weight:800;font-size:12px;padding:4px 10px;border-bottom-right-radius:10px}

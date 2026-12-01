@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', geolocation: { latitude: 34.6800, longitude: 33.0400 }, permissions: ['geolocation'] })).newPage();
+await c.goto('http://localhost:3000/'); await c.waitForTimeout(9000);
+await c.click('[data-testid="schedule-chip"]'); await c.waitForTimeout(2500);
+await c.waitForSelector('[data-testid="share-options"]', { timeout: 30000 });
+await c.locator('[data-testid="share-options"]').scrollIntoViewIfNeeded();
+await c.screenshot({ path: '/tmp/shots/share-off.png' });
+await c.locator('[data-testid="share-options"] label').click({ force: true }); await c.waitForTimeout(700);
+await c.screenshot({ path: '/tmp/shots/share-tap.png' });
+await b.close();

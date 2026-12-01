@@ -1,0 +1,26 @@
+import { chromium } from 'playwright-core';
+import fs from 'fs';
+const id = fs.readFileSync('/tmp/pair.out', 'utf8').trim().split('\n').pop();
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true });
+await c.addInitScript(() => { try { localStorage.setItem('ily-notify-asked', '1'); } catch {} });
+const p = await c.newPage();
+await p.goto('http://localhost:3000/driver/login');
+await p.evaluate(async () => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'andreas', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await p.goto('http://localhost:3000/driver');
+await p.waitForTimeout(2000);
+await p.getByRole('button', { name: /Предзаказы/ }).first().click();
+await p.waitForTimeout(2500);
+await p.screenshot({ path: '/tmp/shots/50-board-pair.png' });
+await p.getByRole('button', { name: 'Посмотреть' }).first().click();
+await p.waitForSelector('[data-testid="pair-stops"]', { timeout: 15000 }).catch(() => console.log('no pair stops'));
+await p.waitForTimeout(1500);
+await p.screenshot({ path: '/tmp/shots/51-pair-detail.png' });
+// scroll the detail card
+await p.evaluate(() => { document.querySelectorAll('.card').forEach((d) => { d.scrollTop = 600; }); });
+await p.waitForTimeout(500);
+await p.screenshot({ path: '/tmp/shots/52-pair-detail-2.png' });
+await p.evaluate(() => { document.querySelectorAll('.card').forEach((d) => { d.scrollTop = 5000; }); });
+await p.waitForTimeout(500);
+await p.screenshot({ path: '/tmp/shots/53-pair-detail-3.png' });
+await b.close();

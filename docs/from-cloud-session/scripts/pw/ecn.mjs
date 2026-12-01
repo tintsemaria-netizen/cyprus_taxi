@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, locale: 'ru-RU', colorScheme: 'dark' });
+const p = await c.newPage();
+await p.goto('http://localhost:3000/staff/login').catch(() => {});
+await p.evaluate(async () => (await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: process.env.LOCAL_TEST_PASSWORD }) })).status);
+await p.evaluate(() => { document.cookie = 'il-y-locale=ru; path=/'; });
+await p.goto('http://localhost:3000/admin/fixed-prices'); await p.waitForTimeout(6000);
+await p.locator('text=Ercan (ECN)').first().click().catch(() => {}); await p.waitForTimeout(2500);
+await p.screenshot({ path: '/tmp/shots/ECN-admin.png' });
+await b.close();

@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', geolocation: { latitude: 34.6720, longitude: 33.0430 }, permissions: ['geolocation'] })).newPage();
+await c.goto('http://localhost:3000/'); await c.waitForTimeout(12000); await c.screenshot({ path: '/tmp/shots/lift-pre.png' }); console.log((await c.locator('[aria-label]').evaluateAll(e=>e.map(x=>x.getAttribute('aria-label')))).join(' | '));
+await c.locator('[aria-label="Адрес назначения"]').first().click({ force: true }); await c.waitForTimeout(2000);
+const onMap = c.locator('button[aria-label="На карте"]').last(); console.log('onMap', await onMap.count(), await onMap.innerText().catch(()=>''));
+await onMap.click({ force: true }); await c.waitForTimeout(6000);
+await c.waitForSelector('[data-testid="picker-pin"]', { timeout: 30000 });
+await c.screenshot({ path: '/tmp/shots/lift-0.png' });
+await c.mouse.move(195, 500); await c.mouse.down(); await c.mouse.move(230, 470, { steps: 8 }); await c.waitForTimeout(400);
+console.log('lift while dragging', await c.locator('[data-testid="picker-pin"] [data-lift="1"]').count());
+await c.screenshot({ path: '/tmp/shots/lift-1.png' });
+await c.mouse.up(); await c.waitForTimeout(1500);
+console.log('lift after let go', await c.locator('[data-testid="picker-pin"] [data-lift="1"]').count());
+await c.screenshot({ path: '/tmp/shots/lift-2.png' });
+await b.close();

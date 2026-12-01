@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="maplibre-gl.css">
+<style>html,body,#m{margin:0;height:100%;background:#111}#lg{position:absolute;left:8px;bottom:8px;background:rgba(16,25,28,.88);color:#ddd;font:12px system-ui;padding:6px 8px;border-radius:10px;line-height:18px}#lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}</style></head><body><div id="m"></div>
+<div id="lg"><i style="background:#B98CFF"></i>Отели <i style="background:#4CC3FF"></i>ТЦ/магазины <i style="background:#FFA94D"></i>Еда<br><i style="background:#FF6FB5"></i>Бары/клубы <i style="background:#FF5C5C"></i>Больницы <i style="background:#C8FF46"></i>Транспорт <i style="background:#5EEAD4"></i>Пляжи</div>
+<script type="module">
+import * as maplibregl from './maplibre-gl.mjs';
+const q=new URLSearchParams(location.search);
+const map=new maplibregl.Map({container:'m',style:'https://tiles.openfreemap.org/styles/fiord',center:[+q.get('lng'),+q.get('lat')],zoom:+q.get('z'),attributionControl:false});
+const col=['match',['get','g'],'hotel','#B98CFF','mall','#4CC3FF','shop','#4CC3FF','food','#FFA94D','night','#FF6FB5','health','#FF5C5C','transport','#C8FF46','beach','#5EEAD4','#999'];
+map.on('load',()=>{
+  map.addSource('p',{type:'geojson',data:'lim.geojson'});
+  map.addLayer({id:'pc',type:'circle',source:'p',filter:['any',['==',['get','imp'],1],['>=',['zoom'],15]],paint:{'circle-radius':['interpolate',['linear'],['zoom'],12,3,16,6],'circle-color':col,'circle-stroke-width':1.2,'circle-stroke-color':'#10191C'}});
+  map.addLayer({id:'pl',type:'symbol',source:'p',filter:['any',['all',['==',['get','imp'],1],['>=',['zoom'],13.5]],['>=',['zoom'],16]],layout:{'text-field':['get','name'],'text-font':['Noto Sans Regular'],'text-size':11,'text-offset':[0,0.9],'text-anchor':'top','text-max-width':8,'text-optional':true},paint:{'text-color':col,'text-halo-color':'#10191C','text-halo-width':1.4}});
+  map.once('idle',()=>{document.title='ready'});
+});
+</script></body></html>

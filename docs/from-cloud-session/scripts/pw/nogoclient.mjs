@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true, colorScheme: 'dark', geolocation: { latitude: 34.6713, longitude: 33.0423 }, permissions: ['geolocation'] });
+await c.addInitScript(() => { try { localStorage.setItem('ily-notify-asked', '1'); localStorage.setItem('il-y-theme', 'dark'); } catch {} });
+const p = await c.newPage();
+await p.goto('http://localhost:3000/'); await p.waitForTimeout(20000);
+await p.getByPlaceholder('Пункт назначения').first().click(); await p.waitForTimeout(1200);
+await p.keyboard.type('Akrotiri'); await p.waitForTimeout(2500);
+await p.getByRole('option').filter({ hasText: /Akrotiri/ }).first().click(); await p.waitForTimeout(5000);
+await p.waitForTimeout(3000); await p.screenshot({ path: '/tmp/shots/nogo-client.png' }); await b.close();

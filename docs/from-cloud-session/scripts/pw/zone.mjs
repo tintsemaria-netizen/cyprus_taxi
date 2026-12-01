@@ -1,0 +1,21 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 1400, height: 820 }, locale: 'ru-RU', colorScheme: 'dark' });
+await c.addCookies([{ name: 'il-y-locale', value: 'ru', url: 'http://localhost:3000' }]);
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 150)));
+await p.goto('http://localhost:3000/staff/login');
+await p.evaluate(async () => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await p.goto('http://localhost:3000/admin/fixed-prices'); await p.waitForTimeout(8000);
+await p.getByRole('button', { name: 'Paphos (PFO)' }).click(); await p.waitForTimeout(3000);
+await p.locator('[data-testid="zone-new"]').click(); await p.waitForTimeout(1000);
+const box = await p.locator('.h-\\[62vh\\]').boundingBox();
+const pts = [[0.30, 0.25], [0.55, 0.20], [0.65, 0.45], [0.50, 0.65], [0.28, 0.55]];
+for (const [x, y] of pts) { await p.mouse.click(box.x + box.width * x, box.y + box.height * y); await p.waitForTimeout(500); }
+await p.locator('[data-testid="zone-name"]').fill('Пафос — центр');
+await p.locator('[data-testid="zone-comfort"]').fill('30'); await p.locator('[data-testid="zone-xl"]').fill('45');
+await p.screenshot({ path: '/tmp/shots/300-zone-drawing.png' });
+await p.locator('[data-testid="zone-save"]').click(); await p.waitForTimeout(3000);
+console.log('rows', await p.locator('[data-testid="zone-row"]').count(), 'msg', await p.locator('[data-testid="zone-msg"]').textContent().catch(() => ''));
+await p.screenshot({ path: '/tmp/shots/301-zone-saved.png' });
+console.log('errors:', errs.length ? errs : 'none');
+await b.close();

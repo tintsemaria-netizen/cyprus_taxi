@@ -1,0 +1,25 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true, colorScheme: 'dark', geolocation: { latitude: 34.7564, longitude: 32.4383 }, permissions: ['geolocation'] });
+await c.addInitScript(() => { try { localStorage.setItem('ily-notify-asked', '1'); } catch {} });
+const errs = []; c.on('page', (p) => p.on('pageerror', (e) => errs.push(e.message.slice(0, 150))));
+const p = await c.newPage();
+await p.goto('http://localhost:3000/');
+const email = `tiles${Date.now()}@example.com`;
+await p.evaluate(async (email) => { await fetch('/api/v1/passenger/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: process.env.LOCAL_TEST_PASSWORD, name: 'Ilya' }) }); }, email);
+const put = (kind, name, label, lat, lng) => p.evaluate(async (a) => (await fetch('/api/v1/passenger/places', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: a.kind, name: a.name, place: { label: a.label, lat: a.lat, lng: a.lng } }) })).status, { kind, name, label, lat, lng });
+const shot = async (n) => { await p.reload(); await p.waitForTimeout(5000); const q = p.locator('[data-testid="quick-picks"]'); console.log(n, 'tiles', await p.locator('[data-testid^="quick-"]').count(), 'more visible', await p.locator('[data-testid="quick-more"]').isVisible()); await p.screenshot({ path: `/tmp/shots/140-${n}.png` }); };
+await shot('0-none');
+console.log(await put('HOME', undefined, 'Agiou Georgiou 12, Geroskipou', 34.757, 32.45));
+await shot('1-home');
+console.log(await put('WORK', undefined, 'Paphos Harbour', 34.754, 32.406));
+await shot('2-home-work');
+console.log(await put('CUSTOM', 'Школа', 'Paphos Grammar School', 34.77, 32.42));
+await shot('3-plus-school');
+console.log(await put('CUSTOM', 'Спортзал', 'Gym Paphos', 34.76, 32.43), await put('CUSTOM', 'Мама', 'Chloraka 5', 34.79, 32.41), await put('CUSTOM', 'Аэропорт', 'Paphos Airport', 34.718, 32.4857));
+await shot('6-many');
+// scrolled to the end
+await p.locator('[data-testid="quick-picks"] > div').first().evaluate((el) => { el.scrollLeft = el.scrollWidth; }); await p.waitForTimeout(500);
+await p.screenshot({ path: '/tmp/shots/140-7-many-scrolled.png' });
+console.log('errors:', errs.length ? errs : 'none');
+await b.close();

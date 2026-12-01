@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark', geolocation: { latitude: 34.7175, longitude: 32.4845 }, permissions: ['geolocation'] });
+await ctx.addCookies([{ name: 'ily_welcome_seen', value: '1', domain: 'localhost', path: '/' }]);
+const p = await ctx.newPage();
+await p.goto('http://localhost:3000/'); 
+const t0 = Date.now();
+await p.waitForSelector('[data-testid=pickup-territory]', { timeout: 60000 });
+console.log('shown after', Date.now() - t0, 'ms');
+await p.waitForTimeout(800); await p.screenshot({ path: '/tmp/shots/T1.png' });
+await p.waitForTimeout(3500); await p.mouse.move(195, 400); for (let i=0;i<6;i++){ await p.mouse.wheel(0, 250); await p.waitForTimeout(250);} await p.waitForTimeout(1500);
+console.log('after 4.3s visible:', await p.locator('[data-testid=pickup-territory]').count());
+await p.screenshot({ path: '/tmp/shots/T2.png' });
+await b.close();

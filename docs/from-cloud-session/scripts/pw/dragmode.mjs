@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const a = await (await b.newContext({ viewport: { width: 1200, height: 820 }, locale: 'ru-RU' })).newPage();
+await a.goto('http://localhost:3000/staff/login');
+await a.evaluate(() => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await a.goto('http://localhost:3000/admin/pickup-points'); await a.waitForSelector('[data-testid="nogo-new"]', { timeout: 180000 }); await a.waitForTimeout(5000);
+await a.locator('[data-testid="nogo-row"]').filter({ hasText: 'Аэропорт Ларнаки' }).locator('text=Изменить').click();
+await a.waitForTimeout(4000);
+await a.click('[data-testid="nogo-mode-drop"]'); await a.waitForTimeout(1500);
+const pos = (name) => a.evaluate((n) => { const e = [...document.querySelectorAll('.maplibregl-marker')].find((x) => x.textContent?.trim() === n); if (!e) return null; const r = e.getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)]; }, name);
+const drag = async (name) => { const p = await pos(name); if (!p) return; const [x, y] = p; await a.mouse.move(x, y); await a.mouse.down(); for (let i = 1; i <= 10; i++) { await a.mouse.move(x + i * 6, y + i * 4); await a.waitForTimeout(30); } await a.mouse.up(); await a.waitForTimeout(1200); };
+const before = { lime: await pos('Парковка P1'), chk: await pos('Парковка P2') };
+await drag('Парковка P1'); await drag('Парковка P2');
+const after = { lime: await pos('Парковка P1'), chk: await pos('Парковка P2') };
+console.log(JSON.stringify({ before, after }));
+await b.close();

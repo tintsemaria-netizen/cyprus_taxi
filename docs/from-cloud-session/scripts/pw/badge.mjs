@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+import fs from 'fs';
+const url = fs.readFileSync('/tmp/hosturl.txt', 'utf8').trim();
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true });
+await c.addInitScript(() => { try { localStorage.setItem('ily-notify-asked', '1'); } catch {} });
+const p = await c.newPage();
+await p.goto(url);
+await p.waitForSelector('[data-testid="shared-badge"]', { timeout: 20000 });
+await p.waitForTimeout(2500);
+await p.screenshot({ path: '/tmp/shots/60-badge-collapsed.png' });
+await p.getByTestId('shared-badge').click();
+await p.waitForTimeout(800);
+await p.screenshot({ path: '/tmp/shots/61-badge-open.png' });
+console.log('add stop visible:', await p.getByText('Добавить остановку').count());
+await b.close();

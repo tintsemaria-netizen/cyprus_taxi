@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const d = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark' })).newPage();
+await d.goto('http://localhost:3000/driver/login');
+await d.evaluate(() => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'petros', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await d.goto('http://localhost:3000/driver'); await d.waitForTimeout(3000);
+await d.evaluate(async () => { const r = await fetch('/api/v1/driver/cars').then((r) => r.json()); const c = (r.data ?? r).cars?.find((x) => x.plate === 'VAN 900'); await fetch('/api/v1/driver/cars/switch', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-ily-mutation': '1' }, body: JSON.stringify({ vehicleId: c?.id }) }); });
+await d.goto('http://localhost:3000/driver'); await d.waitForTimeout(7000);
+await d.locator('[data-testid=driver-menu-btn]').click(); await d.waitForTimeout(1200);
+await d.locator('[data-testid=drawer-cars]').click(); await d.waitForTimeout(2000);
+await d.screenshot({ path: '/tmp/shots/X1.png' });
+await b.close();

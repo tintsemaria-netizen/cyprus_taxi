@@ -1,0 +1,26 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true, geolocation: { latitude: 34.7754, longitude: 32.4245 }, permissions: ['geolocation'] });
+await c.addInitScript(() => { try { localStorage.setItem('ily-notify-asked', '1'); } catch {} });
+const errs = []; c.on('page', (p) => p.on('pageerror', (e) => errs.push(e.message.slice(0, 150))));
+const p = await c.newPage();
+await p.goto('http://localhost:3000/');
+await p.evaluate(async (email) => { await fetch('/api/v1/passenger/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: process.env.LOCAL_TEST_PASSWORD, name: 'Ilias' }) }); }, `pk${Date.now()}@example.com`);
+await p.reload(); await p.waitForTimeout(6000);
+await p.locator('[data-testid="schedule-chip"]').click(); await p.waitForTimeout(2000);
+await p.getByPlaceholder('Пункт назначения').first().click(); await p.waitForTimeout(1200);
+await p.getByText('Paphos Airport (PFO)').first().click(); await p.waitForTimeout(3000);
+const box = p.locator('[data-testid="schedule-arrive"]');
+await box.scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
+await box.screenshot({ path: '/tmp/shots/pk-1-plain.png' });
+await p.locator('[data-testid="pickup-at"]').fill('09:30'); await p.waitForTimeout(500);
+await box.screenshot({ path: '/tmp/shots/pk-2-plain-filled.png' });
+await p.screenshot({ path: '/tmp/shots/pk-0-full.png' });
+p.on('response', async (r) => { if (r.url().includes('/api/v1/') && r.request().method() === 'POST' && /book|quote|review/.test(r.url())) console.log('BOOK', r.status(), (await r.text()).slice(0, 300)); });
+await p.getByPlaceholder('+357…').fill('+35799123456').catch(async () => { await p.locator('input[type=tel]').fill('+35799123456'); }); await p.getByRole('button', { name: 'Заказать поездку' }).click(); await p.waitForTimeout(3000);
+await p.screenshot({ path: '/tmp/shots/pk-4-step.png' });
+const order = p.getByRole('button', { name: /Заказать/ }).last();
+if (await order.count()) { await order.click(); await p.waitForTimeout(5000); }
+await p.screenshot({ path: '/tmp/shots/pk-5-done.png' });
+console.log('errors:', errs.length ? errs : 'none');
+await b.close();

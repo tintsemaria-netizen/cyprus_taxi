@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark' });
+await ctx.route('**/api/v1/places/search*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ demo: false, results: [{ label: 'Famagusta (Gazimağusa)', secondary: 'North Cyprus', lat: 35.12, lng: 33.94 }] }) }));
+await ctx.route('**/api/v1/tracking/dropoff', (r) => r.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ error: { code: 'OUTSIDE_SERVICE_AREA', message: 'outside' } }) }));
+const d = await ctx.newPage();
+await d.goto('http://localhost:3000/track#token=' + process.env.TOK); await d.waitForTimeout(7000);
+await d.locator('[data-testid=track-change-dropoff]').click(); await d.waitForTimeout(1200);
+await d.locator('input').last().fill('Famagusta'); await d.waitForTimeout(1500);
+await d.getByText('Famagusta (Gazimağusa)').first().click(); await d.waitForTimeout(2500);
+await d.screenshot({ path: '/tmp/shots/drop-1.png' });
+await b.close();

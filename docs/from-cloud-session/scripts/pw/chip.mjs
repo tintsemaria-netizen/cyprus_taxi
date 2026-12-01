@@ -1,0 +1,18 @@
+import { chromium } from 'playwright-core';
+import fs from 'fs';
+const { url } = JSON.parse(fs.readFileSync('/tmp/trip.json', 'utf8'));
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true, colorScheme: 'dark' };
+const mock = async (ctx) => { await ctx.addInitScript(() => { try { localStorage.setItem('ily-notify-asked', '1'); } catch {} }); await ctx.route('**/api/v1/places/street**', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, data: { name: 'Archiepiskopou Makariou III Avenue' }, name: 'Archiepiskopou Makariou III Avenue' }) })); };
+const cp = await b.newContext(mobile); await mock(cp);
+const pp = await cp.newPage(); pp.on('response', async (r) => { if (r.url().includes('places/street')) console.log('street resp', r.status(), await r.text().catch(()=>'')); }); await pp.goto(url); await pp.waitForTimeout(9000);
+console.log('passenger chip:', await pp.locator('[data-testid="street-chip"]').count());
+await pp.screenshot({ path: '/tmp/shots/100-chip-passenger.png' });
+const cd = await b.newContext({ ...mobile, geolocation: { latitude: 34.6795, longitude: 33.0386, accuracy: 6 }, permissions: ['geolocation'] }); await mock(cd);
+const pd = await cd.newPage();
+await pd.goto('http://localhost:3000/driver/login');
+await pd.evaluate(async () => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'andreas', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await pd.goto('http://localhost:3000/driver'); await pd.waitForTimeout(8000);
+console.log('driver chip:', await pd.locator('[data-testid="street-chip"]').count());
+await pd.screenshot({ path: '/tmp/shots/101-chip-driver.png' });
+await b.close();

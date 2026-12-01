@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark', geolocation: { latitude: 34.6905, longitude: 33.0350 }, permissions: ['geolocation'] });
+const p = await ctx.newPage();
+await p.route('**/api/v1/driver/current-trip', async (r) => { const res = await r.fetch(); const j = await res.json(); console.log('trip?', !!j.trip); await r.fulfill({ response: res, json: j }); });
+await p.goto('http://localhost:3000/driver/login');
+await p.evaluate(() => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'andreas', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await p.goto('http://localhost:3000/driver'); await p.waitForTimeout(9000);
+await p.screenshot({ path: '/tmp/shots/Q4.png' });
+await b.close();

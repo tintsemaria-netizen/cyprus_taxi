@@ -1,0 +1,24 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true, colorScheme: 'dark', geolocation: { latitude: 34.7754, longitude: 32.4245 }, permissions: ['geolocation'] });
+await c.addInitScript(() => { try { localStorage.setItem('ily-notify-asked', '1'); } catch {} });
+const errs = []; c.on('page', (p) => p.on('pageerror', (e) => errs.push(e.message.slice(0, 150))));
+const p = await c.newPage();
+await p.goto('http://localhost:3000/');
+const email = `sched${Date.now()}@example.com`;
+await p.evaluate(async (email) => { await fetch('/api/v1/passenger/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: process.env.LOCAL_TEST_PASSWORD, name: 'Ilias' }) }); }, email);
+await p.reload(); await p.waitForTimeout(5000);
+await p.locator('[data-testid="schedule-chip"]').click(); await p.waitForTimeout(1200);
+await p.locator('[data-testid="schedule-time"]').fill('2026-11-21T09:30');
+await p.screenshot({ path: '/tmp/shots/160-sched-noroute.png' });
+await p.getByPlaceholder('Пункт назначения').first().click(); await p.waitForTimeout(1200);
+await p.getByText('Paphos Airport (PFO)').first().click();
+await p.waitForTimeout(3000);
+console.log('step url', p.url(), 'panel', await p.locator('[data-testid="schedule-panel"]').count(), 'share', await p.locator('[data-testid="share-options"]').count());
+await p.screenshot({ path: '/tmp/shots/162-sched-route.png' });
+const sw = p.locator('[data-testid="share-options"] label').first();
+if (await sw.count()) { await sw.click(); await p.waitForTimeout(800); }
+await p.locator('[data-testid="share-options"]').scrollIntoViewIfNeeded().catch(()=>{});
+await p.screenshot({ path: '/tmp/shots/163-sched-share-on.png' });
+console.log('errors:', errs.length ? errs : 'none');
+await b.close();

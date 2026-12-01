@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ storageState: '/tmp/pw/passenger.json', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true, colorScheme: 'dark', geolocation: { latitude: 34.6857, longitude: 33.0334 }, permissions: ['geolocation'] });
+await c.addInitScript(() => { try { localStorage.setItem('ily-notify-asked', '1'); } catch {} });
+const p = await c.newPage();
+await p.goto('http://localhost:3000/');
+await p.waitForTimeout(6000);
+console.log('quick-picks:', await p.locator('[data-testid="quick-picks"]').count(), 'recent rows:', await p.locator('[data-testid="quick-recent"]').count());
+await p.screenshot({ path: '/tmp/shots/90-no-recent.png' });
+await b.close();

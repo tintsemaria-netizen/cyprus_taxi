@@ -1,0 +1,20 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', geolocation: { latitude: 34.6720, longitude: 33.0430 }, permissions: ['geolocation'] })).newPage();
+await c.goto('http://localhost:3000/'); await c.waitForTimeout(2000);
+await c.evaluate(async () => { await fetch('/api/v1/passenger/register', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-ily-mutation': '1' }, body: JSON.stringify({ email: `ar${Date.now()}@example.com`, password: process.env.LOCAL_TEST_PASSWORD, name: 'Ilias' }) }); await fetch('/api/v1/passenger/places', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'x-ily-mutation': '1' }, body: JSON.stringify({ kind: 'WORK', place: { label: 'Larnaca Airport (LCA)', lat: 34.8751, lng: 33.6249 } }) }); });
+await c.goto('http://localhost:3000/'); await c.waitForTimeout(9000);
+await c.click('[data-testid="schedule-chip"]'); await c.waitForTimeout(2500);
+await c.locator('input[placeholder*="Пункт назначения"], [aria-label*="Пункт назначения"]').first().click({ force: true }); await c.waitForTimeout(2000);
+await c.screenshot({ path: '/tmp/shots/an-1.png' });
+await c.locator('text=Larnaca Airport (LCA)').first().click({ force: true }).catch(() => console.log('no LCA')); await c.waitForTimeout(3000);
+await c.locator('[data-testid="share-options"] label').click({ force: true }); await c.waitForTimeout(1500);
+await c.screenshot({ path: '/tmp/shots/an-2.png' });
+const arrive = c.locator('text=/ко времени/i').first();
+console.log('arrive btn', await arrive.count());
+if (await arrive.count()) { await arrive.click({ force: true }); await c.waitForTimeout(1500); }
+const hint = c.locator('[data-testid="arrive-hint"]');
+console.log('hint', await hint.count());
+if (await hint.count()) await hint.scrollIntoViewIfNeeded();
+await c.screenshot({ path: '/tmp/shots/arrive-note.png' });
+await b.close();

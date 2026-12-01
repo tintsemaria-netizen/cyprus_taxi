@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark' });
+await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:3000' });
+const p = await ctx.newPage();
+await p.goto('http://localhost:3000/welcome'); await p.waitForTimeout(2000);
+await p.evaluate(() => fetch('/api/v1/passenger/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: `i${Date.now()}@example.com`, password: process.env.LOCAL_TEST_PASSWORD, name: 'Ilias' }) }));
+await p.goto('http://localhost:3000/'); await p.waitForTimeout(8000);
+await p.locator('text=Не сейчас').click().catch(() => {}); await p.waitForTimeout(800);
+await p.locator('button[aria-label="Меню аккаунта"]').click(); await p.waitForTimeout(1000);
+await p.screenshot({ path: '/tmp/shots/I1.png' });
+await p.locator('[data-testid=menu-invite]').click(); await p.waitForTimeout(600);
+await p.screenshot({ path: '/tmp/shots/I2.png' });
+console.log('clipboard:', await p.evaluate(() => navigator.clipboard.readText()));
+const q = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark' })).newPage();
+await q.goto('http://localhost:3000/welcome?ref=invite'); await q.waitForTimeout(3000); console.log('friend ->', q.url());
+await b.close();

@@ -1,0 +1,13 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1.5, locale: 'ru-RU', colorScheme: 'dark' });
+const d = await ctx.newPage();
+await d.goto('http://localhost:3000/staff/login');
+await d.evaluate(() => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await d.goto('http://localhost:3000/dispatch/bookings/' + process.argv[2]);
+await d.getByTestId('gps-gaps').waitFor({ timeout: 120000 }); await d.getByTestId('gps-gaps').scrollIntoViewIfNeeded(); await d.waitForTimeout(800);
+await d.screenshot({ path: '/tmp/shots/gapadm.png' });
+await d.goto('http://localhost:3000/dispatch?status=IN_PROGRESS');
+await d.getByTestId('gps-gap-chip').first().waitFor({ timeout: 120000 }); await d.waitForTimeout(800);
+await d.screenshot({ path: '/tmp/shots/gaplist.png' });
+await b.close();

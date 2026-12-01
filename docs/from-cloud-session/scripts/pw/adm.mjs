@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark' });
+const d = await ctx.newPage();
+await d.goto('http://localhost:3000/staff/login');
+console.log(await d.evaluate(() => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: process.env.LOCAL_TEST_PASSWORD }) }).then(r => r.status)));
+await d.goto('http://localhost:3000/admin/drivers/593dd690-e90f-4b98-a6cd-91c1d7a6c37d'); await d.waitForTimeout(6000);
+await d.locator('[data-testid=report-trips]').scrollIntoViewIfNeeded(); await d.waitForTimeout(800);
+await d.screenshot({ path: '/tmp/shots/ad-1.png' });
+await d.locator('[data-testid=report-trips] [data-testid=trips-days] button').first().click(); await d.waitForTimeout(5000);
+await d.screenshot({ path: '/tmp/shots/ad-2.png' });
+await d.goto('http://localhost:3000/dispatch/bookings/200b20f8-b7c7-4724-8db4-890406ee744f'); await d.waitForTimeout(6000);
+await d.screenshot({ path: '/tmp/shots/ad-3.png' });
+await b.close();

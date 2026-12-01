@@ -1,0 +1,26 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 1400, height: 820 }, locale: 'ru-RU', colorScheme: 'dark' });
+await c.addCookies([{ name: 'il-y-locale', value: 'ru', url: 'http://localhost:3000' }]);
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push((e.stack || e.message).slice(0, 1200)));
+p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 600)); });
+await p.goto('http://localhost:3000/staff/login');
+await p.evaluate(async () => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await p.goto('http://localhost:3000/admin/fixed-prices'); await p.waitForTimeout(12000);
+console.log('google?', await p.evaluate(() => !!window.google?.maps?.Polygon));
+await p.getByRole('button', { name: 'Paphos (PFO)' }).click({ timeout: 30000 }); await p.waitForTimeout(2000);
+errs.length = 0;
+await p.locator('[data-testid="zone-new"]').click(); await p.waitForTimeout(5000);
+await p.screenshot({ path: '/tmp/shots/311-g-new.png' });
+const box = await p.locator('[data-testid="zone-map"]').boundingBox();
+for (const [x, y] of [[0.3, 0.3], [0.55, 0.25], [0.6, 0.5], [0.35, 0.55]]) { await p.mouse.click(box.x + box.width * x, box.y + box.height * y); await p.waitForTimeout(600); }
+console.log('points:', await p.locator('[data-testid="zone-form"] .text-xs.text-muted').first().textContent().catch(() => '?'));
+await p.locator('[data-testid="zone-name"]').fill('Test G'); await p.locator('[data-testid="zone-comfort"]').fill('30'); await p.locator('[data-testid="zone-xl"]').fill('45');
+await p.locator('[data-testid="zone-save"]').click(); await p.waitForTimeout(3000);
+console.log('rows', await p.locator('[data-testid="zone-row"]').count(), await p.locator('[data-testid="zone-msg"]').textContent().catch(() => ''));
+await p.locator('[data-testid="zone-row"] button').first().click(); await p.waitForTimeout(2000);
+console.log('edit form', await p.locator('[data-testid="zone-form"]').count());
+await p.screenshot({ path: '/tmp/shots/312-g-edit.png' });
+console.log('form', await p.locator('[data-testid="zone-form"]').count());
+console.log('errors:', errs.length ? errs.join('\n---\n') : 'none');
+await b.close();

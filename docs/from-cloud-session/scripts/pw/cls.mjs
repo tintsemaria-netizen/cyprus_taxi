@@ -1,0 +1,15 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark' });
+const d = await ctx.newPage();
+await d.goto('http://localhost:3000/driver/login');
+await d.evaluate(() => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'andreas', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await d.goto('http://localhost:3000/driver'); await d.waitForTimeout(7000);
+await d.locator('[data-testid=driver-menu-btn]').click({ force: true }); await d.waitForTimeout(1000);
+await d.locator('[data-testid=drawer-settings]').click(); await d.waitForTimeout(2500);
+await d.screenshot({ path: '/tmp/shots/cl-1.png' });
+await d.locator('[data-testid=class-XL]').click(); await d.waitForTimeout(500);
+await d.screenshot({ path: '/tmp/shots/cl-2.png' });
+await d.waitForTimeout(3000);
+console.log('after 3.5s bubbles:', await d.locator('[data-testid=inline-error]').count());
+await b.close();

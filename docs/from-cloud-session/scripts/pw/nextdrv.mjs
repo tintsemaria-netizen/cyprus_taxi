@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+const TOKEN = process.argv[2];
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', geolocation: { latitude: 34.6780, longitude: 33.0413 }, permissions: ['geolocation'] });
+const p = await ctx.newPage();
+await p.goto('http://localhost:3000/driver/login');
+await p.evaluate(async () => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'andreas', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await p.goto('http://localhost:3000/driver'); await p.waitForSelector('[data-testid="next-offer"]', { timeout: 120000 }); await p.waitForTimeout(3000);
+await p.screenshot({ path: '/tmp/shots/next-1-offer.png' });
+await p.click('[data-testid="next-accept"]'); await p.waitForTimeout(4000);
+await p.screenshot({ path: '/tmp/shots/next-2-pill.png' }); await p.click('[data-testid="nav-menu"]'); await p.waitForTimeout(1500); await p.screenshot({ path: '/tmp/shots/next-4-menu.png' }); await p.click('[data-testid="nav-menu-close"]');
+const q = await ctx.newPage();
+await q.goto(`http://localhost:3000/track#token=${TOKEN}`); await q.waitForTimeout(9000);
+await q.screenshot({ path: '/tmp/shots/next-3-passenger.png' });
+console.log(await q.locator('h1, h2').first().innerText().catch(() => '?')); console.log(JSON.stringify(await q.evaluate(async () => { const r = await (await fetch('/api/v1/tracking/booking')).json(); return [r.pickupEtaMin, r.finishingNearby, r.location?.freshness]; })));
+await b.close();

@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'ru-RU', geolocation: { latitude: 34.6720, longitude: 33.0430 }, permissions: ['geolocation'] })).newPage();
+await c.goto('http://localhost:3000/'); await c.waitForTimeout(9000);
+await c.locator('[aria-expanded="false"]').first().focus(); await c.keyboard.press('Enter'); await c.waitForTimeout(2000);
+await c.screenshot({ path: '/tmp/shots/he-1.png' });
+await c.goto('http://localhost:3000/prebookings'); await c.waitForTimeout(4000);
+await c.goBack(); await c.waitForTimeout(6000);
+await c.screenshot({ path: '/tmp/shots/he-2.png' });
+await b.close();

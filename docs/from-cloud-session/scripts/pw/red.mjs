@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const mk = async (w = 390, h = 844, m = true) => (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: m, hasTouch: m })).newPage();
+const login = async (p, l, pw) => { await p.goto('http://localhost:3000/staff/login'); return p.evaluate(async ([l, pw]) => (await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: l, password: pw }) })).status, [l, pw]); };
+const o = await mk();
+await login(o, 'admin', process.env.LOCAL_TEST_PASSWORD);
+const l2 = 'eleni' + Date.now().toString(36).slice(-4);
+const cr = await o.evaluate(async (l) => (await fetch('/api/v1/admin/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: l, displayName: 'Элени', role: 'ADMIN' }) })).json(), l2);
+const a = await mk(); await login(a, l2, cr.temporaryPassword);
+await a.evaluate(async () => { await fetch('/api/v1/admin/min-fares', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Larnaca', polygon: [{ lat: 34.9, lng: 33.6 }, { lat: 34.95, lng: 33.65 }, { lat: 34.88, lng: 33.66 }], comfortCents: 2000, xlCents: 3000, active: false }) }); });
+await o.goto('http://localhost:3000/admin/accounting'); await o.waitForSelector('[data-testid="nav-alert"] >> visible=true', { timeout: 60000 }); await o.waitForTimeout(800);
+await o.screenshot({ path: '/tmp/shots/red-1.png', clip: { x: 0, y: 0, width: 390, height: 300 } });
+const d = await mk(1280, 400, false); await login(d, 'admin', process.env.LOCAL_TEST_PASSWORD); await d.goto('http://localhost:3000/admin/accounting'); await d.waitForSelector('[data-testid="nav-alert"] >> visible=true', { timeout: 60000 }); await d.waitForTimeout(800);
+await d.screenshot({ path: '/tmp/shots/red-desktop.png', clip: { x: 0, y: 0, width: 1280, height: 160 } });
+await o.locator('[data-testid="nav-alert"] >> visible=true').first().click(); await o.waitForSelector('[data-testid="change-row"]'); await o.waitForTimeout(1500);
+await o.screenshot({ path: '/tmp/shots/red-2.png' });
+await b.close();

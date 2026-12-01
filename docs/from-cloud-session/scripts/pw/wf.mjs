@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark' })).newPage();
+await p.goto('http://localhost:3000/'); await p.waitForTimeout(4000);
+console.log('1st visit ->', p.url());
+await p.screenshot({ path: '/tmp/shots/WF1.png' });
+await p.getByText('Заказать поездку').first().click(); await p.waitForTimeout(6000);
+console.log('after button ->', p.url());
+await p.screenshot({ path: '/tmp/shots/WF2.png' });
+await p.goto('http://localhost:3000/'); await p.waitForTimeout(3000);
+console.log('2nd visit ->', p.url());
+await b.close();

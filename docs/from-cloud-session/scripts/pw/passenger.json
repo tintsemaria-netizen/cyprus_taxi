@@ -1,0 +1,15 @@
+{
+  "cookies": [
+    {
+      "name": "tc_passenger",
+      "value": "ub9PVHXH4fcd3H1TAwOHJv0ParFieUsyRgnS5LE8np4",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1797650341.006115,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

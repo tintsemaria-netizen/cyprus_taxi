@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const a = await (await b.newContext({ viewport: { width: 1200, height: 820 }, locale: 'ru-RU' })).newPage();
+await a.goto('http://localhost:3000/staff/login');
+await a.evaluate(() => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await a.goto('http://localhost:3000/admin/stands'); await a.waitForSelector('[data-testid="nogo-row"]', { timeout: 180000 }); await a.waitForTimeout(3000);
+await a.locator('[data-testid="nogo-row"]').first().locator('text=Изменить').click(); await a.waitForTimeout(2500);
+console.log(await a.locator('[data-testid="stand-territory"] option').allInnerTexts());
+await a.screenshot({ path: '/tmp/shots/stand-territory.png', clip: { x: 800, y: 260, width: 400, height: 520 } });
+await b.close();

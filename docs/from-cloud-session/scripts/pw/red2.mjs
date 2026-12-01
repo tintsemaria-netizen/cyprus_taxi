@@ -1,0 +1,21 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const mk = async () => (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true })).newPage();
+const login = async (p, l, pw) => { await p.goto('http://localhost:3000/staff/login'); return p.evaluate(async ([l, pw]) => (await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: l, password: pw }) })).status, [l, pw]); };
+const o = await mk(); o.on('request', (r) => { if (r.url().includes('/admin/changes')) console.log('O', r.method(), r.url().replace('http://localhost:3000','')); }); await login(o, 'admin', process.env.LOCAL_TEST_PASSWORD);
+await o.evaluate(() => fetch('/api/v1/admin/changes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }));
+const l2 = 'sofia' + Date.now().toString(36).slice(-4);
+const cr = await o.evaluate(async (l) => (await fetch('/api/v1/admin/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: l, displayName: 'София', role: 'ADMIN' }) })).json(), l2);
+await o.goto('http://localhost:3000/admin/accounting'); await o.waitForTimeout(8000); await o.screenshot({ path: '/tmp/shots/dbg.png' }); console.log('acc ok'); await o.waitForTimeout(4000);
+const a = await mk(); await login(a, l2, cr.temporaryPassword);
+const post = async () => { const r = await a.request.post('http://localhost:3000/api/v1/admin/min-fares', { data: ({ name: 'Paphos', polygon: [{ lat: 34.7, lng: 32.4 }, { lat: 34.8, lng: 32.45 }, { lat: 34.72, lng: 32.5 }], comfortCents: 2000, xlCents: 3000, active: false }) }); console.log('post', r.status(), (await r.text()).slice(0,300)); }
+await post(); await post(); await post();
+await o.waitForSelector('[data-testid="change-popup"]', { timeout: 30000 }); await o.waitForTimeout(500);
+await o.screenshot({ path: '/tmp/shots/red-popup.png', clip: { x: 0, y: 0, width: 390, height: 360 } });
+await o.locator('[data-testid="change-popup"] a').click(); await o.waitForSelector('[data-testid="change-check"]'); await o.waitForTimeout(1000);
+await o.screenshot({ path: '/tmp/shots/red-page.png', clip: { x: 0, y: 0, width: 390, height: 700 } });
+await o.locator('[data-testid="change-check"]').first().click(); await o.waitForTimeout(1200);
+await o.screenshot({ path: '/tmp/shots/red-one.png', clip: { x: 0, y: 0, width: 390, height: 700 } });
+await o.locator('[data-testid="changes-check-all"]').click(); await o.waitForTimeout(1200);
+await o.screenshot({ path: '/tmp/shots/red-all.png', clip: { x: 0, y: 0, width: 390, height: 500 } });
+await b.close();

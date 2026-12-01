@@ -1,0 +1,22 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const mk = async (w, h, m) => (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: m, hasTouch: m })).newPage();
+const login = async (p, l, pw) => { await p.goto('http://localhost:3000/staff/login'); await p.evaluate(async ([l, pw]) => (await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: l, password: pw }) })).status, [l, pw]); };
+const o = await mk(390, 844, true); await login(o, 'admin', process.env.LOCAL_TEST_PASSWORD);
+// one unchecked change from another admin
+const l2 = 'nikos' + Date.now().toString(36).slice(-4);
+const cr = await o.evaluate(async (l) => (await fetch('/api/v1/admin/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: l, displayName: 'Никос', role: 'ADMIN' }) })).json(), l2);
+const a = await mk(390, 844, true); await login(a, l2, cr.temporaryPassword);
+await a.request.post('http://localhost:3000/api/v1/admin/min-fares', { data: { name: 'Paphos', polygon: [{ lat: 34.7, lng: 32.4 }, { lat: 34.8, lng: 32.45 }, { lat: 34.72, lng: 32.5 }], comfortCents: 2000, xlCents: 3000, active: false } });
+const shot = async (p, url, file, h) => { await p.goto('http://localhost:3000' + url); await p.waitForSelector('[data-group] >> visible=true', { timeout: 90000 }); await p.waitForTimeout(2500); await p.screenshot({ path: '/tmp/shots/' + file, clip: { x: 0, y: 0, width: p.viewportSize().width, height: h } }); };
+await shot(o, '/admin/drivers', 'grp-drivers.png', 420);
+await shot(o, '/admin/applications', 'grp-apps.png', 420);
+await shot(o, '/admin/fixed-prices', 'grp-prices.png', 300);
+await shot(o, '/admin/accounting', 'grp-owner.png', 300);
+await o.evaluate(() => document.querySelector('nav')?.scrollTo({ left: 1000 }));
+const d = await mk(1280, 600, false); await login(d, 'admin', process.env.LOCAL_TEST_PASSWORD);
+await shot(d, '/admin/drivers', 'grp-desktop.png', 220);
+await shot(d, '/admin/analytics', 'grp-desktop2.png', 220);
+const dp = await mk(390, 844, true); await login(dp, 'dispatcher', process.env.LOCAL_TEST_PASSWORD);
+await dp.goto('http://localhost:3000/staff/security'); await dp.waitForTimeout(6000); await dp.screenshot({ path: '/tmp/shots/grp-dispatcher.png', clip: { x: 0, y: 0, width: 390, height: 260 } });
+await b.close();

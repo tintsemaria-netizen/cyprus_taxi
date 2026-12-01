@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'ru-RU', geolocation: { latitude: 34.6720, longitude: 33.0430 }, permissions: ['geolocation'] })).newPage();
+await c.goto('http://localhost:3000/'); await c.waitForTimeout(2000);
+const em = `pax${Date.now()}@example.com`;
+console.log(await c.evaluate(async (em) => { const r = await fetch('/api/v1/passenger/register', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-ily-mutation': '1' }, body: JSON.stringify({ email: em, password: process.env.LOCAL_TEST_PASSWORD, name: 'Ilias' }) }); return r.status; }, em));
+await c.evaluate(async () => { for (const [kind, label, lat, lng] of [['HOME', 'Home st 1', 34.69, 33.04], ['WORK', 'Work st 2', 34.68, 33.03]]) await fetch('/api/v1/passenger/places', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'x-ily-mutation': '1' }, body: JSON.stringify({ kind, place: { label, lat, lng } }) }); });
+await c.goto('http://localhost:3000/'); await c.waitForTimeout(9000);
+await c.screenshot({ path: '/tmp/shots/px-0.png' });
+await c.click('[data-testid="schedule-chip"]'); await c.waitForTimeout(2500); await c.mouse.move(195, 600); await c.mouse.wheel(0, 600); await c.waitForTimeout(800);
+await c.click('button[aria-label="Сбросить маршрут"]'); await c.waitForTimeout(3000);
+await c.screenshot({ path: '/tmp/shots/px-1.png' });
+await c.goto('http://localhost:3000/prebookings'); await c.waitForTimeout(4000);
+await c.goBack(); await c.waitForTimeout(7000);
+await c.screenshot({ path: '/tmp/shots/px-2.png' });
+await b.close();

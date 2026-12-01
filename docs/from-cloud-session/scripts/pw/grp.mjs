@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const [w, h, out] = [Number(process.argv[2]), Number(process.argv[3]), process.argv[4]];
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark' });
+const d = await ctx.newPage();
+await d.goto('http://localhost:3000/staff/login');
+await d.evaluate(() => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await d.goto('http://localhost:3000/admin/no-go'); await d.getByTestId('nogo-group-cy').waitFor({ timeout: 120000 });
+const g = d.getByTestId('nogo-group-cy'); await g.scrollIntoViewIfNeeded(); await d.waitForTimeout(500);
+await d.screenshot({ path: out });
+await b.close();

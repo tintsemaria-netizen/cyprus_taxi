@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true, colorScheme: 'dark' });
+const p = await c.newPage();
+await p.goto('http://localhost:3000/staff/login').catch(() => {});
+await p.evaluate(async () => (await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'admin', password: process.env.LOCAL_TEST_PASSWORD }) })).status);
+await p.evaluate(() => { document.cookie = 'il-y-locale=ru; path=/'; });
+await p.goto('http://localhost:3000/admin/settings'); await p.waitForTimeout(6000);
+await p.screenshot({ path: '/tmp/shots/AS.png', fullPage: true });
+await b.close();

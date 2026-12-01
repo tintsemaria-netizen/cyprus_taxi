@@ -1,0 +1,12 @@
+import { chromium, devices } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ ...devices['iPhone 13'], locale: 'ru-RU' });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
+await p.goto('https://cyprustaxi.ackedberryes.store/staff/login'); await p.waitForTimeout(6000);
+await p.screenshot({ path: '/tmp/shots/320-live-login-phone.png' });
+await p.locator('input').first().fill('nobody-check'); await p.locator('input[type="password"]').fill('wrong-password-1');
+await p.locator('form button').last().click(); await p.waitForTimeout(3000);
+console.log('after submit text:', (await p.locator('form').innerText()).slice(0, 300));
+await p.goto('https://cyprustaxi.ackedberryes.store/admin/drivers'); await p.waitForTimeout(5000); console.log('admin → ', p.url());
+console.log('errors:', errs.length ? errs : 'none');
+await b.close();

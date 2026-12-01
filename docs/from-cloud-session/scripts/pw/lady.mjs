@@ -1,0 +1,18 @@
+import { chromium } from 'playwright-core';
+import fs from 'node:fs';
+const nogo = fs.readFileSync('/tmp/nogo-live.json', 'utf8');
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark', geolocation: { latitude: 34.6841, longitude: 33.0379 }, permissions: ['geolocation'] });
+await ctx.addCookies([{ name: 'ily_welcome_seen', value: '1', url: 'http://localhost:3000' }]);
+await ctx.route('**/api/v1/no-go', (r) => r.fulfill({ contentType: 'application/json', body: nogo }));
+await ctx.route('**/api/v1/places/search*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ demo: false, results: [{ label: "Lady's Mile Beach", secondary: 'Limassol', lat: 34.6215, lng: 33.0005 }] }) }));
+const d = await ctx.newPage();
+await d.goto('http://localhost:3000/'); await d.waitForTimeout(7000);
+await d.getByPlaceholder('Пункт назначения').first().click(); await d.waitForTimeout(1500);
+await d.screenshot({ path: '/tmp/shots/ld-0.png' });
+await d.keyboard.type("Lady's Mile"); await d.waitForTimeout(1500);
+await d.getByText("Lady's Mile Beach").first().click(); await d.waitForTimeout(1200);
+await d.screenshot({ path: '/tmp/shots/ld-1.png' });
+await d.waitForTimeout(3500);
+await d.screenshot({ path: '/tmp/shots/ld-2.png' });
+await b.close();

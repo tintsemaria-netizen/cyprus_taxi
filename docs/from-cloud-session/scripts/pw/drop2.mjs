@@ -1,0 +1,15 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark' });
+await ctx.addCookies([{ name: 'ily_welcome_seen', value: '1', url: 'http://localhost:3000' }]);
+await ctx.route('**/api/v1/places/search*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ demo: false, results: [{ label: 'Larnaca International Airport', secondary: 'Larnaca', lat: 34.8746, lng: 33.6236 }] }) }));
+const d = await ctx.newPage();
+await d.goto('http://localhost:3000/track#token=' + process.env.TOK); await d.waitForTimeout(8000);
+await d.screenshot({ path: '/tmp/shots/z-0.png' });
+await d.getByRole('button', { name: 'Развернуть' }).first().click(); await d.waitForTimeout(1500); await d.locator('[data-testid=track-change-dropoff]').click(); await d.waitForTimeout(1200);
+await d.screenshot({ path: '/tmp/shots/z-00.png' }); await d.locator('[data-testid=change-dropoff] input:visible').first().fill('Larnaca airport'); await d.waitForTimeout(1500);
+await d.getByText('Larnaca International Airport').first().click(); await d.waitForTimeout(5000);
+await d.screenshot({ path: '/tmp/shots/z-1.png' });
+await d.locator('[data-testid=zone-point]').first().click(); await d.waitForTimeout(3000);
+await d.screenshot({ path: '/tmp/shots/z-2.png' });
+await b.close();

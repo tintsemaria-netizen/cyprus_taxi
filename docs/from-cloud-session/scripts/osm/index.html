@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="maplibre-gl.css">
+<style>html,body,#m{margin:0;height:100%;background:#111}</style></head><body><div id="m"></div>
+<script type="module">
+import * as maplibregl from './maplibre-gl.mjs';
+const q=new URLSearchParams(location.search);
+const st=q.get('s');
+const style = st==='esri' ? {version:8,sources:{e:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'],tileSize:256}},layers:[{id:'e',type:'raster',source:'e'}]} : 'https://tiles.openfreemap.org/styles/'+st;
+const map=new maplibregl.Map({container:'m',style,center:[+q.get('lng'),+q.get('lat')],zoom:+q.get('z'),attributionControl:false});
+map.on('idle',()=>{document.title='ready'});
+</script></body></html>

@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+import { execSync } from 'child_process';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', colorScheme: 'dark' })).newPage();
+await p.goto('http://localhost:3000/'); await p.waitForTimeout(2000);
+const email = `a${Date.now()}@example.com`;
+await p.evaluate((email) => fetch('/api/v1/passenger/register', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-ily-mutation': '1' }, body: JSON.stringify({ email, password: process.env.LOCAL_TEST_PASSWORD, name: 'Ilias' }) }), email);
+execSync(`psql "${process.env.DBU}" -qc "update \\"Booking\\" set \\"passengerId\\"=(select id from \\"Passenger\\" where email='${email}') where id in (select id from \\"Booking\\" where status='COMPLETED' order by \\"createdAt\\" desc limit 4)"`);
+await p.goto('http://localhost:3000/account'); await p.waitForTimeout(5000);
+await p.screenshot({ path: '/tmp/shots/a-list.png' });
+await p.locator('[data-testid=cat-receipts]').click(); await p.waitForTimeout(2500);
+await p.screenshot({ path: '/tmp/shots/a-receipts.png' });
+await p.locator('main a[aria-label], h1 >> xpath=preceding-sibling::a').first().click(); await p.waitForTimeout(1500);
+console.log('after back:', p.url(), await p.locator('h1').first().innerText());
+await p.locator('[data-testid=cat-personal]').click(); await p.waitForTimeout(1500);
+await p.screenshot({ path: '/tmp/shots/a-personal.png' });
+await b.close();

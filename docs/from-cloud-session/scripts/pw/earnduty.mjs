@@ -1,0 +1,18 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU', isMobile: true, hasTouch: true, colorScheme: 'dark', geolocation: { latitude: 34.6795, longitude: 33.0386, accuracy: 6 }, permissions: ['geolocation'] });
+await c.addInitScript(() => { try { localStorage.setItem('ily-notify-asked', '1'); } catch {} });
+const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 150)));
+await p.goto('http://localhost:3000/driver/login');
+await p.evaluate(async () => fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: 'andreas', password: process.env.LOCAL_TEST_PASSWORD }) }));
+await p.goto('http://localhost:3000/driver'); await p.waitForTimeout(6000);
+await p.locator('[data-testid="earn-pill"]').click(); await p.waitForTimeout(600);
+await p.locator('[data-testid="earn-details"]').click(); await p.waitForTimeout(3000);
+await p.screenshot({ path: '/tmp/shots/240-earn.png' });
+await p.locator('[data-testid="earnings-online-tile"]').click(); await p.waitForTimeout(2500);
+console.log('pane in earnings:', await p.locator('[data-testid="earnings-duty"] [data-testid="duty-candles"]').count());
+await p.screenshot({ path: '/tmp/shots/241-earn-duty.png' });
+await p.locator('[data-testid="earnings-duty"] a').first().click(); await p.waitForTimeout(800);
+console.log('back to earnings:', await p.locator('[data-testid="earnings-online-tile"]').count());
+console.log('errors:', errs.length ? errs : 'none');
+await b.close();
