@@ -3711,3 +3711,6 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
   `git clone cyprus_taxi.bundle`. OPEN: the server needs real GitHub read access for updates/autodeploy — recover
   tintsemaria-netizen login (password_reset) or add zimonidis-star as collaborator. This cloud session cannot SSH out
   (sandbox) and cannot change repo access (proxy).
+- 2026-12-01 14:38: Claude Code 2.1.333 runs on the new server as user `ily` (sudo) inside tmux session `claude`,
+  logged in to the operator's Claude account, Remote Control active (operator drives it from the Claude app → Code).
+  Project not yet on the server: operator attaches cyprus_taxi.bundle in that session → `git clone` to ~/cyprus_taxi.
