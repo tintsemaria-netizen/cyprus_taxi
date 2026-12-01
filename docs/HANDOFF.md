@@ -6,6 +6,7 @@
 - When: checkReach ticks (60→30 min before, driver free + fresh GPS) and right after conversion; reach / conversion checks use `firstPickupOf`; go-online reminders name the first pickup; orders before the pair may end near EITHER pickup (`PrebookHold.alt`, fitsBeforePrebook). Locked once a booking is ARRIVED / IN_PROGRESS.
 - Driver: «⇅ Поменять местами» in the pre-booking detail (his pair) and in navigation before the first pickup → POST /api/v1/driver/pair-order (same checks). Texts 8 langs (share.driver.pair.swap*, settingInfo bullet), sw.js keys share.pickupMoved / drv.pairOrder.
 - Tests: ride-share.db «swap the pickups…», share-timing «pair order from the car»; full suite 592/594 (privacy flaky, passes alone).
+- 2026-12-01 operator changes: default drop-off lateness 15 min (a pre-booked pair, not an ordinary ride); push `share.pickupMoved` without the price line; the driver reorders with ↑/↓ on the RIGHT of the stops (two pickups or two drop-offs) — in the pre-booking detail and, during the trip, in the sheet «⇅ Остановки по порядку» from the navigation step line — before the trip AND on the way (`reorderPrebookPair`: done stops stay; times from the car now; each passenger not yet dropped stays within window / extra limit and ≤ setting later than the current order). POST /api/v1/driver/pair-order {bookingId, swap: 'pickups'|'dropoffs'}. Full suite 593/594 (1 skipped).
 
 ## PARKED LIST (collected 2026-11-30 from this file; check each in code before starting)
 

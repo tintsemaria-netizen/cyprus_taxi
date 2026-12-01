@@ -403,14 +403,14 @@ const MSG_TEXT = {
   },
   // A pre-booked pair re-planned from where the car is (2026-11-30).
   'share.pickupMoved': {
-    ru: ["Время подачи изменилось", "Машина приедет в {pickT} (было {wasT}). Цена та же."],
-    en: ["Pickup time changed", "The car comes at {pickT} (was {wasT}). Same price."],
-    el: ["Η ώρα παραλαβής άλλαξε", "Το αυτοκίνητο έρχεται στις {pickT} (ήταν {wasT}). Ίδια τιμή."],
-    he: ["זמן האיסוף השתנה", "הרכב יגיע ב-{pickT} (היה {wasT}). אותו מחיר."],
-    ar: ["تغيّر موعد الاستلام", "تصل السيارة الساعة {pickT} (كان {wasT}). السعر نفسه."],
-    pl: ["Zmieniła się godzina odbioru", "Auto przyjedzie o {pickT} (było {wasT}). Cena ta sama."],
-    de: ["Abholzeit geändert", "Das Auto kommt um {pickT} (war {wasT}). Gleicher Preis."],
-    fr: ["Heure de prise en charge modifiée", "La voiture arrive à {pickT} (au lieu de {wasT}). Même prix."],
+    ru: ["Время подачи изменилось", "Машина приедет в {pickT} (было {wasT})."],
+    en: ["Pickup time changed", "The car comes at {pickT} (was {wasT})."],
+    el: ["Η ώρα παραλαβής άλλαξε", "Το αυτοκίνητο έρχεται στις {pickT} (ήταν {wasT})."],
+    he: ["זמן האיסוף השתנה", "הרכב יגיע ב-{pickT} (היה {wasT})."],
+    ar: ["تغيّر موعد الاستلام", "تصل السيارة الساعة {pickT} (كان {wasT})."],
+    pl: ["Zmieniła się godzina odbioru", "Auto przyjedzie o {pickT} (było {wasT})."],
+    de: ["Abholzeit geändert", "Das Auto kommt um {pickT} (war {wasT})."],
+    fr: ["Heure de prise en charge modifiée", "La voiture arrive à {pickT} (au lieu de {wasT})."],
   },
   'drv.pairOrder': {
     ru: ["Порядок подачи изменён", "Первым забираете {name} в {pickT} — так ближе от вашей машины."],

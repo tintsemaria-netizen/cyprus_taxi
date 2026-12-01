@@ -32,7 +32,7 @@ export interface OperationalSettings {
   /** Phone numbers a dispatcher sees in full (2026-11-29, operator): set only by the superadmin. Off = «•••• 1234». */
   dispatcherDriverPhones: boolean;
   dispatcherClientPhones: boolean;
-  /** Pre-booked pair re-planned from the car (2026-11-30): a drop-off may get at most this many minutes later. */
+  /** Pre-booked pair re-planned from the car / reordered by the driver: a drop-off may get at most this many minutes later. */
   pairReplanMaxLateMin: number;
 }
 
@@ -58,7 +58,7 @@ const DEFAULTS: OperationalSettings = {
   ],
   dispatcherDriverPhones: true,
   dispatcherClientPhones: true,
-  pairReplanMaxLateMin: 5,
+  pairReplanMaxLateMin: 15, // operator 2026-12-01: a pre-booked pair, not an ordinary ride
 };
 
 const KEY = 'operational';

@@ -58,7 +58,7 @@ function SettingsForm({ owner }: { owner: boolean }) {
           shareSlotMinutes: Number(s.shareSlotMinutes),
           shareTimeMode: s.shareTimeMode ?? 'DEPART',
           shareBoardHideMinutes: Number(s.shareBoardHideMinutes),
-          pairReplanMaxLateMin: Number(s.pairReplanMaxLateMin ?? 5),
+          pairReplanMaxLateMin: Number(s.pairReplanMaxLateMin ?? 15),
           minStopDistanceMeters: Number(s.minStopDistanceMeters),
         },
       });
@@ -99,7 +99,7 @@ function SettingsForm({ owner }: { owner: boolean }) {
             </select>
           </Row>
           {/* A pre-booked pair re-planned from the car (2026-11-30): how much later a drop-off may get. */}
-          <Row label={t('staff.settings.pairLate')}><input type="number" min={0} max={30} className="field" value={s.pairReplanMaxLateMin ?? 5} onChange={(e) => setS({ ...s, pairReplanMaxLateMin: Number(e.target.value) })} data-testid="set-pair-late" /></Row>
+          <Row label={t('staff.settings.pairLate')}><input type="number" min={0} max={30} className="field" value={s.pairReplanMaxLateMin ?? 15} onChange={(e) => setS({ ...s, pairReplanMaxLateMin: Number(e.target.value) })} data-testid="set-pair-late" /></Row>
           <Row label={t('staff.settings.shareMin')}><input type="number" className="field" value={s.shareMinMinutes} onChange={(e) => setS({ ...s, shareMinMinutes: Number(e.target.value) })} data-testid="set-share-min" /></Row>
           <Row label={t('staff.settings.schedMax')}><input type="number" className="field" value={s.scheduleMaxDays} onChange={(e) => setS({ ...s, scheduleMaxDays: Number(e.target.value) })} /></Row>
           <Row label={t('staff.settings.minStop')}><input type="number" className="field" value={s.minStopDistanceMeters} onChange={(e) => setS({ ...s, minStopDistanceMeters: Number(e.target.value) })} /></Row>

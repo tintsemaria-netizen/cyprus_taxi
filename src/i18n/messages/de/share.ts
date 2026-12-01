@@ -124,7 +124,7 @@ const share: Catalog<typeof en> = {
     noShowConfirm: "Fahrgast nicht erschienen? Seine Fahrt wird storniert; der andere zahlt den vollen Preis.",
     noShowFee: "No-Show-Gebühr: {amount}",
     setting: "Mitfahrer mitnehmen",
-    settingInfo: "• Nur Fahrten zu und von den Flughäfen Larnaka und Paphos und zwischen Larnaka, Nikosia, Limassol, Paphos und Ayia Napa. Innerhalb einer Stadt gibt es keine Mitfahrer.\n• Höchstens zwei Aufträge im Auto. Alle Fahrgäste und Koffer müssen hineinpassen.\n• Jeder Fahrgast erhält {pct}% Rabatt; Sie verdienen beide Fahrpreise.\n• Unterwegs kann «Mitfahrer auf dem Weg» kommen: wie viel länger die Fahrt dauert, die Reihenfolge der Stopps und Ihr Verdienst. Keine Antwort gilt als «Nein».\n• Eine Vorbestellung mit Mitfahrer ist ein Auftrag für zwei unter «Vorbestellungen».\n• Storniert ein Fahrgast oder erscheint nicht, zahlt der andere den vollen Preis. Die Taste «Nicht erschienen» erscheint {min} Min. nach Ihrer Ankunft.\n• Bei einem vorbestellten Paar holen Sie zuerst ab, wem Ihr Auto näher ist: die Reihenfolge wird vom Standort Ihres Autos neu geplant, bis Sie zur ersten Abholung fahren. Sie können auch selbst tauschen — «⇅ Abholungen tauschen», wenn beide ihre Zeiten schaffen.",
+    settingInfo: "• Nur Fahrten zu und von den Flughäfen Larnaka und Paphos und zwischen Larnaka, Nikosia, Limassol, Paphos und Ayia Napa. Innerhalb einer Stadt gibt es keine Mitfahrer.\n• Höchstens zwei Aufträge im Auto. Alle Fahrgäste und Koffer müssen hineinpassen.\n• Jeder Fahrgast erhält {pct}% Rabatt; Sie verdienen beide Fahrpreise.\n• Unterwegs kann «Mitfahrer auf dem Weg» kommen: wie viel länger die Fahrt dauert, die Reihenfolge der Stopps und Ihr Verdienst. Keine Antwort gilt als «Nein».\n• Eine Vorbestellung mit Mitfahrer ist ein Auftrag für zwei unter «Vorbestellungen».\n• Storniert ein Fahrgast oder erscheint nicht, zahlt der andere den vollen Preis. Die Taste «Nicht erschienen» erscheint {min} Min. nach Ihrer Ankunft.\n• Bei einem vorbestellten Paar holen Sie zuerst ab, wem Ihr Auto näher ist: die Reihenfolge wird vom Standort Ihres Autos neu geplant, bis Sie zur ersten Abholung fahren. Sie können auch selbst mit den Pfeilen rechts neben den Halten tauschen — vor der Fahrt und unterwegs —, wenn beide ihre Zeiten schaffen.",
     boardPair: "Geteilt · Personen: {n} · Koffer: {bags}",
     boardSecond: "2. Fahrgast {time}: {from} → {to}",
     state: {
@@ -135,7 +135,8 @@ const share: Catalog<typeof en> = {
     },
     pair: {
       // Swap the pickups of a pre-booked pair (2026-11-30).
-      swap: "⇅ Abholungen tauschen", swapHint: "Möglich, wenn beide Fahrgäste ihre Zeiten noch schaffen.", swapNoFit: "So geht es nicht: einer würde seine Zeit verpassen.", swapDone: "Reihenfolge geändert. Die Fahrgäste haben ihre neuen Abholzeiten.", swapStarted: "Zu spät zum Ändern: die Fahrt hat begonnen.",
+      moveUp: "Nach oben", moveDown: "Nach unten", stopsNow: "Halte der Reihe nach",
+      swap: "⇅ Abholungen tauschen", swapHint: "Mit den Pfeilen rechts tauschen Sie die zwei Abholungen oder die zwei Absetzungen — vor der Fahrt und unterwegs —, wenn beide Fahrgäste ihre Zeiten schaffen.", swapNoFit: "So geht es nicht: einer würde seine Zeit verpassen.", swapDone: "Reihenfolge geändert. Die Fahrgäste haben ihre neuen Abholzeiten.", swapStarted: "Dieser Halt ist schon erledigt.",
       legMin: '{min} Min.',
       stopsTitle: "Stopps der Reihe nach",
       passengerN: "Fahrgast {n}",

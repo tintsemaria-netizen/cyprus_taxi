@@ -116,9 +116,11 @@ export function DriverNavigation(props: {
   const canRelease = ['ASSIGNED', 'EN_ROUTE', 'ARRIVED'].includes(trip.status);
   const [swapBusy, setSwapBusy] = useState(false);
   const [swapMsg, setSwapMsg] = useState<string | null>(null);
-  async function swapPair() {
+  const [stopsOpen, setStopsOpen] = useState(false);
+  useEffect(() => { if (!stopsOpen) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setStopsOpen(false); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [stopsOpen]);
+  async function swapPair(what: 'pickups' | 'dropoffs') {
     setSwapBusy(true); setSwapMsg(null);
-    try { await api('/driver/pair-order', { method: 'POST', body: { bookingId: trip.bookingId } }); setSwapMsg(t('share.driver.pair.swapDone')); }
+    try { await api('/driver/pair-order', { method: 'POST', body: { bookingId: trip.bookingId, swap: what } }); setSwapMsg(t('share.driver.pair.swapDone')); }
     catch (e) { setSwapMsg(e instanceof ApiRequestError && e.body.code === 'STARTED' ? t('share.driver.pair.swapStarted') : t('share.driver.pair.swapNoFit')); }
     finally { setSwapBusy(false); }
   }
@@ -491,13 +493,40 @@ export function DriverNavigation(props: {
         {props.pair && props.pair.next != null && (
           <div className="mt-1 flex items-center gap-2 text-sm font-semibold text-accent" data-testid="nav-pair-step">
             <span>{t('driver.navigation.pairStep', { n: props.pair.next + 1, total: props.pair.stops.length })} · {props.pair.stops[props.pair.next].kind === 'pickup' ? t('share.driver.pair.pickupWord') : t('share.driver.pair.dropoffWord')}</span>
-            {/* Before anyone is picked up (2026-11-30): the driver may take the other passenger first. */}
-            {props.pair.next === 0 && ['ASSIGNED', 'EN_ROUTE'].includes(trip.status) && props.pair.stops[1]?.kind === 'pickup' && (
-              <button type="button" className="ms-auto rounded-full border border-accent/50 px-2.5 py-0.5 text-xs font-semibold" disabled={swapBusy} onClick={() => void swapPair()} data-testid="nav-pair-swap">{t('share.driver.pair.swap')}</button>
-            )}
+            {/* The stops with ↑ / ↓ (operator 2026-12-01): before the trip and on the way. */}
+            <button type="button" className="ms-auto rounded-full border border-accent/50 px-2.5 py-0.5 text-xs font-semibold" onClick={() => { setSwapMsg(null); setStopsOpen(true); }} data-testid="nav-pair-stops">⇅ {t('share.driver.pair.stopsNow')}</button>
           </div>
         )}
-        {swapMsg && <div className="mt-1 text-xs text-muted" role="status">{swapMsg}</div>}
+        {stopsOpen && props.pair && (
+          <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60" onClick={() => setStopsOpen(false)} data-testid="nav-stops-sheet">
+            <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col rounded-t-[18px] bg-page p-4" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between"><div className="font-semibold">👥 {t('share.driver.pair.stopsNow')}</div>
+                <button type="button" className="px-2 text-xl text-muted" onClick={() => setStopsOpen(false)} aria-label={t('common.close')}>✕</button></div>
+              <p className={`mt-1 text-xs ${swapMsg ? 'text-accent' : 'text-muted'}`} role="status">{swapMsg ?? t('share.driver.pair.swapHint')}</p>
+              <div className="mt-2 space-y-2 overflow-y-auto">
+                {props.pair.stops.map((s, i, all) => {
+                  const st = all;
+                  const up = !s.done && i > 0 && st[i - 1].kind === s.kind && !st[i - 1].done;
+                  const down = !s.done && i < st.length - 1 && st[i + 1].kind === s.kind && !st[i + 1].done;
+                  return (
+                    <div key={s.n} className={`flex items-stretch gap-2 ${s.done ? 'opacity-50' : ''}`}>
+                      <div className="min-w-0 flex-1 rounded-[12px] border border-edge bg-elevated p-3 text-sm">
+                        <div className="font-semibold">{s.n}. {s.kind === 'pickup' ? t('share.driver.pair.pickupWord') : t('share.driver.pair.dropoffWord')} · {s.name}{s.done ? ' ✓' : ''}</div>
+                        <div className="truncate text-muted">{s.label}</div>
+                      </div>
+                      {(up || down) && (
+                        <div className="flex w-10 shrink-0 flex-col justify-center gap-1">
+                          {up && <button type="button" disabled={swapBusy} onClick={() => void swapPair(s.kind === 'pickup' ? 'pickups' : 'dropoffs')} aria-label={t('share.driver.pair.moveUp')} className="h-10 rounded-[10px] border border-accent/60 text-lg font-bold text-accent disabled:opacity-40" data-testid={`nav-up-${s.n}`}>↑</button>}
+                          {down && <button type="button" disabled={swapBusy} onClick={() => void swapPair(s.kind === 'pickup' ? 'pickups' : 'dropoffs')} aria-label={t('share.driver.pair.moveDown')} className="h-10 rounded-[10px] border border-accent/60 text-lg font-bold text-accent disabled:opacity-40" data-testid={`nav-down-${s.n}`}>↓</button>}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
         <div className="mt-2 flex items-center gap-2 text-lg">
           <span className="font-medium">{co ? `👥 ${co.name}` : trip.passengerName}</span>
           <PaxRating r={co ? co.rating : trip.passengerRating} />

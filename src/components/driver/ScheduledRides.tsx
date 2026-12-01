@@ -212,7 +212,7 @@ interface PairDetail {
 
 // Ride-share pair in the pre-booking detail: every stop in order with its passenger, approximate
 // address, time, people / suitcases, price, and time + km to the next stop; then the whole trip.
-function PairStops({ p, s: sb }: { p: PairDetail; s?: ShareBoard | null }) {
+function PairStops({ p, s: sb, onSwap, busy }: { p: PairDetail; s?: ShareBoard | null; onSwap?: (what: 'pickups' | 'dropoffs') => void; busy?: boolean }) {
   const { t, fmt } = useT();
   const who = (s: PairStop) => [
     t('share.who.adults', { n: s.adults }), ...(s.children ? [t('share.who.children', { n: s.children })] : []), t('share.who.luggage', { n: s.luggage }),
@@ -220,8 +220,14 @@ function PairStops({ p, s: sb }: { p: PairDetail; s?: ShareBoard | null }) {
   return (
     <div className="mt-2 space-y-2" data-testid="pair-stops">
       <div className="text-xs font-semibold uppercase tracking-wide text-accent">👥 {t('share.driver.pair.stopsTitle')}</div>
-      {p.stops.map((s) => (
-        <div key={s.n} className="rounded-[12px] border border-edge bg-elevated p-3 text-sm">
+      {p.stops.map((s, i) => {
+        // ↑ / ↓ on the right (operator 2026-12-01): two pickups or two drop-offs change places.
+        const up = !!onSwap && i > 0 && p.stops[i - 1].kind === s.kind;
+        const down = !!onSwap && i < p.stops.length - 1 && p.stops[i + 1].kind === s.kind;
+        const what = s.kind === 'pickup' ? 'pickups' : 'dropoffs';
+        return (
+        <div key={s.n} className="flex items-stretch gap-2">
+        <div className="min-w-0 flex-1 rounded-[12px] border border-edge bg-elevated p-3 text-sm">
           <div className="flex items-center gap-2">
             <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${s.passenger === 2 ? 'bg-accent text-black' : 'bg-edge-strong text-ink'}`}>{s.n}</span>
             <span className="font-semibold">{s.kind === 'pickup' ? t('share.driver.pair.pickupWord') : t('share.driver.pair.dropoffWord')} · {t('share.driver.pair.passengerN', { n: s.passenger })}</span>
@@ -233,7 +239,15 @@ function PairStops({ p, s: sb }: { p: PairDetail; s?: ShareBoard | null }) {
           )}
           {s.toNext && <div className="mt-1 text-xs text-accent">→ {t('share.driver.pair.toNext', { min: s.toNext.min, km: s.toNext.km.toLocaleString(undefined, { maximumFractionDigits: 1 }) })}</div>}
         </div>
-      ))}
+        {onSwap && (
+          <div className="flex w-10 shrink-0 flex-col justify-center gap-1" data-testid={`pair-move-${s.n}`}>
+            {up && <button type="button" disabled={busy} onClick={() => onSwap(what)} aria-label={t('share.driver.pair.moveUp')} className="h-10 rounded-[10px] border border-accent/60 text-lg font-bold text-accent disabled:opacity-40">↑</button>}
+            {down && <button type="button" disabled={busy} onClick={() => onSwap(what)} aria-label={t('share.driver.pair.moveDown')} className="h-10 rounded-[10px] border border-accent/60 text-lg font-bold text-accent disabled:opacity-40">↓</button>}
+          </div>
+        )}
+        </div>
+        );
+      })}
       <div className="rounded-[12px] border border-accent/50 bg-accent/5 p-3 text-sm">
         <div className="font-semibold">{t('share.driver.pair.tripTitle')}{!p.roadRouted && <span className="text-xs font-normal text-muted"> ≈</span>}</div>
         <div className="mt-0.5">{t('share.driver.pair.tripLine', { people: p.totals.passengers, bags: p.totals.luggage, km: p.totals.km.toLocaleString(undefined, { maximumFractionDigits: 1 }), min: p.totals.min })}</div>
@@ -255,9 +269,9 @@ function ScheduledDetail({ id, busy, onBack, onTake, onRelease }: { id: string; 
   const [reload, setReload] = useState(0);
   // «⇅ Поменять местами» (2026-11-30): his pair — the other passenger first, if both still make their times.
   const [swap, setSwap] = useState<{ busy: boolean; msg: string | null; ok: boolean }>({ busy: false, msg: null, ok: false });
-  async function doSwap() {
+  async function doSwap(what: 'pickups' | 'dropoffs') {
     setSwap({ busy: true, msg: null, ok: false });
-    try { await api('/driver/pair-order', { method: 'POST', body: { bookingId: id } }); setSwap({ busy: false, msg: t('share.driver.pair.swapDone'), ok: true }); setReload((n) => n + 1); }
+    try { await api('/driver/pair-order', { method: 'POST', body: { bookingId: id, swap: what } }); setSwap({ busy: false, msg: t('share.driver.pair.swapDone'), ok: true }); setReload((n) => n + 1); }
     catch (e) { const c = e instanceof ApiRequestError ? e.body.code : ''; setSwap({ busy: false, msg: c === 'STARTED' ? t('share.driver.pair.swapStarted') : t('share.driver.pair.swapNoFit'), ok: false }); }
   }
   useEffect(() => {
@@ -303,13 +317,8 @@ function ScheduledDetail({ id, busy, onBack, onTake, onRelease }: { id: string; 
                 <div className="flex items-baseline gap-2"><span className="w-20 shrink-0 text-muted">{t('driver.offer.sum')}</span><span className="text-lg font-bold">{d.fareCents != null ? fareRangeText(d.fareCents, d.priceType, (c) => fmt.money(c), d.minCents) : '—'}</span></div>
               </div>
               </>}
-              {d.pair ? <PairStops p={d.pair} s={d.share} /> : d.share && <SharePairBox s={d.share} />}
-              {d.pair && d.mine && (
-                <div className="mt-2" data-testid="pair-swap">
-                  <button type="button" className="btn-secondary w-full" disabled={swap.busy} onClick={() => void doSwap()} data-testid="pair-swap-btn">{t('share.driver.pair.swap')}</button>
-                  <p className={`mt-1 text-xs ${swap.msg ? (swap.ok ? 'text-accent' : 'text-danger') : 'text-muted'}`} role="status">{swap.msg ?? t('share.driver.pair.swapHint')}</p>
-                </div>
-              )}
+              {d.pair && d.mine && <p className={`mt-2 text-xs ${swap.msg ? (swap.ok ? 'text-accent' : 'text-danger') : 'text-muted'}`} role="status" data-testid="pair-swap">{swap.msg ?? t('share.driver.pair.swapHint')}</p>}
+              {d.pair ? <PairStops p={d.pair} s={d.share} onSwap={d.mine ? (w) => void doSwap(w) : undefined} busy={swap.busy} /> : d.share && <SharePairBox s={d.share} />}
               {d.note && <p className="mt-2 rounded-[10px] border border-warn/30 bg-warn/5 px-2.5 py-1.5 text-xs text-warn">💬 {d.note}</p>}
               {d.flightNumber && <p className="mt-2 font-mono text-xs text-ink">{t('driver.scheduled.flight', { flight: formatFlight(d.flightNumber) })}</p>}
               {/* The «🕒 до … свободны / 🚖 станет активной» rules live on the pre-bookings list card only (operator 2026-11-26). */}

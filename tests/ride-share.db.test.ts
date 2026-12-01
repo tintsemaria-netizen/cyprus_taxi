@@ -425,6 +425,20 @@ describe('pre-booked ride-share', () => {
     // Once a passenger is being picked up, the order is locked.
     await prisma.booking.update({ where: { id: g.hostBookingId }, data: { status: 'ARRIVED' } });
     expect(await replanPrebookPair(g.hostBookingId, { lat: firstPt.pickupLat, lng: firstPt.pickupLng }, new Date(), { swap: true })).toEqual({ ok: false, code: 'STARTED' });
+    // On the way (operator 2026-12-01): the first passenger is in the car — the drop-offs may still change places
+    // (the 15-minute default makes room), the pickups not (one is done).
+    const { reorderPrebookPair } = await import('@/server/share');
+    const plan = ((await prisma.shareGroup.findUniqueOrThrow({ where: { id: g.id } })).plan as { kind: string; who: string }[]).map((x) => `${x.who === 'host' ? 'H' : 'G'}${x.kind === 'pickup' ? 'p' : 'd'}`) as ('Hp' | 'Hd' | 'Gp' | 'Gd')[];
+    const firstWho = plan[0][0] === 'H' ? g.hostBookingId : g.guestBookingId;
+    await prisma.booking.update({ where: { id: g.hostBookingId }, data: { status: 'ASSIGNED' } });
+    await prisma.booking.update({ where: { id: firstWho }, data: { status: 'IN_PROGRESS' } });
+    const pickupsSwapped = [plan[1], plan[0], plan[2], plan[3]];
+    expect(await reorderPrebookPair(g.hostBookingId, pickupsSwapped, { lat: firstPt.pickupLat, lng: firstPt.pickupLng })).toEqual({ ok: false, code: 'STARTED' });
+    const dropsSwapped = [plan[0], plan[1], plan[3], plan[2]];
+    const r2 = await reorderPrebookPair(g.hostBookingId, dropsSwapped, { lat: firstPt.pickupLat, lng: firstPt.pickupLng });
+    expect(r2).toMatchObject({ ok: true, changed: true });
+    const after = ((await prisma.shareGroup.findUniqueOrThrow({ where: { id: g.id } })).plan as { kind: string; who: string }[]).map((x) => `${x.who === 'host' ? 'H' : 'G'}${x.kind === 'pickup' ? 'p' : 'd'}`);
+    expect(after).toEqual(dropsSwapped);
   });
 
   // «Быть на месте с … до …» (2026-11-22): pickup = latest departure; a co-rider may only move it
