@@ -3706,3 +3706,8 @@ person; forged state → /login?oauth=failed. tests/oauth-google.db.test.ts. 345
 - 2026-12-01 03:01: new server CREATED — Hetzner Cloud «ily-prod», Nuremberg (nbg1), 8 GB, Ubuntu, public IPv4
   2.31.15.101, Hetzner daily backups ON (7 slots). Next: Hetzner Cloud Firewall (in: 22/80/443 TCP + ICMP; out: open),
   then SSH → user `ily`, tmux, Claude Code install, `gh auth login`, clone (steps given in chat 2026-12-01 00:18).
+- 2026-12-01 04:31: the operator cannot log in to the repo owner tintsemaria-netizen (his own GitHub is zimonidis-star,
+  not a collaborator). Workaround: sent him a git bundle of main (0e7f9cc) to upload to the server via Termius SFTP and
+  `git clone cyprus_taxi.bundle`. OPEN: the server needs real GitHub read access for updates/autodeploy — recover
+  tintsemaria-netizen login (password_reset) or add zimonidis-star as collaborator. This cloud session cannot SSH out
+  (sandbox) and cannot change repo access (proxy).
